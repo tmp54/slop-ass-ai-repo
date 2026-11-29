@@ -60,10 +60,10 @@ Request flow: `routes.py`, then `services.py`, then `state_machine.py`, with `vi
 ### AI pipeline (`app/ai/`)
 
 - `interface.py` is the contract. The backend only calls the module-level `draft_brief` and `compare_restatement`, which delegate to the class named by `AI_PIPELINE` (`module:Class`). The default is `app.ai.stub:StubPipeline`, which returns canned `(stub)` output. The real implementation is `app.ai.pipeline:Pipeline`, which needs `ANTHROPIC_API_KEY` and optionally `GITHUB_TOKEN`, `ANTHROPIC_MODEL`, etc. (see `backend/README.md`).
-- `pipeline.py` forces a single tool call whose input is validated by Pydantic, with one retry on malformed output. Any LLM failure raises `AIPipelineError`, which the API returns as 502 `ai_unavailable`. GitHub fetch failures never raise; they become a `content not fetched: <url>` entry in `gaps`.
+- `pipeline.py` requests JSON through structured outputs (`output_config.format`, schema from the Pydantic model) and validates the reply with Pydantic, with one retry on malformed output. Forced `tool_choice` is rejected by current models, so don't reintroduce it. Truncated (`max_tokens`) or refused responses fail fast without a retry. Any LLM failure raises `AIPipelineError`, which the API returns as 502 `ai_unavailable`. GitHub fetch failures never raise; they become a `content not fetched: <url>` entry in `gaps`.
 - GitHub text and user notes are untrusted data. They are wrapped in XML-ish tags and sanitised with `_fence()`, and must never be treated as instructions. Things the model infers rather than reads are prefixed `(inferred)`.
 - Prompts are versioned files in `app/ai/prompts/`. To change one, add a new `*_vN.md` and bump the constants in `prompts/__init__.py`. The PR template asks for before/after results from the prompt tests (`tests/ai/samples.json`, which holds sample notes and expected brief fields).
-- `tests/test_api.py` assumes the stub pipeline (it relies on the default `AI_PIPELINE`). If `.env` points at the real pipeline, API tests will call or fail against Anthropic.
+- An autouse fixture in `tests/conftest.py` forces the stub pipeline, so tests never call Anthropic even when `.env` enables the real one. `tests/ai/test_contract.py` checks the request the real SDK serializes, and its live smoke test runs only with `RUN_LIVE_AI=1` and `ANTHROPIC_API_KEY` set.
 
 ## Frontend architecture
 

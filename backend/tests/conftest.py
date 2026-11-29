@@ -7,11 +7,24 @@ from httpx2 import Response
 from sqlalchemy.orm import Session, sessionmaker
 
 from app import models  # noqa: F401  (register tables)
+from app.ai.interface import get_pipeline
+from app.config import get_settings
 from app.db import Base, get_db, make_engine
 from app.main import app
 
 SENDER = {'X-Role': 'sender'}
 RECEIVER = {'X-Role': 'receiver'}
+
+
+@pytest.fixture(autouse=True)
+def stub_ai_pipeline(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Never call the live LLM from tests, even when .env enables the real pipeline."""
+    monkeypatch.setenv('AI_PIPELINE', 'app.ai.stub:StubPipeline')
+    get_settings.cache_clear()
+    get_pipeline.cache_clear()  # get_pipeline is lru_cached: a real instance must not leak between tests
+    yield
+    get_settings.cache_clear()
+    get_pipeline.cache_clear()
 
 
 @pytest.fixture

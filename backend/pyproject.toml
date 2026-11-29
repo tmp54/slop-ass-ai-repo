@@ -18,6 +18,7 @@ dev = ["pytest>=9.2.0", "ruff>=0.17.6", "ty>=0.0.113"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = ["live: calls the real Anthropic API; needs RUN_LIVE_AI=1 and ANTHROPIC_API_KEY"]
 
 [tool.ruff]
 line-length = 120
