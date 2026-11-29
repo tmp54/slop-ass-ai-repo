@@ -123,3 +123,4 @@ class AIPipeline(Protocol):
 Question answers must contain non-whitespace text (422 otherwise).
 Answers are write-once: repeated submissions return 409 with code
 `already_answered`, preserving the original answer and timestamps.
+The UI labels questions Answered when `answer !== null` and Unanswered otherwise.

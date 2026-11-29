@@ -28,14 +28,16 @@ async function answer(id: number) {
     <ul class="plain" style="list-style:none;padding:0">
       <li v-for="q in store.detail?.questions" :key="q.id" style="margin-bottom:1rem" data-test="question">
         <strong>Q:</strong> {{ q.text }} <span class="meta">({{ fmtTime(q.created_at) }})</span>
-        <div v-if="q.answer"><strong>A:</strong> {{ q.answer }}</div>
+        <span class="badge question-status" :class="q.answer !== null ? 'answered' : 'unanswered'" data-test="question-status">
+          {{ q.answer !== null ? 'Answered' : 'Unanswered' }}
+        </span>
+        <div v-if="q.answer !== null"><strong>A:</strong> {{ q.answer }}</div>
         <div v-else-if="store.can('answer_question')">
           <label :for="`ans-${q.id}`">Your answer</label>
           <textarea :id="`ans-${q.id}`" v-model="answers[q.id]"></textarea>
           <p v-if="answerErrors[q.id]" class="field-error" role="alert">{{ answerErrors[q.id] }}</p>
           <div class="row"><button type="button" class="primary" :disabled="store.busy" @click="answer(q.id)">Send answer</button></div>
         </div>
-        <div v-else class="meta">Unanswered.</div>
       </li>
     </ul>
     <form v-if="store.can('ask_question')" @submit.prevent="ask">
@@ -46,3 +48,9 @@ async function answer(id: number) {
     </form>
   </section>
 </template>
+
+<style scoped>
+.question-status { margin-left: .5rem; }
+.answered { color: var(--ok); background: var(--ok-bg); }
+.unanswered { color: var(--warn); background: var(--warn-bg); }
+</style>

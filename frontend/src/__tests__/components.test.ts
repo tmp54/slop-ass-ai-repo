@@ -5,6 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { setApi } from '../api'
 import { useHandoffStore } from '../stores/handoff'
 import { useSessionStore } from '../stores/session'
+import QuestionsPanel from '../components/QuestionsPanel.vue'
 import BriefView from '../components/BriefView.vue'
 import SenderActions from '../components/SenderActions.vue'
 import RolePickerView from '../views/RolePickerView.vue'
@@ -107,5 +108,54 @@ describe('HandoffView', () => {
     const w = await render('sender', detail({ state: 'submitted', brief: null, available_events: ['draft'] }))
     expect(w.find('[data-test=draft-missing]').exists()).toBe(true)
     w.unmount()
+  })
+})
+
+
+describe('QuestionsPanel', () => {
+  function setup(events: ('ask_question' | 'answer_question')[] = ['answer_question']) {
+    const store = useHandoffStore()
+    store.detail = detail({
+      state: 'sender_approved', available_events: events,
+      questions: [
+        { id: 1, text: 'First?', answer: 'Original', created_at: '2026-01-01T00:00:00Z', answered_at: '2026-01-01T01:00:00Z' },
+        { id: 2, text: 'Second?', answer: null, created_at: '2026-01-01T00:00:00Z', answered_at: null },
+      ],
+    })
+    return store
+  }
+
+  it('labels both statuses and only offers an answer for unanswered questions', () => {
+    setup()
+    const w = mount(QuestionsPanel)
+    expect(w.findAll('[data-test=question-status]').map(x => x.text())).toEqual(['Answered', 'Unanswered'])
+    expect(w.find('#ans-1').exists()).toBe(false)
+    expect(w.find('#ans-2').exists()).toBe(true)
+    expect(w.text()).toContain('Original')
+  })
+
+  it('rejects blank answers before calling the store', async () => {
+    const store = setup()
+    const spy = vi.spyOn(store, 'answer')
+    const w = mount(QuestionsPanel)
+    await w.get('#ans-2').setValue('  	 ')
+    await w.get('button').trigger('click')
+    expect(spy).not.toHaveBeenCalled()
+    expect(w.text()).toContain('Enter an answer.')
+  })
+
+  it('sends a nonblank answer and updates its status', async () => {
+    const store = setup()
+    const spy = vi.spyOn(store, 'answer').mockImplementation(async (id, answer) => {
+      store.detail!.questions.find(q => q.id === id)!.answer = answer
+      return true
+    })
+    const w = mount(QuestionsPanel)
+    await w.get('#ans-2').setValue('  Response  ')
+    await w.get('button').trigger('click')
+    await flushPromises()
+    expect(spy).toHaveBeenCalledWith(2, 'Response')
+    expect(w.find('#ans-2').exists()).toBe(false)
+    expect(w.findAll('[data-test=question-status]').map(x => x.text())).toEqual(['Answered', 'Answered'])
   })
 })

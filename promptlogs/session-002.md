@@ -13,3 +13,10 @@ Validation: From backend, `timeout 60 .venv/bin/python -m pytest -q`: 84 passed,
 ## Prevent overwriting question answers
 Retained assistance: Atomic conditional update, duplicate-answer regression tests, API documentation, and design rationale.
 Validation: From backend, `timeout 60 .venv/bin/python -m pytest -q`: 86 passed, 1 skipped. `git diff --check` passed.
+
+## Display explicit question answer status
+Retained assistance: Status badges, null-based answer rendering, component tests for status and blank/nonblank submission, and related documentation.
+Validation from frontend, using `/home/currychang/.nvm/versions/node/v24.14.1/bin/node`:
+- `node_modules/vitest/vitest.mjs run`: 28 passed, 1 skipped.
+- `node_modules/vue-tsc/bin/vue-tsc.js --noEmit`: passed.
+- `node_modules/vite/bin/vite.js build`: passed.
