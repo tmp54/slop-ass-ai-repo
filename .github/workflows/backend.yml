@@ -1,0 +1,28 @@
+name: Backend
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    # Skip only frontend-only PRs; root config and lockfile changes still run this
+    paths-ignore: [frontend/**]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [format, lint, typecheck, test]
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Installs the tool versions pinned in mise.toml / mise.lock
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - run: uv sync --locked
+      - run: just ${{ matrix.check }}

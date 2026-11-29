@@ -50,7 +50,7 @@ pnpm build
 
 ## Git hooks, lint & format
 
-The pre-commit hook runs lint-staged: oxlint and oxfmt on staged files, plus ruff and ty when backend Python is staged.
+The pre-commit hook runs lint-staged: oxlint and oxfmt on staged files, plus ruff and `just typecheck` (ty) when backend Python is staged, and `pnpm typecheck` (vue-tsc) when frontend TypeScript/Vue is staged.
 The commit-msg hook runs commitlint: messages must follow [Conventional Commits](https://www.conventionalcommits.org), e.g. `feat: add restatement panel` or `fix(backend): reject empty notes`.
 
 ```bash

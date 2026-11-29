@@ -23,7 +23,7 @@ uv run pytest tests/ai                           # AI pipeline tests (LLM and Gi
 uv run alembic revision --autogenerate -m "..."  # after changing app/models.py
 just check                                       # ruff format --check, ruff check, ty, pytest
 just fix                                         # ruff check --fix, then ruff format
-just lint | format | type | test                 # single steps; `just --list` for all
+just lint | format | typecheck | test            # single steps; `just --list` for all
 ```
 
 Frontend (run from `frontend/`; the backend must be running on :8000, or set `VITE_API_BASE_URL`):
@@ -40,7 +40,7 @@ pnpm format                                      # oxfmt --check
 VITE_TEST_BACKEND_URL=http://localhost:8000 pnpm test   # also runs the live-backend integration test
 ```
 
-Root (separate pnpm project, not a workspace): `pnpm install` installs oxlint, oxfmt, tsrs, lint-staged, commitlint and the husky hooks. `pnpm lint` / `pnpm format` cover the whole repo. The pre-commit hook runs `lint-staged.config.js`: oxlint + oxfmt on staged files, and ruff + `ty check` (whole backend) when Python is staged. The commit-msg hook runs commitlint.
+Root (separate pnpm project, not a workspace): `pnpm install` installs oxlint, oxfmt, tsrs, lint-staged, commitlint and the husky hooks. `pnpm lint` / `pnpm format` cover the whole repo. The pre-commit hook runs `lint-staged.config.js`: oxlint + oxfmt on staged files, ruff + `just typecheck` (ty, whole backend) when Python is staged, and `pnpm typecheck` (vue-tsc, whole frontend) when frontend TS/Vue is staged. CI (`.github/workflows/backend.yml`, `frontend.yml`) runs format, lint, typecheck and test as parallel jobs for each side, then `pnpm build` once the frontend checks pass. `root.yml` runs oxfmt on everything outside `frontend/` (Markdown, YAML, JSON, backend docs). Pushes to `main` run all three; a PR touching only `frontend/` skips backend and root, and one touching only `backend/` skips frontend. The commit-msg hook runs commitlint.
 
 - `oxlint.config.ts` / `oxfmt.config.ts` live at the root; `frontend/` re-exports them, and `pnpm lint` in `frontend/` uses the root's `tsrs`, so the root must be installed first. Root oxlint runs with `--disable-nested-config` because `options.typeAware` is only allowed in the root config. `oxlint.config.ts` is an inlined, Vue-adapted copy of `@cloudflare/oxlint-config` (+ `@nkzw/oxlint-config`), not an installed preset.
 - oxfmt ignores `backend/app/ai/prompts/`: reformatting a prompt changes model input without a version bump.

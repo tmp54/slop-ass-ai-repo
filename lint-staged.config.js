@@ -4,6 +4,7 @@ export default {
   '*.py': [
     'uv run --directory backend ruff check --fix',
     'uv run --directory backend ruff format',
-    () => 'uv run --directory backend ty check',
+    () => 'just --justfile backend/justfile typecheck',
   ],
+  'frontend/**/*.{ts,mts,cts,vue}': () => 'pnpm --dir frontend typecheck',
 }

@@ -15,7 +15,7 @@ format-fix:
     uv run ruff format .
 
 # Check types
-type:
+typecheck:
     uv run ty check
 
 # Run unit tests
@@ -23,7 +23,7 @@ test:
     uv run pytest
 
 # Run all checks without modifying files
-check: format lint type test
+check: format lint typecheck test
 
 # Fix lint errors, then format code
 fix: lint-fix format-fix
