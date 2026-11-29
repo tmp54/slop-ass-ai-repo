@@ -1,4 +1,15 @@
+import { createClient } from '../api/client'
+import type { ApiClient } from '../api/client'
 import type { HandoffDetail, Status } from '../api/types'
+
+/** A complete ApiClient for setApi(); methods not in `over` reject. */
+export function fakeApi(over: Partial<ApiClient> = {}): ApiClient {
+  const unmocked = createClient({
+    getRole: () => null,
+    fetchImpl: () => Promise.reject(new Error('unmocked API call')),
+  })
+  return { ...unmocked, ...over }
+}
 
 export function detail(over: Partial<HandoffDetail> = {}): HandoffDetail {
   return {

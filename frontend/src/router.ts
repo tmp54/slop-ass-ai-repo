@@ -14,7 +14,7 @@ export const router = createRouter({
       meta: { role: 'sender' },
     },
     {
-      path: '/handoffs/:id(\\d+)',
+      path: String.raw`/handoffs/:id(\d+)`,
       name: 'handoff',
       component: () => import('./views/HandoffView.vue'),
       props: (r) => ({ id: Number(r.params.id) }),
@@ -25,6 +25,10 @@ export const router = createRouter({
 
 router.beforeEach((to) => {
   const session = useSessionStore()
-  if (to.name !== 'role' && !session.role) return { name: 'role' }
-  if (to.meta.role && to.meta.role !== session.role) return { name: 'list' }
+  if (to.name !== 'role' && !session.role) {
+    return { name: 'role' }
+  }
+  if (to.meta.role && to.meta.role !== session.role) {
+    return { name: 'list' }
+  }
 })

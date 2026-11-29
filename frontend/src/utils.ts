@@ -1,13 +1,13 @@
 import type { HandoffState } from './api/types'
 
-export const linesToArray = (s: string): string[] =>
+export const linesToArray = (s: string): Array<string> =>
   s
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean)
-export const arrayToLines = (a: string[]): string => a.join('\n')
+export const arrayToLines = (a: Array<string>): string => a.join('\n')
 
-export const STATE_ORDER: HandoffState[] = [
+export const STATE_ORDER: Array<HandoffState> = [
   'submitted',
   'ai_drafted',
   'sender_approved',
@@ -35,7 +35,7 @@ export const STATE_WAITING: Record<HandoffState, string> = {
   completed: 'Handoff complete. The brief is final.',
 }
 
-export function parseLinks(s: string): string[] {
+export function parseLinks(s: string): Array<string> {
   return s
     .split(/[\s,]+/)
     .map((x) => x.trim())

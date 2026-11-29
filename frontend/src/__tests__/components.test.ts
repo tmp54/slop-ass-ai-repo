@@ -4,13 +4,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { setApi } from '../api'
+import type { HandoffEvent } from '../api/types'
 import BriefView from '../components/BriefView.vue'
 import SenderActions from '../components/SenderActions.vue'
 import { useHandoffStore } from '../stores/handoff'
 import { useSessionStore } from '../stores/session'
 import HandoffView from '../views/HandoffView.vue'
 import RolePickerView from '../views/RolePickerView.vue'
-import { detail, status } from './helpers'
+import { detail, fakeApi, status } from './helpers'
 
 beforeEach(() => {
   setActivePinia(createPinia())
@@ -50,12 +51,13 @@ describe('RolePickerView', () => {
   })
 })
 
+function withEvents(events: Array<HandoffEvent>) {
+  const store = useHandoffStore()
+  store.detail = detail({ state: 'receiver_restated', available_events: events })
+  return store
+}
+
 describe('SenderActions', () => {
-  function withEvents(events: string[]) {
-    const store = useHandoffStore()
-    store.detail = detail({ state: 'receiver_restated', available_events: events as never })
-    return store
-  }
   it('offers confirm and revision when restated, but not complete', () => {
     withEvents(['confirm', 'request_revision'])
     const w = mount(SenderActions)
@@ -82,22 +84,24 @@ describe('SenderActions', () => {
   })
 })
 
-describe('HandoffView', () => {
-  async function render(role: 'sender' | 'receiver', d: ReturnType<typeof detail>) {
-    useSessionStore().setRole(role)
-    setApi({
+async function render(role: 'sender' | 'receiver', d: ReturnType<typeof detail>) {
+  useSessionStore().setRole(role)
+  setApi(
+    fakeApi({
       get: vi.fn(async () => d),
       status: vi.fn(async () => status({ available_events: d.available_events })),
-    } as never)
-    const router = createRouter({
-      history: createMemoryHistory(),
-      routes: [{ path: '/handoffs', component: { template: '<i/>' } }],
-    })
-    const w = mount(HandoffView, { props: { id: 1 }, global: { plugins: [router] } })
-    await flushPromises()
-    return w
-  }
+    }),
+  )
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/handoffs', component: { template: '<i/>' } }],
+  })
+  const w = mount(HandoffView, { props: { id: 1 }, global: { plugins: [router] } })
+  await flushPromises()
+  return w
+}
 
+describe('HandoffView', () => {
   it('receiver sees a placeholder while brief is null', async () => {
     const w = await render('receiver', detail({ state: 'ai_drafted', brief: null, available_events: [] }))
     expect(w.find('[data-test=brief-pending]').exists()).toBe(true)

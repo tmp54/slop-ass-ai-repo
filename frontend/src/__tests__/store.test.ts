@@ -2,19 +2,19 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError, setApi } from '../api'
+import type { ApiClient } from '../api'
 import { useHandoffStore, describeError } from '../stores/handoff'
-import { detail, status } from './helpers'
+import { detail, fakeApi, status } from './helpers'
 
-function mockApi(over: Record<string, unknown> = {}) {
+function mockApi(over: Partial<ApiClient> = {}) {
   const api = {
     get: vi.fn(async () => detail()),
     status: vi.fn(async () => status()),
     draft: vi.fn(async () => detail()),
     approve: vi.fn(async () => detail({ state: 'sender_approved', available_events: [] })),
-    ask: vi.fn(async () => ({})),
-    ...over,
+    ask: vi.fn(async () => ({ id: 1, text: 'q', answer: null, created_at: '2026-01-01T00:00:00Z', answered_at: null })),
   }
-  setApi(api as never)
+  setApi(fakeApi({ ...api, ...over }))
   return api
 }
 
@@ -37,13 +37,14 @@ describe('handoff store', () => {
   })
 
   it('status events override detail events', async () => {
-    const api = mockApi({ status: vi.fn(async () => status({ available_events: [] })) })
+    const statusMock = vi.fn(async () => status({ available_events: [] }))
+    mockApi({ status: statusMock })
     const s = useHandoffStore()
     await s.load(1)
     await s.poll(1) // pollingId not set -> ignored
     s.startPolling(1, 1000)
     await vi.advanceTimersByTimeAsync(1000)
-    expect(api.status).toHaveBeenCalled()
+    expect(statusMock).toHaveBeenCalled()
     expect(s.can('approve')).toBe(false)
     s.stopPolling()
   })

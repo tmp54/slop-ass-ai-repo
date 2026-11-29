@@ -15,7 +15,9 @@ async function submit() {
     return
   }
   err.value = null
-  if (await store.restate(text.value.trim())) text.value = ''
+  if (await store.restate(text.value.trim())) {
+    text.value = ''
+  }
 }
 </script>
 

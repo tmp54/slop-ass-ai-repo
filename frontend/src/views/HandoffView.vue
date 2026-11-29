@@ -34,7 +34,9 @@ watch(
 onBeforeUnmount(() => store.reset())
 
 async function save(c: BriefContent) {
-  if (await store.saveBrief(c)) editing.value = false
+  if (await store.saveBrief(c)) {
+    editing.value = false
+  }
 }
 async function approve() {
   await store.approve()

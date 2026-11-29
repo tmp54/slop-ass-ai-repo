@@ -8,14 +8,30 @@ export const POLL_INTERVAL_MS = 5000
 
 export function describeError(e: unknown): string {
   if (e instanceof ApiError) {
-    if (e.code === 'invalid_transition')
+    if (e.code === 'invalid_transition') {
       return `That action is no longer allowed in the current state. The view has been refreshed. (${e.message})`
-    if (e.code === 'ai_unavailable')
+    }
+    if (e.code === 'ai_unavailable') {
       return `The AI service is unavailable, nothing was changed. Please retry. (${e.message})`
-    if (e.code === 'validation_error') return `Please check your input. (${e.message})`
+    }
+    if (e.code === 'validation_error') {
+      return `Please check your input. (${e.message})`
+    }
     return e.message
   }
   return e instanceof Error ? e.message : 'Unexpected error'
+}
+
+function changed(prev: HandoffDetail | null, s: Status) {
+  if (!prev) {
+    return true
+  }
+  return (
+    prev.state !== s.state ||
+    (prev.brief?.version ?? null) !== s.brief_version ||
+    prev.question_count !== s.question_count ||
+    prev.updated_at !== s.updated_at
+  )
 }
 
 export const useHandoffStore = defineStore('handoff', () => {
@@ -23,7 +39,7 @@ export const useHandoffStore = defineStore('handoff', () => {
   const status = ref<Status | null>(null)
   const loading = ref(false)
   const busy = ref(false)
-  const error = ref<ApiError | Error | null>(null)
+  const error = ref<unknown>(null)
   const pollError = ref<string | null>(null)
   let timer: ReturnType<typeof setInterval> | null = null
   let pollingId: number | null = null
@@ -31,7 +47,9 @@ export const useHandoffStore = defineStore('handoff', () => {
   const errorMessage = computed(() => (error.value ? describeError(error.value) : null))
   const aiUnavailable = computed(() => error.value instanceof ApiError && error.value.code === 'ai_unavailable')
   // Events come from the latest status (fresh) falling back to detail.
-  const events = computed<HandoffEvent[]>(() => status.value?.available_events ?? detail.value?.available_events ?? [])
+  const events = computed<Array<HandoffEvent>>(
+    () => status.value?.available_events ?? detail.value?.available_events ?? [],
+  )
   function can(ev: HandoffEvent) {
     return !busy.value && events.value.includes(ev)
   }
@@ -49,35 +67,29 @@ export const useHandoffStore = defineStore('handoff', () => {
     error.value = null
     try {
       detail.value = await useApi().get(id)
-    } catch (e) {
-      error.value = e as Error
+    } catch (error_) {
+      error.value = error_
     } finally {
       loading.value = false
     }
   }
 
-  function changed(prev: HandoffDetail | null, s: Status) {
-    if (!prev) return true
-    return (
-      prev.state !== s.state ||
-      (prev.brief?.version ?? null) !== s.brief_version ||
-      prev.question_count !== s.question_count ||
-      prev.updated_at !== s.updated_at
-    )
-  }
-
   async function poll(id: number) {
     try {
       const s = await useApi().status(id)
-      if (pollingId !== id) return
+      if (pollingId !== id) {
+        return
+      }
       status.value = s
       pollError.value = null
       if (!busy.value && changed(detail.value, s)) {
         const d = await useApi().get(id)
-        if (pollingId === id) detail.value = d
+        if (pollingId === id) {
+          detail.value = d
+        }
       }
-    } catch (e) {
-      pollError.value = describeError(e)
+    } catch (error_) {
+      pollError.value = describeError(error_)
     }
   }
 
@@ -87,7 +99,9 @@ export const useHandoffStore = defineStore('handoff', () => {
     timer = setInterval(() => void poll(id), intervalMs)
   }
   function stopPolling() {
-    if (timer) clearInterval(timer)
+    if (timer) {
+      clearInterval(timer)
+    }
     timer = null
     pollingId = null
   }
@@ -99,9 +113,13 @@ export const useHandoffStore = defineStore('handoff', () => {
     try {
       const out = await fn()
       return out
-    } catch (e) {
-      error.value = e as Error
-      if (e instanceof ApiError && (e.code === 'invalid_transition' || e.code === 'forbidden_role') && detail.value) {
+    } catch (error_) {
+      error.value = error_
+      if (
+        error_ instanceof ApiError &&
+        (error_.code === 'invalid_transition' || error_.code === 'forbidden_role') &&
+        detail.value
+      ) {
         try {
           detail.value = await useApi().get(detail.value.id)
         } catch {
@@ -116,7 +134,9 @@ export const useHandoffStore = defineStore('handoff', () => {
 
   async function mutate(fn: (id: number) => Promise<HandoffDetail>): Promise<boolean> {
     const id = detail.value?.id
-    if (id === undefined) return false
+    if (id === undefined) {
+      return false
+    }
     const d = await run(() => fn(id))
     if (d) {
       detail.value = d
@@ -126,29 +146,30 @@ export const useHandoffStore = defineStore('handoff', () => {
     return false
   }
 
-  async function create(title: string, notes: string, links: string[]): Promise<HandoffDetail | undefined> {
+  async function create(title: string, notes: string, links: Array<string>): Promise<HandoffDetail | undefined> {
     const d = await run(() => useApi().create({ title, notes, links }))
-    if (d) detail.value = d
+    if (d) {
+      detail.value = d
+    }
     return d
   }
 
-  const api = () => useApi()
-  const redraft = () => mutate((id) => api().draft(id))
-  const saveBrief = (b: BriefContent) => mutate((id) => api().editBrief(id, b))
-  const approve = () => mutate((id) => api().approve(id))
-  const restate = (text: string) => mutate((id) => api().restate(id, text))
-  const requestRevision = (comment: string) => mutate((id) => api().requestRevision(id, comment))
-  const confirm = (comment: string | null) => mutate((id) => api().confirm(id, comment))
-  const complete = () => mutate((id) => api().complete(id))
+  const redraft = () => mutate((id) => useApi().draft(id))
+  const saveBrief = (b: BriefContent) => mutate((id) => useApi().editBrief(id, b))
+  const approve = () => mutate((id) => useApi().approve(id))
+  const restate = (text: string) => mutate((id) => useApi().restate(id, text))
+  const requestRevision = (comment: string) => mutate((id) => useApi().requestRevision(id, comment))
+  const confirm = (comment: string | null) => mutate((id) => useApi().confirm(id, comment))
+  const complete = () => mutate((id) => useApi().complete(id))
   const ask = (text: string) =>
     mutate(async (id) => {
-      await api().ask(id, text)
-      return api().get(id)
+      await useApi().ask(id, text)
+      return useApi().get(id)
     })
   const answer = (qid: number, text: string) =>
     mutate(async (id) => {
-      await api().answer(id, qid, text)
-      return api().get(id)
+      await useApi().answer(id, qid, text)
+      return useApi().get(id)
     })
 
   return {

@@ -9,7 +9,7 @@ const props = defineProps<{ content: BriefContent; version: number; busy: boolea
 const emit = defineEmits<{ save: [BriefContent] }>()
 
 const form = reactive({ progress: '', decisions: '', remaining: '', blockers: '', gaps: '' })
-const refs = ref<{ url: string; title: string; note: string }[]>([])
+const refs = ref<Array<{ url: string; title: string; note: string }>>([])
 const error = ref<string | null>(null)
 
 function reset() {

@@ -16,22 +16,35 @@ const submitted = ref(false)
 const links = computed(() => parseLinks(linksText.value))
 const errors = computed(() => {
   const e: Record<string, string> = {}
-  if (!title.value.trim()) e.title = 'Title is required.'
-  else if (title.value.length > 200) e.title = 'Title must be at most 200 characters.'
-  if (!notes.value.trim()) e.notes = 'Notes are required.'
-  else if (notes.value.length > 20000) e.notes = 'Notes must be at most 20000 characters.'
+  if (!title.value.trim()) {
+    e.title = 'Title is required.'
+  } else if (title.value.length > 200) {
+    e.title = 'Title must be at most 200 characters.'
+  }
+  if (!notes.value.trim()) {
+    e.notes = 'Notes are required.'
+  } else if (notes.value.length > 20_000) {
+    e.notes = 'Notes must be at most 20000 characters.'
+  }
   const bad = links.value.filter((l) => !isHttpUrl(l))
-  if (bad.length) e.links = `Not valid http(s) URLs: ${bad.join(', ')}`
-  else if (links.value.length > 20) e.links = 'At most 20 links.'
+  if (bad.length) {
+    e.links = `Not valid http(s) URLs: ${bad.join(', ')}`
+  } else if (links.value.length > 20) {
+    e.links = 'At most 20 links.'
+  }
   return e
 })
 
 async function submit() {
   submitted.value = true
-  if (Object.keys(errors.value).length) return
+  if (Object.keys(errors.value).length) {
+    return
+  }
   store.error = null
   const d = await store.create(title.value.trim(), notes.value.trim(), links.value)
-  if (d) await router.push(`/handoffs/${d.id}`)
+  if (d) {
+    await router.push(`/handoffs/${d.id}`)
+  }
 }
 </script>
 

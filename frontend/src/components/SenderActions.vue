@@ -14,10 +14,14 @@ async function requestRevision() {
     return
   }
   revErr.value = null
-  if (await store.requestRevision(revision.value.trim())) revision.value = ''
+  if (await store.requestRevision(revision.value.trim())) {
+    revision.value = ''
+  }
 }
 async function confirm() {
-  if (await store.confirm(confirmComment.value.trim() || null)) confirmComment.value = ''
+  if (await store.confirm(confirmComment.value.trim() || null)) {
+    confirmComment.value = ''
+  }
 }
 </script>
 

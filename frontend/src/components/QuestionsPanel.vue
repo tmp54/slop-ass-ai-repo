@@ -16,7 +16,9 @@ async function ask() {
     return
   }
   askError.value = null
-  if (await store.ask(text.value.trim())) text.value = ''
+  if (await store.ask(text.value.trim())) {
+    text.value = ''
+  }
 }
 async function answer(id: number) {
   if (!answers[id]?.trim()) {
@@ -24,7 +26,9 @@ async function answer(id: number) {
     return
   }
   delete answerErrors[id]
-  if (await store.answer(id, answers[id].trim())) delete answers[id]
+  if (await store.answer(id, answers[id].trim())) {
+    delete answers[id]
+  }
 }
 </script>
 
