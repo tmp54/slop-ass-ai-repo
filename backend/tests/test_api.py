@@ -270,3 +270,20 @@ def test_duplicate_answers_preserve_original_and_timestamps(client, replacement)
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "already_answered"
     assert get(client, hid) == before
+
+
+def test_completed_handoff_rejects_questions_and_answers(client):
+    hid = create(client).json()["id"]
+    advance(client, hid, "sender_approved")
+    qid = client.post(f"/handoffs/{hid}/questions", json={"text": "q"}, headers=RECEIVER).json()["id"]
+    client.post(f"/handoffs/{hid}/restatements", json={"text": "I do X"}, headers=RECEIVER)
+    client.post(f"/handoffs/{hid}/confirm", headers=SENDER)
+    assert client.post(f"/handoffs/{hid}/complete", headers=SENDER).status_code == 200
+    before = get(client, hid)
+    assert client.post(f"/handoffs/{hid}/questions", json={"text": "late"}, headers=RECEIVER).status_code == 409
+    assert client.post(f"/handoffs/{hid}/questions/{qid}/answer", json={"answer": "late"}, headers=SENDER).status_code == 409
+    assert get(client, hid) == before
+    for role in (SENDER, RECEIVER):
+        events = client.get(f"/handoffs/{hid}/status", headers=role).json()["available_events"]
+        assert "ask_question" not in events
+        assert "answer_question" not in events

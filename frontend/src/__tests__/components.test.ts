@@ -158,4 +158,13 @@ describe('QuestionsPanel', () => {
     expect(w.find('#ans-2').exists()).toBe(false)
     expect(w.findAll('[data-test=question-status]').map(x => x.text())).toEqual(['Answered', 'Answered'])
   })
+
+  it('keeps questions visible without input controls after completion', () => {
+    const store = setup([])
+    store.detail!.state = 'completed'
+    const w = mount(QuestionsPanel)
+    expect(w.findAll('[data-test=question]')).toHaveLength(2)
+    expect(w.find('textarea').exists()).toBe(false)
+    expect(w.find('[data-test=ask]').exists()).toBe(false)
+  })
 })
