@@ -12,17 +12,17 @@ that role may perform the operation (see `state-machine.md`).
 **Errors.** All errors use one shape:
 
 ```json
-{"error": {"code": "invalid_transition", "message": "human readable", "details": null}}
+{ "error": { "code": "invalid_transition", "message": "human readable", "details": null } }
 ```
 
-| HTTP | code | When |
-|------|------|------|
-| 400 | `invalid_role` | `X-Role` missing or invalid |
-| 403 | `forbidden_role` | Role may never perform this operation |
-| 404 | `not_found` | Unknown handoff / question |
-| 409 | `invalid_transition` | Handoff is in the wrong state for this operation |
-| 422 | `validation_error` | Bad body or path; `details` holds the Pydantic error list |
-| 502 | `ai_unavailable` | The AI pipeline raised `AIPipelineError` (nothing is written; retry) |
+| HTTP | code                 | When                                                                 |
+| ---- | -------------------- | -------------------------------------------------------------------- |
+| 400  | `invalid_role`       | `X-Role` missing or invalid                                          |
+| 403  | `forbidden_role`     | Role may never perform this operation                                |
+| 404  | `not_found`          | Unknown handoff / question                                           |
+| 409  | `invalid_transition` | Handoff is in the wrong state for this operation                     |
+| 422  | `validation_error`   | Bad body or path; `details` holds the Pydantic error list            |
+| 502  | `ai_unavailable`     | The AI pipeline raised `AIPipelineError` (nothing is written; retry) |
 
 **Visibility.** For `receiver`, `brief` in `HandoffDetail` is `null` until the state reaches `sender_approved`.
 
@@ -33,22 +33,22 @@ that role may perform the operation (see `state-machine.md`).
 
 ## Endpoints
 
-| Method | Path | Role | Body | Success |
-|--------|------|------|------|---------|
-| GET | `/health` | none | | 200 `{"status":"ok"}` |
-| POST | `/handoffs` | sender | `HandoffCreate` | 201 `HandoffDetail` |
-| GET | `/handoffs` | any | | 200 `HandoffSummary[]` (newest first) |
-| GET | `/handoffs/{id}` | any | | 200 `HandoffDetail` |
-| GET | `/handoffs/{id}/status` | any | | 200 `Status` |
-| POST | `/handoffs/{id}/draft` | sender | none | 200 `HandoffDetail` (redraft or retry; new AI brief version) |
-| PUT | `/handoffs/{id}/brief` | sender | `BriefContent` | 200 `HandoffDetail` (new brief version, source `sender`; only in `ai_drafted`) |
-| POST | `/handoffs/{id}/approve` | sender | none | 200 `HandoffDetail` |
-| POST | `/handoffs/{id}/restatements` | receiver | `{"text": str}` | 201 `HandoffDetail` |
-| POST | `/handoffs/{id}/request-revision` | sender | `{"comment": str}` | 200 `HandoffDetail` |
-| POST | `/handoffs/{id}/confirm` | sender | `{"comment": str \| null}` | 200 `HandoffDetail` |
-| POST | `/handoffs/{id}/complete` | sender | none | 200 `HandoffDetail` |
-| POST | `/handoffs/{id}/questions` | receiver | `{"text": str}` | 201 `Question` |
-| POST | `/handoffs/{id}/questions/{qid}/answer` | sender | `{"answer": str}` | 200 `Question` |
+| Method | Path                                    | Role     | Body                       | Success                                                                        |
+| ------ | --------------------------------------- | -------- | -------------------------- | ------------------------------------------------------------------------------ |
+| GET    | `/health`                               | none     |                            | 200 `{"status":"ok"}`                                                          |
+| POST   | `/handoffs`                             | sender   | `HandoffCreate`            | 201 `HandoffDetail`                                                            |
+| GET    | `/handoffs`                             | any      |                            | 200 `HandoffSummary[]` (newest first)                                          |
+| GET    | `/handoffs/{id}`                        | any      |                            | 200 `HandoffDetail`                                                            |
+| GET    | `/handoffs/{id}/status`                 | any      |                            | 200 `Status`                                                                   |
+| POST   | `/handoffs/{id}/draft`                  | sender   | none                       | 200 `HandoffDetail` (redraft or retry; new AI brief version)                   |
+| PUT    | `/handoffs/{id}/brief`                  | sender   | `BriefContent`             | 200 `HandoffDetail` (new brief version, source `sender`; only in `ai_drafted`) |
+| POST   | `/handoffs/{id}/approve`                | sender   | none                       | 200 `HandoffDetail`                                                            |
+| POST   | `/handoffs/{id}/restatements`           | receiver | `{"text": str}`            | 201 `HandoffDetail`                                                            |
+| POST   | `/handoffs/{id}/request-revision`       | sender   | `{"comment": str}`         | 200 `HandoffDetail`                                                            |
+| POST   | `/handoffs/{id}/confirm`                | sender   | `{"comment": str \| null}` | 200 `HandoffDetail`                                                            |
+| POST   | `/handoffs/{id}/complete`               | sender   | none                       | 200 `HandoffDetail`                                                            |
+| POST   | `/handoffs/{id}/questions`              | receiver | `{"text": str}`            | 201 `Question`                                                                 |
+| POST   | `/handoffs/{id}/questions/{qid}/answer` | sender   | `{"answer": str}`          | 200 `Question`                                                                 |
 
 `POST /handoffs` runs `submit` then immediately `draft` (actor `ai`) synchronously. If the AI pipeline
 fails, the handoff stays in `submitted` and the response is still 201; call `POST /handoffs/{id}/draft` to retry.
@@ -94,15 +94,18 @@ class LinkReference(BaseModel):
     title: str | None = None
     note: str | None = None
 
-class BriefDraft(BaseModel):          # identical to the API's BriefContent
+
+class BriefDraft(BaseModel):  # identical to the API's BriefContent
     progress: str
     decisions: list[str] = []
     remaining_tasks: list[str] = []
     blockers: list[str] = []
     references: list[LinkReference] = []
-    gaps: list[str] = []              # missing details, incl. "content not fetched: <url>"
+    gaps: list[str] = []  # missing details, incl. "content not fetched: <url>"
 
-class AIPipelineError(Exception): ...   # raise for any LLM/GitHub failure the backend should surface as 502
+
+class AIPipelineError(Exception): ...  # raise for any LLM/GitHub failure the backend should surface as 502
+
 
 class AIPipeline(Protocol):
     def draft_brief(self, notes: str, links: list[str]) -> BriefDraft: ...

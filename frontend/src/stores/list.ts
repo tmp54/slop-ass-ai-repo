@@ -1,11 +1,12 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+
 import { useApi } from '../api'
-import { describeError } from './handoff'
 import type { HandoffSummary } from '../api/types'
+import { describeError } from './handoff'
 
 export const useListStore = defineStore('list', () => {
-  const items = ref<HandoffSummary[]>([])
+  const items = ref<Array<HandoffSummary>>([])
   const loading = ref(false)
   const error = ref<string | null>(null)
   async function load() {
@@ -13,8 +14,8 @@ export const useListStore = defineStore('list', () => {
     error.value = null
     try {
       items.value = await useApi().list()
-    } catch (e) {
-      error.value = describeError(e)
+    } catch (error_) {
+      error.value = describeError(error_)
     } finally {
       loading.value = false
     }

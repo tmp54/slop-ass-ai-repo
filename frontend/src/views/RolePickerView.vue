@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { useSessionStore } from '../stores/session'
+
 import type { Role } from '../api/types'
+import { useSessionStore } from '../stores/session'
 
 const session = useSessionStore()
 const router = useRouter()
@@ -17,7 +18,9 @@ function pick(r: Role) {
     <p class="hint">There is no login in this prototype. Your choice decides which actions are offered.</p>
     <div class="row" role="group" aria-label="Choose your role">
       <button type="button" class="primary" data-test="pick-sender" @click="pick('sender')">I am the sender</button>
-      <button type="button" class="primary" data-test="pick-receiver" @click="pick('receiver')">I am the receiver</button>
+      <button type="button" class="primary" data-test="pick-receiver" @click="pick('receiver')">
+        I am the receiver
+      </button>
     </div>
   </section>
 </template>

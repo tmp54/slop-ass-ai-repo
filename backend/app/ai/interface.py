@@ -6,7 +6,7 @@ the class named by the AI_PIPELINE setting (`module:Class`). The AI never change
 
 from functools import lru_cache
 from importlib import import_module
-from typing import Protocol
+from typing import Protocol, cast
 
 from pydantic import BaseModel, Field
 
@@ -44,8 +44,8 @@ class AIPipeline(Protocol):
 
 @lru_cache
 def get_pipeline() -> AIPipeline:
-    module_name, _, class_name = get_settings().ai_pipeline.partition(":")
-    return getattr(import_module(module_name), class_name)()
+    module_name, _, class_name = get_settings().ai_pipeline.partition(':')
+    return cast(AIPipeline, getattr(import_module(module_name), class_name)())
 
 
 def draft_brief(notes: str, links: list[str]) -> BriefDraft:

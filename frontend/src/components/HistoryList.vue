@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Transition } from '../api/types'
 import { fmtTime } from '../utils'
-defineProps<{ transitions: Transition[] }>()
+defineProps<{ transitions: Array<Transition> }>()
 </script>
 
 <template>
