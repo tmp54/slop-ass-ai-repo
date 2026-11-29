@@ -35,3 +35,8 @@
 ## 2026-11-29 - code steward rotation 
 **What:** currychang13 is the code steward for the team.
 **Why:**  regular change
+
+## 2026-11-29 — Preserve the first answer to each question
+**Decision:** Reject duplicate answers with HTTP 409 using a conditional database update.
+**Reason:** The requested fix permits rejection instead of answer history. Write-once answers preserve the original clarification and timestamp with no schema migration.
+**AI involvement:** Codex (GPT-6) proposed and implemented this approach and regression tests; pending human review.

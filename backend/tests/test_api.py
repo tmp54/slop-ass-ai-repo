@@ -256,3 +256,17 @@ def test_blank_answers_are_rejected_without_changes(client, answer):
     )
     assert response.status_code == 422
     assert get(client, hid) == before
+
+
+@pytest.mark.parametrize("replacement", ["original", "replacement"])
+def test_duplicate_answers_preserve_original_and_timestamps(client, replacement):
+    hid = create(client).json()["id"]
+    advance(client, hid, "sender_approved")
+    qid = client.post(f"/handoffs/{hid}/questions", json={"text": "q"}, headers=RECEIVER).json()["id"]
+    url = f"/handoffs/{hid}/questions/{qid}/answer"
+    assert client.post(url, json={"answer": "original"}, headers=SENDER).status_code == 200
+    before = get(client, hid)
+    response = client.post(url, json={"answer": replacement}, headers=SENDER)
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "already_answered"
+    assert get(client, hid) == before
