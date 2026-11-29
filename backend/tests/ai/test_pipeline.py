@@ -142,7 +142,7 @@ def test_compare_restatement_empty_and_failure():
 
 
 def test_prompts_are_versioned_files():
-    assert DRAFT_BRIEF_VERSION.endswith("_v1") and COMPARE_RESTATEMENT_VERSION.endswith("_v1")
+    assert DRAFT_BRIEF_VERSION.endswith("_v2") and COMPARE_RESTATEMENT_VERSION.endswith("_v2")
     assert "never invent" in load_prompt(DRAFT_BRIEF_VERSION).lower()
     assert "not a decision-maker" in load_prompt(COMPARE_RESTATEMENT_VERSION)
 
