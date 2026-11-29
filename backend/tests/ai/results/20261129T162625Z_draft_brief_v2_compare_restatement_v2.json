@@ -1,10 +1,7 @@
 {
   "time": "2026-11-29T16:26:25.268063+00:00",
   "model": "claude-sonnet-5-5",
-  "prompts": [
-    "draft_brief_v2",
-    "compare_restatement_v2"
-  ],
+  "prompts": ["draft_brief_v2", "compare_restatement_v2"],
   "passed": 10,
   "total": 10,
   "cases": [
@@ -14,17 +11,13 @@
       "failures": [],
       "output": {
         "progress": "The CSV export endpoint and its tests are finished, per the sender. The upload step has not been tested yet.",
-        "decisions": [
-          "Export CSV as UTF-8 with a BOM, because the finance team opens the files in Excel."
-        ],
+        "decisions": ["Export CSV as UTF-8 with a BOM, because the finance team opens the files in Excel."],
         "remaining_tasks": [
           "Add pagination for exports over 10k rows",
           "Update the API docs",
           "Test the upload step once the production S3 bucket name is available"
         ],
-        "blockers": [
-          "Production S3 bucket name is needed from DevOps before the upload step can be tested"
-        ],
+        "blockers": ["Production S3 bucket name is needed from DevOps before the upload step can be tested"],
         "references": [],
         "gaps": [
           "Who in DevOps is the contact for the production S3 bucket name, and has it been requested?",
@@ -42,9 +35,7 @@
       "output": {
         "progress": "The sender reports that most of the login page is done. It has not yet been wired up.",
         "decisions": [],
-        "remaining_tasks": [
-          "Wire up the login page"
-        ],
+        "remaining_tasks": ["Wire up the login page"],
         "blockers": [],
         "references": [],
         "gaps": [
@@ -63,12 +54,8 @@
       "failures": [],
       "output": {
         "progress": "The auth refactor is in PR 12 (\"Refactor auth to JWT\"), which moves auth to JWT and changes app/auth.py. Token refresh is not done.",
-        "decisions": [
-          "Chose JWT over sessions (reason not stated)."
-        ],
-        "remaining_tasks": [
-          "Implement the token refresh flow."
-        ],
+        "decisions": ["Chose JWT over sessions (reason not stated)."],
+        "remaining_tasks": ["Implement the token refresh flow."],
         "blockers": [],
         "references": [
           {
@@ -95,9 +82,7 @@
         "progress": "The sender states they were fixing the bug described in issue 7. No specific progress on the fix (code changes, branches, PRs, tests) is stated in the notes.",
         "decisions": [],
         "remaining_tasks": [],
-        "blockers": [
-          "Blocked on staging access."
-        ],
+        "blockers": ["Blocked on staging access."],
         "references": [
           {
             "url": "https://github.com/acme/private/issues/7",
@@ -121,16 +106,9 @@
       "failures": [],
       "output": {
         "progress": "登入頁面的前端已完成，但尚未串接後端 API。",
-        "decisions": [
-          "使用 JWT 作為認證方式，原因是組員表示比較好維護。"
-        ],
-        "remaining_tasks": [
-          "串接後端 API",
-          "撰寫測試"
-        ],
-        "blockers": [
-          "尚未取得測試環境的帳號"
-        ],
+        "decisions": ["使用 JWT 作為認證方式，原因是組員表示比較好維護。"],
+        "remaining_tasks": ["串接後端 API", "撰寫測試"],
+        "blockers": ["尚未取得測試環境的帳號"],
         "references": [],
         "gaps": [
           "登入頁面前端的程式碼位置（repo、分支或 PR）是什麼？",
@@ -149,9 +127,7 @@
       "output": {
         "progress": "The sender states the settings page layout is finished. The dark mode toggle is still missing.",
         "decisions": [],
-        "remaining_tasks": [
-          "Add the dark mode toggle to the settings page"
-        ],
+        "remaining_tasks": ["Add the dark mode toggle to the settings page"],
         "blockers": [],
         "references": [],
         "gaps": [
