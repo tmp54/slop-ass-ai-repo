@@ -1,9 +1,11 @@
 import json
+from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any, Never
 
 import anthropic
-import httpx
+import httpx2
 import pytest
 
 from app.ai import interface
@@ -18,23 +20,23 @@ SAMPLES = json.loads((Path(__file__).parent / 'samples.json').read_text())
 class FakeClient:
     """Mimics anthropic.Anthropic().messages.create; `responses` items are dicts (tool input), None, or exceptions."""
 
-    def __init__(self, responses):
+    def __init__(self, responses: list[object]) -> None:
         self.responses = list(responses)
         self.calls = []
         self.messages = SimpleNamespace(create=self._create)
 
-    def _create(self, **kwargs):
-        self.calls.append(kwargs)
+    def _create(self, *, tool_choice: dict[str, str], **kwargs: object) -> SimpleNamespace:
+        self.calls.append({'tool_choice': tool_choice, **kwargs})
         item = self.responses.pop(0)
         if isinstance(item, Exception):
             raise item
-        name = kwargs['tool_choice']['name']
+        name = tool_choice['name']
         content = [] if item is None else [SimpleNamespace(type='tool_use', name=name, input=item)]
         return SimpleNamespace(content=content)
 
 
-def make_fetcher(github: dict):
-    def fetch(url, token):
+def make_fetcher(github: dict[str, dict[str, Any]]) -> Callable[[str, str], GitHubContent | None]:
+    def fetch(url: str, token: str) -> GitHubContent | None:
         spec = github.get(url)
         return None if spec is None else GitHubContent(url=url, **spec)
 
@@ -42,7 +44,7 @@ def make_fetcher(github: dict):
 
 
 @pytest.mark.parametrize('sample', SAMPLES, ids=[s['name'] for s in SAMPLES])
-def test_sample_briefs(sample):
+def test_sample_briefs(sample: dict[str, Any]) -> None:
     client = FakeClient([sample['llm_output']])
     pipe = Pipeline(client=client, fetcher=make_fetcher(sample.get('github', {})))
     brief = pipe.draft_brief(sample['notes'], sample['links'])
@@ -62,7 +64,7 @@ def test_sample_briefs(sample):
         assert not any(g.startswith('content not fetched') for g in brief.gaps)
 
 
-def test_fetched_content_reaches_prompt_as_fenced_data_and_title_becomes_reference():
+def test_fetched_content_reaches_prompt_as_fenced_data_and_title_becomes_reference() -> None:
     sample = SAMPLES[1]
     client = FakeClient([sample['llm_output']])
     brief = Pipeline(client=client, fetcher=make_fetcher(sample['github'])).draft_brief(
@@ -78,7 +80,7 @@ def test_fetched_content_reaches_prompt_as_fenced_data_and_title_becomes_referen
     )
 
 
-def test_prompt_injection_cannot_close_the_data_fence():
+def test_prompt_injection_cannot_close_the_data_fence() -> None:
     evil = GitHubContent(
         url='https://github.com/o/r/pull/1',
         kind='pull',
@@ -91,8 +93,8 @@ def test_prompt_injection_cannot_close_the_data_fence():
     assert user.count('</untrusted_github_content>') == 1
 
 
-def test_fetcher_exception_becomes_gap_not_error():
-    def boom(url, token):
+def test_fetcher_exception_becomes_gap_not_error() -> None:
+    def boom(url: str, token: str) -> Never:
         raise RuntimeError('rate limited')
 
     client = FakeClient([{'progress': 'p'}])
@@ -101,38 +103,38 @@ def test_fetcher_exception_becomes_gap_not_error():
     assert brief.references == [LinkReference(url='https://github.com/o/r/pull/1')]
 
 
-def test_malformed_output_retries_once_then_succeeds():
+def test_malformed_output_retries_once_then_succeeds() -> None:
     client = FakeClient([{'decisions': 'not a list'}, {'progress': 'ok'}])
     brief = Pipeline(client=client, fetcher=make_fetcher({})).draft_brief('n', [])
     assert brief.progress == 'ok'
     assert len(client.calls) == 2
 
 
-def test_malformed_output_twice_raises():
+def test_malformed_output_twice_raises() -> None:
     client = FakeClient([None, {'nope': 1}])
     with pytest.raises(AIPipelineError):
         Pipeline(client=client, fetcher=make_fetcher({})).draft_brief('n', [])
     assert len(client.calls) == 2
 
 
-def test_empty_progress_raises():
+def test_empty_progress_raises() -> None:
     with pytest.raises(AIPipelineError):
         Pipeline(client=FakeClient([{'progress': '  '}]), fetcher=make_fetcher({})).draft_brief('n', [])
 
 
-def test_api_timeout_raises_pipeline_error():
-    err = anthropic.APITimeoutError(request=httpx.Request('POST', 'https://api.anthropic.com'))
+def test_api_timeout_raises_pipeline_error() -> None:
+    err = anthropic.APITimeoutError(request=httpx2.Request('POST', 'https://api.anthropic.com'))
     with pytest.raises(AIPipelineError):
         Pipeline(client=FakeClient([err]), fetcher=make_fetcher({})).draft_brief('n', [])
 
 
-def test_missing_api_key_raises(monkeypatch):
+def test_missing_api_key_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr('app.ai.pipeline.get_settings', lambda: SimpleNamespace(github_token='', anthropic_api_key=''))
     with pytest.raises(AIPipelineError, match='ANTHROPIC_API_KEY'):
         Pipeline(fetcher=make_fetcher({})).draft_brief('n', [])
 
 
-def test_compare_restatement():
+def test_compare_restatement() -> None:
     brief = BriefDraft(progress='p', remaining_tasks=['Add refresh'])
     client = FakeClient(
         [
@@ -150,20 +152,20 @@ def test_compare_restatement():
     assert '<restatement>' in client.calls[0]['messages'][0]['content']
 
 
-def test_compare_restatement_empty_and_failure():
+def test_compare_restatement_empty_and_failure() -> None:
     brief = BriefDraft(progress='p')
     assert Pipeline(client=FakeClient([{'misunderstandings': []}])).compare_restatement(brief, 'r') == []
     with pytest.raises(AIPipelineError):
         Pipeline(client=FakeClient([None, None])).compare_restatement(brief, 'r')
 
 
-def test_prompts_are_versioned_files():
+def test_prompts_are_versioned_files() -> None:
     assert DRAFT_BRIEF_VERSION.endswith('_v1') and COMPARE_RESTATEMENT_VERSION.endswith('_v1')
     assert 'never invent' in load_prompt(DRAFT_BRIEF_VERSION).lower()
     assert 'not a decision-maker' in load_prompt(COMPARE_RESTATEMENT_VERSION)
 
 
-def test_pipeline_satisfies_interface_loader(monkeypatch):
+def test_pipeline_satisfies_interface_loader(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         interface, 'get_pipeline', lambda: Pipeline(client=FakeClient([{'progress': 'p'}]), fetcher=make_fetcher({}))
     )
@@ -173,44 +175,47 @@ def test_pipeline_satisfies_interface_loader(monkeypatch):
 # --- GitHub fetcher (HTTP mocked) ---
 
 
-def _gh_client(handler):
-    return httpx.Client(transport=httpx.MockTransport(handler))
+def _gh_client(handler: Callable[[httpx2.Request], httpx2.Response]) -> httpx2.Client:
+    return httpx2.Client(transport=httpx2.MockTransport(handler))
 
 
-def test_parse_link():
+def test_parse_link() -> None:
     assert parse_link('https://github.com/o/r/pull/3') == ('o', 'r', 'pull', 3)
     assert parse_link('https://github.com/o/r/issues/9#issuecomment-1') == ('o', 'r', 'issues', 9)
     assert parse_link('https://example.com/x') is None
 
 
-def test_fetch_pr_success_truncates_and_sends_token():
+def test_fetch_pr_success_truncates_and_sends_token() -> None:
     seen = []
 
-    def handler(req: httpx.Request):
+    def handler(req: httpx2.Request) -> httpx2.Response:
         seen.append(req.headers.get('authorization'))
         p = req.url.path
         if p.endswith('/pulls/3'):
-            return httpx.Response(200, json={'title': 'T', 'body': 'b' * 10000})
+            return httpx2.Response(200, json={'title': 'T', 'body': 'b' * 10000})
         if p.endswith('/comments'):
-            return httpx.Response(200, json=[{'user': {'login': 'a'}, 'body': 'hi'}])
+            return httpx2.Response(200, json=[{'user': {'login': 'a'}, 'body': 'hi'}])
         if p.endswith('/files'):
-            return httpx.Response(200, json=[{'filename': 'x.py', 'patch': '+' * 5000}])
-        return httpx.Response(404)
+            return httpx2.Response(200, json=[{'filename': 'x.py', 'patch': '+' * 5000}])
+        return httpx2.Response(404)
 
     c = fetch_github_content('https://github.com/o/r/pull/3', 'tok', client=_gh_client(handler))
+    assert c is not None
     assert c.title == 'T' and len(c.body) < 4100 and c.comments == ['a: hi'] and c.files == ['x.py']
     assert len(c.patches['x.py']) < 500
     assert set(seen) == {'Bearer tok'}
 
 
 @pytest.mark.parametrize('status', [403, 404, 500])
-def test_fetch_failure_returns_none(status):
-    c = fetch_github_content('https://github.com/o/r/issues/1', '', client=_gh_client(lambda r: httpx.Response(status)))
+def test_fetch_failure_returns_none(status: int) -> None:
+    c = fetch_github_content(
+        'https://github.com/o/r/issues/1', '', client=_gh_client(lambda r: httpx2.Response(status))
+    )
     assert c is None
 
 
-def test_fetch_network_error_returns_none():
-    def handler(req):
-        raise httpx.ConnectError('down')
+def test_fetch_network_error_returns_none() -> None:
+    def handler(req: httpx2.Request) -> Never:
+        raise httpx2.ConnectError('down')
 
     assert fetch_github_content('https://github.com/o/r/pull/1', '', client=_gh_client(handler)) is None

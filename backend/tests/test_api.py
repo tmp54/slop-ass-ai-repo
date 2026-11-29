@@ -1,15 +1,18 @@
+from typing import Any, Never
+
 import pytest
+from fastapi.testclient import TestClient
 
 from app.ai import interface
 from app.ai.interface import AIPipelineError
 from tests.conftest import RECEIVER, SENDER, advance, create
 
 
-def get(client, hid, role=SENDER):
+def get(client: TestClient, hid: int, role: dict[str, str] = SENDER) -> dict[str, Any]:
     return client.get(f'/handoffs/{hid}', headers=role).json()
 
 
-def test_submit_creates_ai_drafted_handoff_with_audit_trail(client):
+def test_submit_creates_ai_drafted_handoff_with_audit_trail(client: TestClient) -> None:
     response = create(client)
     assert response.status_code == 201
     body = response.json()
@@ -23,8 +26,10 @@ def test_submit_creates_ai_drafted_handoff_with_audit_trail(client):
     assert all(t['created_at'].endswith('Z') for t in body['transitions'])
 
 
-def test_ai_failure_on_submit_leaves_submitted_and_retry_works(client, monkeypatch):
-    def boom(notes, links):
+def test_ai_failure_on_submit_leaves_submitted_and_retry_works(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def boom(notes: str, links: list[str]) -> Never:
         raise AIPipelineError('down')
 
     monkeypatch.setattr(interface, 'draft_brief', boom)
@@ -36,7 +41,7 @@ def test_ai_failure_on_submit_leaves_submitted_and_retry_works(client, monkeypat
     assert retry.json()['transitions'][-1]['actor'] == 'sender'
 
 
-def test_full_happy_path(client):
+def test_full_happy_path(client: TestClient) -> None:
     hid = create(client).json()['id']
     assert client.post(f'/handoffs/{hid}/approve', headers=SENDER).json()['state'] == 'sender_approved'
     restated = client.post(f'/handoffs/{hid}/restatements', json={'text': 'Next: finish X'}, headers=RECEIVER)
@@ -57,13 +62,13 @@ def test_full_happy_path(client):
     assert done['confirmations'][0]['accepted'] is True
 
 
-def test_confirm_without_body(client):
+def test_confirm_without_body(client: TestClient) -> None:
     hid = create(client).json()['id']
     advance(client, hid, 'receiver_restated')
     assert client.post(f'/handoffs/{hid}/confirm', headers=SENDER).status_code == 200
 
 
-def test_request_revision_loops_back_and_allows_new_restatement(client):
+def test_request_revision_loops_back_and_allows_new_restatement(client: TestClient) -> None:
     hid = create(client).json()['id']
     advance(client, hid, 'receiver_restated')
     r = client.post(f'/handoffs/{hid}/request-revision', json={'comment': 'wrong'}, headers=SENDER)
@@ -74,7 +79,7 @@ def test_request_revision_loops_back_and_allows_new_restatement(client):
     assert len(again.json()['restatements']) == 2
 
 
-def test_request_revision_requires_comment(client):
+def test_request_revision_requires_comment(client: TestClient) -> None:
     hid = create(client).json()['id']
     advance(client, hid, 'receiver_restated')
     r = client.post(f'/handoffs/{hid}/request-revision', json={}, headers=SENDER)
@@ -94,7 +99,9 @@ STATE_ORDER = ['ai_drafted', 'sender_approved', 'receiver_restated', 'sender_con
 
 
 @pytest.mark.parametrize('path,role,body,states', INVALID_STATE_CALLS)
-def test_invalid_state_gives_409_and_changes_nothing(client, path, role, body, states):
+def test_invalid_state_gives_409_and_changes_nothing(
+    client: TestClient, path: str, role: dict[str, str], body: dict[str, str] | None, states: list[str]
+) -> None:
     for state in states:
         hid = create(client).json()['id']
         if state != 'ai_drafted':
@@ -117,7 +124,9 @@ def test_invalid_state_gives_409_and_changes_nothing(client, path, role, body, s
         ('draft', RECEIVER, None, 'ai_drafted'),
     ],
 )
-def test_wrong_role_gives_403(client, path, wrong_role, body, state):
+def test_wrong_role_gives_403(
+    client: TestClient, path: str, wrong_role: dict[str, str], body: dict[str, str] | None, state: str
+) -> None:
     hid = create(client).json()['id']
     if state != 'ai_drafted':
         advance(client, hid, state)
@@ -125,24 +134,24 @@ def test_wrong_role_gives_403(client, path, wrong_role, body, state):
     assert r.status_code == 403 and r.json()['error']['code'] == 'forbidden_role'
 
 
-def test_ai_role_header_is_rejected_everywhere(client):
+def test_ai_role_header_is_rejected_everywhere(client: TestClient) -> None:
     hid = create(client).json()['id']
     for method, path in [('post', 'approve'), ('post', 'complete'), ('get', 'status')]:
         r = getattr(client, method)(f'/handoffs/{hid}/{path}', headers={'X-Role': 'ai'})
         assert r.status_code == 400 and r.json()['error']['code'] == 'invalid_role'
 
 
-def test_missing_role_header(client):
+def test_missing_role_header(client: TestClient) -> None:
     r = client.get('/handoffs')
     assert r.status_code == 400 and r.json()['error']['code'] == 'invalid_role'
 
 
-def test_receiver_cannot_submit(client):
+def test_receiver_cannot_submit(client: TestClient) -> None:
     r = client.post('/handoffs', json={'title': 't', 'notes': 'n'}, headers=RECEIVER)
     assert r.status_code == 403
 
 
-def test_receiver_cannot_see_brief_before_approval(client):
+def test_receiver_cannot_see_brief_before_approval(client: TestClient) -> None:
     hid = create(client).json()['id']
     assert get(client, hid, RECEIVER)['brief'] is None
     assert get(client, hid, SENDER)['brief'] is not None
@@ -150,7 +159,7 @@ def test_receiver_cannot_see_brief_before_approval(client):
     assert get(client, hid, RECEIVER)['brief'] is not None
 
 
-def test_edit_brief_creates_new_version_only_while_drafted(client):
+def test_edit_brief_creates_new_version_only_while_drafted(client: TestClient) -> None:
     hid = create(client).json()['id']
     content = {'progress': 'edited', 'decisions': ['d'], 'remaining_tasks': ['t']}
     r = client.put(f'/handoffs/{hid}/brief', json=content, headers=SENDER)
@@ -162,7 +171,9 @@ def test_edit_brief_creates_new_version_only_while_drafted(client):
     assert client.put(f'/handoffs/{hid}/brief', json=content, headers=SENDER).status_code == 409
 
 
-def test_restatement_records_brief_version_and_ai_failure_changes_nothing(client, monkeypatch):
+def test_restatement_records_brief_version_and_ai_failure_changes_nothing(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     hid = create(client).json()['id']
     client.put(f'/handoffs/{hid}/brief', json={'progress': 'p'}, headers=SENDER)
     client.post(f'/handoffs/{hid}/approve', headers=SENDER)
@@ -175,7 +186,7 @@ def test_restatement_records_brief_version_and_ai_failure_changes_nothing(client
     assert ok.json()['restatements'][0]['brief_version'] == 2
 
 
-def test_questions_are_counted_and_answerable(client):
+def test_questions_are_counted_and_answerable(client: TestClient) -> None:
     hid = create(client).json()['id']
     assert client.post(f'/handoffs/{hid}/questions', json={'text': 'q'}, headers=RECEIVER).status_code == 409
     advance(client, hid, 'sender_approved')
@@ -200,14 +211,14 @@ def test_questions_are_counted_and_answerable(client):
     assert get(client, hid)['question_count'] == 2
 
 
-def test_questions_closed_after_confirmation(client):
+def test_questions_closed_after_confirmation(client: TestClient) -> None:
     hid = create(client).json()['id']
     advance(client, hid, 'sender_confirmed')
     r = client.post(f'/handoffs/{hid}/questions', json={'text': 'q'}, headers=RECEIVER)
     assert r.status_code == 409
 
 
-def test_status_endpoint(client):
+def test_status_endpoint(client: TestClient) -> None:
     hid = create(client).json()['id']
     status = client.get(f'/handoffs/{hid}/status', headers=SENDER).json()
     assert status['state'] == 'ai_drafted' and status['brief_version'] == 1
@@ -216,7 +227,7 @@ def test_status_endpoint(client):
     assert client.get('/handoffs/999/status', headers=SENDER).status_code == 404
 
 
-def test_list_handoffs_newest_first(client):
+def test_list_handoffs_newest_first(client: TestClient) -> None:
     first = create(client, title='one').json()['id']
     second = create(client, title='two').json()['id']
     ids = [h['id'] for h in client.get('/handoffs', headers=RECEIVER).json()]
@@ -233,17 +244,17 @@ def test_list_handoffs_newest_first(client):
         {'notes': 'n'},
     ],
 )
-def test_submit_validation(client, body):
+def test_submit_validation(client: TestClient, body: dict[str, object]) -> None:
     r = client.post('/handoffs', json=body, headers=SENDER)
     assert r.status_code == 422 and r.json()['error']['code'] == 'validation_error'
 
 
-def test_not_found_uses_error_shape(client):
+def test_not_found_uses_error_shape(client: TestClient) -> None:
     r = client.get('/handoffs/42', headers=SENDER)
     assert r.status_code == 404 and r.json()['error']['code'] == 'not_found'
 
 
-def test_cors_allows_vite_dev_server(client):
+def test_cors_allows_vite_dev_server(client: TestClient) -> None:
     r = client.options(
         '/handoffs',
         headers={

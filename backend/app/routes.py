@@ -110,10 +110,10 @@ def complete(handoff_id: int, db: Db, role: Role) -> HandoffDetail:
 @router.post('/handoffs/{handoff_id}/questions', status_code=201)
 def ask_question(handoff_id: int, body: TextBody, db: Db, role: Role) -> QuestionOut:
     handoff = services.get_handoff(db, handoff_id)
-    return services.ask_question(db, handoff, role, body.text)
+    return QuestionOut.model_validate(services.ask_question(db, handoff, role, body.text))
 
 
 @router.post('/handoffs/{handoff_id}/questions/{question_id}/answer')
 def answer_question(handoff_id: int, question_id: int, body: AnswerBody, db: Db, role: Role) -> QuestionOut:
     handoff = services.get_handoff(db, handoff_id)
-    return services.answer_question(db, handoff, role, question_id, body.answer)
+    return QuestionOut.model_validate(services.answer_question(db, handoff, role, question_id, body.answer))

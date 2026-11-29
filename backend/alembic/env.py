@@ -3,6 +3,10 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+from app import models  # noqa: F401  (register tables)
+from app.config import get_settings
+from app.db import Base
+
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
@@ -16,9 +20,6 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
-from app import models  # noqa: F401  (register tables)
-from app.config import get_settings
-from app.db import Base
 
 config.set_main_option('sqlalchemy.url', get_settings().database_url)
 target_metadata = Base.metadata

@@ -1,6 +1,10 @@
+from collections.abc import Iterator
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.orm import sessionmaker
+from httpx2 import Response
+from sqlalchemy.orm import Session, sessionmaker
 
 from app import models  # noqa: F401  (register tables)
 from app.db import Base, get_db, make_engine
@@ -11,13 +15,13 @@ RECEIVER = {'X-Role': 'receiver'}
 
 
 @pytest.fixture
-def client(tmp_path):
+def client(tmp_path: Path) -> Iterator[TestClient]:
     engine = make_engine(f'sqlite:///{tmp_path / "test.db"}')
     Base.metadata.create_all(engine)
-    Session = sessionmaker(bind=engine, expire_on_commit=False)
+    session_factory = sessionmaker(bind=engine, expire_on_commit=False)
 
-    def override():
-        with Session() as session:
+    def override() -> Iterator[Session]:
+        with session_factory() as session:
             yield session
 
     app.dependency_overrides[get_db] = override
@@ -26,12 +30,12 @@ def client(tmp_path):
     engine.dispose()
 
 
-def create(client, **overrides):
+def create(client: TestClient, **overrides: object) -> Response:
     body = {'title': 'Auth refactor', 'notes': 'Half done', 'links': ['https://github.com/o/r/pull/1']}
     return client.post('/handoffs', json={**body, **overrides}, headers=SENDER)
 
 
-def advance(client, hid: int, target: str) -> None:
+def advance(client: TestClient, hid: int, target: str) -> None:
     """Drive a fresh (ai_drafted) handoff to `target` via valid API calls."""
     steps = [
         ('sender_approved', lambda: client.post(f'/handoffs/{hid}/approve', headers=SENDER)),

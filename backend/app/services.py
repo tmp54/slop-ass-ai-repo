@@ -121,6 +121,7 @@ def complete(db: Session, handoff: Handoff, actor: Actor) -> Handoff:
 def restate(db: Session, handoff: Handoff, actor: Actor, text: str) -> Handoff:
     target = next_state(State(handoff.state), Event.RESTATE, actor)
     brief = current_brief(handoff)
+    assert brief is not None  # approval requires a draft, so an approved handoff has a brief
     misunderstandings = ai.compare_restatement(BriefDraft(**brief.content), text)
     db.add(
         Restatement(

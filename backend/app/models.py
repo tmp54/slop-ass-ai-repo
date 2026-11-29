@@ -1,6 +1,7 @@
 """SQLAlchemy ORM models. Timestamps are naive UTC (SQLite has no timezone support)."""
 
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -38,7 +39,7 @@ class BriefVersion(Base):
     handoff_id: Mapped[int] = mapped_column(ForeignKey('handoffs.id'), index=True)
     version: Mapped[int] = mapped_column(Integer)
     source: Mapped[str] = mapped_column(String(16))  # "ai" or "sender"
-    content: Mapped[dict] = mapped_column(JSON)
+    content: Mapped[dict[str, Any]] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 

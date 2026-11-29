@@ -1,8 +1,10 @@
+import sqlite3
 from collections.abc import Iterator
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.pool import ConnectionPoolEntry
 
 from app.config import get_settings
 
@@ -15,7 +17,7 @@ def make_engine(url: str) -> Engine:
     engine = create_engine(url, connect_args={'check_same_thread': False})
 
     @event.listens_for(engine, 'connect')
-    def _enable_foreign_keys(dbapi_connection, _record):
+    def _enable_foreign_keys(dbapi_connection: sqlite3.Connection, _record: ConnectionPoolEntry) -> None:
         dbapi_connection.execute('PRAGMA foreign_keys=ON')
 
     return engine

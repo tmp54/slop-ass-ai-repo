@@ -86,7 +86,7 @@ class Pipeline:
 
     def __init__(
         self,
-        client: Any | None = None,
+        client: Any | None = None,  # noqa: ANN401 (duck-typed Anthropic client so tests can inject a fake)
         fetcher: Callable[[str, str], GitHubContent | None] | None = None,
         model: str | None = None,
     ) -> None:
@@ -169,7 +169,7 @@ class Pipeline:
         except Exception:  # fetch failures are gaps, never exceptions
             return None
 
-    def _get_client(self) -> Any:
+    def _get_client(self) -> Any:  # noqa: ANN401
         if self._client is None:
             key = get_settings().anthropic_api_key
             if not key:

@@ -8,7 +8,7 @@ import logging
 import re
 from dataclasses import dataclass, field
 
-import httpx
+import httpx2
 
 log = logging.getLogger(__name__)
 
@@ -45,10 +45,10 @@ def parse_link(url: str) -> tuple[str, str, str, int] | None:
     m = _LINK_RE.match(url.strip())
     if not m:
         return None
-    return m['owner'], m['repo'], m['kind'], int(m['num'])
+    return str(m['owner']), str(m['repo']), str(m['kind']), int(m['num'])
 
 
-def fetch_github_content(url: str, token: str, client: httpx.Client | None = None) -> GitHubContent | None:
+def fetch_github_content(url: str, token: str, client: httpx2.Client | None = None) -> GitHubContent | None:
     """Return fetched content, or None if the link is unsupported or any request fails."""
     parsed = parse_link(url)
     if parsed is None:
@@ -58,7 +58,7 @@ def fetch_github_content(url: str, token: str, client: httpx.Client | None = Non
     if token:
         headers['Authorization'] = f'Bearer {token}'
     own_client = client is None
-    http = client or httpx.Client(timeout=10.0)
+    http = client or httpx2.Client(timeout=10.0)
     base = f'{API}/repos/{owner}/{repo}'
     try:
         main_path = f'{base}/pulls/{num}' if kind == 'pull' else f'{base}/issues/{num}'
