@@ -122,7 +122,6 @@ class AIPipeline(Protocol):
   `app.ai.stub:StubPipeline`). To plug in the real pipeline, implement the class and set
   `AI_PIPELINE=app.ai.pipeline:Pipeline`.
 
-
 Question answers must contain non-whitespace text (422 otherwise).
 Answers are write-once: repeated submissions return 409 with code
 `already_answered`, preserving the original answer and timestamps.

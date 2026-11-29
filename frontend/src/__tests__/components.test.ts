@@ -4,9 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { setApi } from '../api'
-import QuestionsPanel from '../components/QuestionsPanel.vue'
 import type { HandoffEvent } from '../api/types'
 import BriefView from '../components/BriefView.vue'
+import QuestionsPanel from '../components/QuestionsPanel.vue'
 import SenderActions from '../components/SenderActions.vue'
 import { useHandoffStore } from '../stores/handoff'
 import { useSessionStore } from '../stores/session'
@@ -135,31 +135,37 @@ describe('HandoffView', () => {
   })
 })
 
+function setupQuestions(events: Array<'ask_question' | 'answer_question'> = ['answer_question']) {
+  const store = useHandoffStore()
+  store.detail = detail({
+    state: 'sender_approved',
+    available_events: events,
+    questions: [
+      {
+        id: 1,
+        text: 'First?',
+        answer: 'Original',
+        created_at: '2026-01-01T00:00:00Z',
+        answered_at: '2026-01-01T01:00:00Z',
+      },
+      { id: 2, text: 'Second?', answer: null, created_at: '2026-01-01T00:00:00Z', answered_at: null },
+    ],
+  })
+  return store
+}
 
 describe('QuestionsPanel', () => {
-  function setup(events: ('ask_question' | 'answer_question')[] = ['answer_question']) {
-    const store = useHandoffStore()
-    store.detail = detail({
-      state: 'sender_approved', available_events: events,
-      questions: [
-        { id: 1, text: 'First?', answer: 'Original', created_at: '2026-01-01T00:00:00Z', answered_at: '2026-01-01T01:00:00Z' },
-        { id: 2, text: 'Second?', answer: null, created_at: '2026-01-01T00:00:00Z', answered_at: null },
-      ],
-    })
-    return store
-  }
-
   it('labels both statuses and only offers an answer for unanswered questions', () => {
-    setup()
+    setupQuestions()
     const w = mount(QuestionsPanel)
-    expect(w.findAll('[data-test=question-status]').map(x => x.text())).toEqual(['Answered', 'Unanswered'])
+    expect(w.findAll('[data-test=question-status]').map((x) => x.text())).toEqual(['Answered', 'Unanswered'])
     expect(w.find('#ans-1').exists()).toBe(false)
     expect(w.find('#ans-2').exists()).toBe(true)
     expect(w.text()).toContain('Original')
   })
 
   it('rejects blank answers before calling the store', async () => {
-    const store = setup()
+    const store = setupQuestions()
     const spy = vi.spyOn(store, 'answer')
     const w = mount(QuestionsPanel)
     await w.get('#ans-2').setValue('  	 ')
@@ -169,9 +175,9 @@ describe('QuestionsPanel', () => {
   })
 
   it('sends a nonblank answer and updates its status', async () => {
-    const store = setup()
+    const store = setupQuestions()
     const spy = vi.spyOn(store, 'answer').mockImplementation(async (id, answer) => {
-      store.detail!.questions.find(q => q.id === id)!.answer = answer
+      store.detail!.questions.find((q) => q.id === id)!.answer = answer
       return true
     })
     const w = mount(QuestionsPanel)
@@ -180,11 +186,11 @@ describe('QuestionsPanel', () => {
     await flushPromises()
     expect(spy).toHaveBeenCalledWith(2, 'Response')
     expect(w.find('#ans-2').exists()).toBe(false)
-    expect(w.findAll('[data-test=question-status]').map(x => x.text())).toEqual(['Answered', 'Answered'])
+    expect(w.findAll('[data-test=question-status]').map((x) => x.text())).toEqual(['Answered', 'Answered'])
   })
 
   it('keeps questions visible without input controls after completion', () => {
-    const store = setup([])
+    const store = setupQuestions([])
     store.detail!.state = 'completed'
     const w = mount(QuestionsPanel)
     expect(w.findAll('[data-test=question]')).toHaveLength(2)

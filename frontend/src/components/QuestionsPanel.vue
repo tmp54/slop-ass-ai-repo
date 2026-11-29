@@ -39,7 +39,11 @@ async function answer(id: number) {
     <ul class="plain" style="list-style: none; padding: 0">
       <li v-for="q in store.detail?.questions" :key="q.id" style="margin-bottom: 1rem" data-test="question">
         <strong>Q:</strong> {{ q.text }} <span class="meta">({{ fmtTime(q.created_at) }})</span>
-        <span class="badge question-status" :class="q.answer !== null ? 'answered' : 'unanswered'" data-test="question-status">
+        <span
+          class="badge question-status"
+          :class="q.answer !== null ? 'answered' : 'unanswered'"
+          data-test="question-status"
+        >
           {{ q.answer !== null ? 'Answered' : 'Unanswered' }}
         </span>
         <div v-if="q.answer !== null"><strong>A:</strong> {{ q.answer }}</div>
@@ -65,7 +69,15 @@ async function answer(id: number) {
 </template>
 
 <style scoped>
-.question-status { margin-left: .5rem; }
-.answered { color: var(--ok); background: var(--ok-bg); }
-.unanswered { color: var(--warn); background: var(--warn-bg); }
+.question-status {
+  margin-left: 0.5rem;
+}
+.answered {
+  color: var(--ok);
+  background: var(--ok-bg);
+}
+.unanswered {
+  color: var(--warn);
+  background: var(--warn-bg);
+}
 </style>

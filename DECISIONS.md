@@ -41,14 +41,16 @@
 ## 2026-11-29 - code steward rotation
 
 **What:** currychang13 is the code steward for the team.
-**Why:**  regular change
+**Why:** regular change
 
 ## 2026-11-29 — Preserve the first answer to each question
+
 **Decision:** Reject duplicate answers with HTTP 409 using a conditional database update.
 **Reason:** The requested fix permits rejection instead of answer history. Write-once answers preserve the original clarification and timestamp with no schema migration.
 **AI involvement:** Codex (GPT-6) proposed and implemented this approach and regression tests; pending human review.
 
 ## 2026-11-29 — Derive question status from the answer
+
 **Decision:** Derive the Answered/Unanswered badge from answer nullability.
 **Reason:** Avoid a second persisted status that could drift from the answer.
 **AI involvement:** Codex (GPT-6) implemented the badges and component tests; pending human review.

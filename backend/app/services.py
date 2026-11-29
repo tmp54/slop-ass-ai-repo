@@ -177,18 +177,19 @@ def answer_question(db: Session, handoff: Handoff, actor: Actor, question_id: in
     check_action(State(handoff.state), Action.ANSWER_QUESTION, actor)
     question = db.get(Question, question_id)
     if question is None or question.handoff_id != handoff.id:
-        raise ApiError(404, "not_found", f"Question {question_id} not found")
+        raise ApiError(404, 'not_found', f'Question {question_id} not found')
     if not answer.strip():
-        raise ApiError(422, "validation_error", "Answer must not be blank")
+        raise ApiError(422, 'validation_error', 'Answer must not be blank')
     # Compare-and-set in SQL so simultaneous submissions cannot overwrite an answer.
     result = db.execute(
         update(Question)
         .where(Question.id == question_id, Question.answer.is_(None))
         .values(answer=answer, answered_at=utcnow())
+        .returning(Question.id)
         .execution_options(synchronize_session=False)
     )
-    if result.rowcount != 1:
-        raise ApiError(409, "already_answered", "Question has already been answered")
+    if result.scalar_one_or_none() is None:
+        raise ApiError(409, 'already_answered', 'Question has already been answered')
     db.refresh(question)
     _touch(handoff)
     db.commit()
