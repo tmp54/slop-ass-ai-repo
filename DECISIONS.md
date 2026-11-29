@@ -51,3 +51,13 @@
 **Status:** Accepted, pending review of PR #24. The re-run passed 10 of 10 (`backend/tests/ai/results/20261129T162625Z_draft_brief_v2_compare_restatement_v2.json`).
 **Consequence:** The suite now has one recorded failure, fix and re-run, but the fix changed the test, not the prompt, so it shows our first expectation was wrong, not that the prompt improved. Each case ran once per version and only `claude-sonnet-5-5` was tried, so variance is not measured. If a later run shows gaps that really are too many or too vague for a receiver, revisit with a v3 prompt and user feedback.
 **AI involvement:** Claude Code proposed the cases and both options (fix the check, or change the prompt) and recommended against the v3 change. The author made the choice. Log: `promptlogs/session-002.md`.
+
+## 2026-11-30 — Code steward rotation
+
+**What:** mace6728 is the code steward for the team. currychang13 handed the role over.
+**Why:** Rotation. DECISIONS.md so far records only tmp54 and currychang13 as stewards, and CP2 requires every member to be steward at least once.
+**Steward log (mace6728):**
+
+- PR #10 (AI guidelines): [comment](https://github.com/tmp54/slop-ass-ai-repo/pull/10#issuecomment-7258616943). Asked whether the new Title / Context / Decision / Status / Consequence rule should be applied to the older DECISIONS entries, because the guideline and the log contradict each other.
+- PR #11 (eval plan): [review comment](https://github.com/tmp54/slop-ass-ai-repo/pull/11#pullrequestreview-6103954046). The success definition should name the metrics we log (time to understand, clarification-question count) and the branch should be rebased after #10 so the diff shows only the eval plan. These two should be addressed before merge; the rest are suggestions.
+- Both are comments, not approvals yet. An approval will be recorded here once the author answers.
