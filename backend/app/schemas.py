@@ -52,6 +52,13 @@ class TextBody(BaseModel):
 class AnswerBody(BaseModel):
     answer: str = Field(min_length=1, max_length=10000)
 
+    @field_validator("answer")
+    @classmethod
+    def _not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("must not be blank")
+        return value
+
 
 class RevisionBody(BaseModel):
     comment: str = Field(min_length=1, max_length=10000)

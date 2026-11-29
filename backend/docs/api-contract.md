@@ -118,3 +118,6 @@ class AIPipeline(Protocol):
   which delegate to the class named by `AI_PIPELINE` in `.env` (`module:Class`, default
   `app.ai.stub:StubPipeline`). To plug in the real pipeline, implement the class and set
   `AI_PIPELINE=app.ai.pipeline:Pipeline`.
+
+
+Question answers must contain non-whitespace text (422 otherwise).

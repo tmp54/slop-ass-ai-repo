@@ -178,6 +178,8 @@ def answer_question(
     question = db.get(Question, question_id)
     if question is None or question.handoff_id != handoff.id:
         raise ApiError(404, "not_found", f"Question {question_id} not found")
+    if not answer.strip():
+        raise ApiError(422, "validation_error", "Answer must not be blank")
     question.answer = answer
     question.answered_at = utcnow()
     _touch(handoff)

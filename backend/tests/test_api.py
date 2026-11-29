@@ -242,3 +242,17 @@ def test_cors_allows_vite_dev_server(client):
                  "Access-Control-Request-Headers": "x-role"},
     )
     assert r.headers["access-control-allow-origin"] == "http://localhost:5173"
+
+
+@pytest.mark.parametrize("answer", ["", "   ", "\t\n", "\u2003"])
+def test_blank_answers_are_rejected_without_changes(client, answer):
+    hid = create(client).json()["id"]
+    advance(client, hid, "sender_approved")
+    question = client.post(f"/handoffs/{hid}/questions", json={"text": "q"}, headers=RECEIVER).json()
+    before = get(client, hid)
+    response = client.post(
+        f"/handoffs/{hid}/questions/{question['id']}/answer",
+        json={"answer": answer}, headers=SENDER,
+    )
+    assert response.status_code == 422
+    assert get(client, hid) == before
