@@ -22,7 +22,7 @@
 
 - `backend/tests/ai/prompt_cases.json`: the 10 cases with their checks.
 - `backend/tests/ai/prompt_checks.py`: loose checks (substring, count, regex, CJK ratio) and `run_case`.
-- `backend/tests/ai/test_prompt_cases.py`: offline tests. They validate the case file and show that six of the cases reject a plausible bad output.
+- `backend/tests/ai/test_prompt_cases.py`: offline tests. They validate the case file and show that seven of the cases reject a plausible bad output.
 - `backend/tests/ai/test_prompt_live.py`: runs every case against the real API when `RUN_LIVE_AI=1` and writes the raw outputs to `backend/tests/ai/results/`.
 - `backend/tests/ai/PROMPT_TESTS.md`: how to run, case table, results log.
 - Verified offline in a Python 3.14 scratch environment, because Python 3.15.0a8 from uv could not load pydantic-core: 121 tests passed, 11 skipped, ruff and ty clean.
