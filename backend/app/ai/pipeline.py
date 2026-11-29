@@ -121,8 +121,6 @@ class Pipeline:
         out = self._call_structured(
             system=load_prompt(DRAFT_BRIEF_VERSION),
             user=user_msg,
-            tool_name="submit_brief",
-            tool_description="Submit the structured handoff brief.",
             model_cls=DraftOutput,
         )
         if not out.progress.strip():
@@ -155,8 +153,6 @@ class Pipeline:
         out = self._call_structured(
             system=load_prompt(COMPARE_RESTATEMENT_VERSION),
             user=user_msg,
-            tool_name="submit_comparison",
-            tool_description="Submit possible misunderstandings or questions for the sender.",
             model_cls=ComparisonOutput,
         )
         return _clean(out.misunderstandings)[:MAX_QUESTIONS]
@@ -177,16 +173,11 @@ class Pipeline:
             self._client = anthropic.Anthropic(api_key=key, timeout=self._timeout)
         return self._client
 
-    def _call_structured[T: BaseModel](
-        self, *, system: str, user: str, tool_name: str, tool_description: str, model_cls: type[T]
-    ) -> T:
-        """Force a single tool call whose input is validated by Pydantic. One retry on malformed output."""
+    def _call_structured[T: BaseModel](self, *, system: str, user: str, model_cls: type[T]) -> T:
+        """Request JSON constrained to model_cls's schema (structured outputs) and validate it with
+        Pydantic. One retry on malformed output. (Forced tool_choice is rejected by current models.)"""
         client = self._get_client()
-        tool = {
-            "name": tool_name,
-            "description": tool_description,
-            "input_schema": model_cls.model_json_schema(),
-        }
+        output_config = {"format": {"type": "json_schema", "schema": anthropic.transform_schema(model_cls)}}
         last_error = "unknown"
         for attempt in range(2):
             try:
@@ -195,19 +186,16 @@ class Pipeline:
                     max_tokens=self._max_tokens,
                     system=system,
                     messages=[{"role": "user", "content": user}],
-                    tools=[tool],
-                    tool_choice={"type": "tool", "name": tool_name},
+                    output_config=output_config,
                 )
             except anthropic.APIError as exc:  # includes timeouts and connection errors
                 raise AIPipelineError(f"LLM call failed: {type(exc).__name__}") from exc
-            block = next(
-                (b for b in resp.content if getattr(b, "type", None) == "tool_use" and b.name == tool_name), None
-            )
-            if block is None:
+            text = next((b.text for b in resp.content if getattr(b, "type", None) == "text"), None)
+            if not text:
                 last_error = "no structured output returned"
             else:
                 try:
-                    return model_cls.model_validate(block.input)
+                    return model_cls.model_validate_json(text)
                 except ValidationError as exc:
                     last_error = f"output failed schema validation ({exc.error_count()} errors)"
             log.warning("AI output malformed (attempt %d): %s", attempt + 1, last_error)

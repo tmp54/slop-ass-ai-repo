@@ -28,8 +28,9 @@ class FakeClient:
         item = self.responses.pop(0)
         if isinstance(item, Exception):
             raise item
-        name = kwargs["tool_choice"]["name"]
-        content = [] if item is None else [SimpleNamespace(type="tool_use", name=name, input=item)]
+        assert "tool_choice" not in kwargs and "tools" not in kwargs  # forced tool use is rejected by current models
+        assert kwargs["output_config"]["format"]["type"] == "json_schema"
+        content = [] if item is None else [SimpleNamespace(type="text", text=json.dumps(item))]
         return SimpleNamespace(content=content)
 
 
