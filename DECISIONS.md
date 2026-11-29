@@ -31,3 +31,7 @@
 **Decision:** Request JSON through `output_config.format` (JSON schema generated from the existing Pydantic models) and validate the text reply with Pydantic. Keep the one-retry behavior. Force the stub pipeline in tests so they never call the live API.
 **Status:** Accepted, pending PR review. The author ran the full flow manually and it worked; AI usage is recorded in `promptlogs/session-001.md`.
 **Consequence:** The pipeline works with `claude-sonnet-5-5` and avoids tool definitions we did not need. Behavior still depends on the model supporting structured outputs, so changing `ANTHROPIC_MODEL` should be tested with a real call. Prompt files changed wording only. Mocked tests cannot catch API-shape problems like this one, so a real-API check stays a manual step.
+
+## 2026-11-29 - code steward rotation 
+**What:** currychang13 is the code steward for the team.
+**Why:**  regular change
