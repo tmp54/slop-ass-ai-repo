@@ -44,7 +44,7 @@ class AIPipeline(Protocol):
 
 @lru_cache
 def get_pipeline() -> AIPipeline:
-    module_name, _, class_name = get_settings().ai_pipeline.partition(":")
+    module_name, _, class_name = get_settings().ai_pipeline.partition(':')
     return getattr(import_module(module_name), class_name)()
 
 

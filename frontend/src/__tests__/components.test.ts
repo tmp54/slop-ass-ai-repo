@@ -1,17 +1,22 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
+
 import { setApi } from '../api'
-import { useHandoffStore } from '../stores/handoff'
-import { useSessionStore } from '../stores/session'
 import BriefView from '../components/BriefView.vue'
 import SenderActions from '../components/SenderActions.vue'
-import RolePickerView from '../views/RolePickerView.vue'
+import { useHandoffStore } from '../stores/handoff'
+import { useSessionStore } from '../stores/session'
 import HandoffView from '../views/HandoffView.vue'
+import RolePickerView from '../views/RolePickerView.vue'
 import { detail, status } from './helpers'
 
-beforeEach(() => { setActivePinia(createPinia()); localStorage.clear(); setApi(null) })
+beforeEach(() => {
+  setActivePinia(createPinia())
+  localStorage.clear()
+  setApi(null)
+})
 
 describe('BriefView', () => {
   it('labels AI output and highlights unfetched links', () => {
@@ -32,7 +37,13 @@ describe('BriefView', () => {
 
 describe('RolePickerView', () => {
   it('stores the chosen role', async () => {
-    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: RolePickerView }, { path: '/handoffs', component: { template: '<i/>' } }] })
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', component: RolePickerView },
+        { path: '/handoffs', component: { template: '<i/>' } },
+      ],
+    })
     const w = mount(RolePickerView, { global: { plugins: [router] } })
     await w.get('[data-test=pick-receiver]').trigger('click')
     expect(useSessionStore().role).toBe('receiver')
@@ -74,8 +85,14 @@ describe('SenderActions', () => {
 describe('HandoffView', () => {
   async function render(role: 'sender' | 'receiver', d: ReturnType<typeof detail>) {
     useSessionStore().setRole(role)
-    setApi({ get: vi.fn(async () => d), status: vi.fn(async () => status({ available_events: d.available_events })) } as never)
-    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/handoffs', component: { template: '<i/>' } }] })
+    setApi({
+      get: vi.fn(async () => d),
+      status: vi.fn(async () => status({ available_events: d.available_events })),
+    } as never)
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/handoffs', component: { template: '<i/>' } }],
+    })
     const w = mount(HandoffView, { props: { id: 1 }, global: { plugins: [router] } })
     await flushPromises()
     return w
@@ -97,7 +114,10 @@ describe('HandoffView', () => {
   })
 
   it('receiver can restate when allowed', async () => {
-    const w = await render('receiver', detail({ state: 'sender_approved', available_events: ['restate', 'ask_question'] }))
+    const w = await render(
+      'receiver',
+      detail({ state: 'sender_approved', available_events: ['restate', 'ask_question'] }),
+    )
     expect(w.find('[data-test=restate]').exists()).toBe(true)
     expect(w.find('[data-test=ask]').exists()).toBe(true)
     w.unmount()

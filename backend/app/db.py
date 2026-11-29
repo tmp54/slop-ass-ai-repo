@@ -12,11 +12,11 @@ class Base(DeclarativeBase):
 
 
 def make_engine(url: str) -> Engine:
-    engine = create_engine(url, connect_args={"check_same_thread": False})
+    engine = create_engine(url, connect_args={'check_same_thread': False})
 
-    @event.listens_for(engine, "connect")
+    @event.listens_for(engine, 'connect')
     def _enable_foreign_keys(dbapi_connection, _record):
-        dbapi_connection.execute("PRAGMA foreign_keys=ON")
+        dbapi_connection.execute('PRAGMA foreign_keys=ON')
 
     return engine
 

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+
 import { ApiError, useApi } from '../api'
 import type { BriefContent, HandoffDetail, HandoffEvent, Status } from '../api/types'
 
@@ -28,13 +29,9 @@ export const useHandoffStore = defineStore('handoff', () => {
   let pollingId: number | null = null
 
   const errorMessage = computed(() => (error.value ? describeError(error.value) : null))
-  const aiUnavailable = computed(
-    () => error.value instanceof ApiError && error.value.code === 'ai_unavailable',
-  )
+  const aiUnavailable = computed(() => error.value instanceof ApiError && error.value.code === 'ai_unavailable')
   // Events come from the latest status (fresh) falling back to detail.
-  const events = computed<HandoffEvent[]>(
-    () => status.value?.available_events ?? detail.value?.available_events ?? [],
-  )
+  const events = computed<HandoffEvent[]>(() => status.value?.available_events ?? detail.value?.available_events ?? [])
   function can(ev: HandoffEvent) {
     return !busy.value && events.value.includes(ev)
   }
@@ -105,7 +102,11 @@ export const useHandoffStore = defineStore('handoff', () => {
     } catch (e) {
       error.value = e as Error
       if (e instanceof ApiError && (e.code === 'invalid_transition' || e.code === 'forbidden_role') && detail.value) {
-        try { detail.value = await useApi().get(detail.value.id) } catch { /* keep old */ }
+        try {
+          detail.value = await useApi().get(detail.value.id)
+        } catch {
+          /* keep old */
+        }
       }
       return undefined
     } finally {
@@ -151,8 +152,30 @@ export const useHandoffStore = defineStore('handoff', () => {
     })
 
   return {
-    detail, status, loading, busy, error, errorMessage, aiUnavailable, pollError, events,
-    can, reset, load, poll, startPolling, stopPolling, create,
-    redraft, saveBrief, approve, restate, requestRevision, confirm, complete, ask, answer,
+    detail,
+    status,
+    loading,
+    busy,
+    error,
+    errorMessage,
+    aiUnavailable,
+    pollError,
+    events,
+    can,
+    reset,
+    load,
+    poll,
+    startPolling,
+    stopPolling,
+    create,
+    redraft,
+    saveBrief,
+    approve,
+    restate,
+    requestRevision,
+    confirm,
+    complete,
+    ask,
+    answer,
   }
 })

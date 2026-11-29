@@ -19,7 +19,7 @@ VALID = [
 TRANSITION_EVENTS = [e for e in Event if e != Event.SUBMIT]
 
 
-@pytest.mark.parametrize("state,event,actor,target", VALID)
+@pytest.mark.parametrize('state,event,actor,target', VALID)
 def test_valid_transitions(state, event, actor, target):
     assert sm.next_state(state, event, actor) == target
 
@@ -40,7 +40,7 @@ def test_wrong_actor_is_forbidden_wrong_state_is_invalid():
         sm.next_state(State.SUBMITTED, Event.APPROVE, Actor.SENDER)
 
 
-@pytest.mark.parametrize("event", [e for e in TRANSITION_EVENTS if e != Event.DRAFT])
+@pytest.mark.parametrize('event', [e for e in TRANSITION_EVENTS if e != Event.DRAFT])
 def test_ai_can_never_trigger_anything_but_draft(event):
     for state in State:
         with pytest.raises(sm.ForbiddenActor):
@@ -70,6 +70,6 @@ def test_actions():
 
 
 def test_available_events():
-    assert "approve" in sm.available_events(State.AI_DRAFTED, Actor.SENDER)
+    assert 'approve' in sm.available_events(State.AI_DRAFTED, Actor.SENDER)
     assert sm.available_events(State.AI_DRAFTED, Actor.RECEIVER) == []
     assert sm.available_events(State.COMPLETED, Actor.SENDER) == []

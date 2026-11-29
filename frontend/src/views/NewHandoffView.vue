@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+
+import ErrorAlert from '../components/ErrorAlert.vue'
 import { useHandoffStore } from '../stores/handoff'
 import { isHttpUrl, parseLinks } from '../utils'
-import ErrorAlert from '../components/ErrorAlert.vue'
 
 const store = useHandoffStore()
 const router = useRouter()
@@ -38,18 +39,40 @@ async function submit() {
   <h1>New handoff</h1>
   <form class="card" novalidate @submit.prevent="submit">
     <label for="title">Title</label>
-    <input id="title" v-model="title" type="text" maxlength="200" :aria-invalid="submitted && !!errors.title" aria-describedby="title-e" />
+    <input
+      id="title"
+      v-model="title"
+      type="text"
+      maxlength="200"
+      :aria-invalid="submitted && !!errors.title"
+      aria-describedby="title-e"
+    />
     <p id="title-e" class="field-error">{{ submitted ? errors.title : '' }}</p>
 
     <label for="notes">Notes <span class="hint">(progress, decisions, what is left, blockers)</span></label>
-    <textarea id="notes" v-model="notes" rows="10" :aria-invalid="submitted && !!errors.notes" aria-describedby="notes-e"></textarea>
+    <textarea
+      id="notes"
+      v-model="notes"
+      rows="10"
+      :aria-invalid="submitted && !!errors.notes"
+      aria-describedby="notes-e"
+    ></textarea>
     <p id="notes-e" class="field-error">{{ submitted ? errors.notes : '' }}</p>
 
-    <label for="links">GitHub PR / issue links <span class="hint">(one per line or comma separated, optional)</span></label>
-    <textarea id="links" v-model="linksText" :aria-invalid="submitted && !!errors.links" aria-describedby="links-e"></textarea>
+    <label for="links"
+      >GitHub PR / issue links <span class="hint">(one per line or comma separated, optional)</span></label
+    >
+    <textarea
+      id="links"
+      v-model="linksText"
+      :aria-invalid="submitted && !!errors.links"
+      aria-describedby="links-e"
+    ></textarea>
     <p id="links-e" class="field-error">{{ submitted ? errors.links : '' }}</p>
 
-    <p class="hint">The AI will draft a structured brief from this. Text and links only; file upload is not supported.</p>
+    <p class="hint">
+      The AI will draft a structured brief from this. Text and links only; file upload is not supported.
+    </p>
     <ErrorAlert :message="store.errorMessage" />
     <div class="row">
       <button type="submit" class="primary" :disabled="store.busy" data-test="submit">

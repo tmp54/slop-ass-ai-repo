@@ -1,5 +1,6 @@
 // Opt-in: VITE_TEST_BACKEND_URL=http://localhost:8000 npm test
 import { describe, expect, it } from 'vitest'
+
 import { createClient } from '../api/client'
 
 const url = import.meta.env.VITE_TEST_BACKEND_URL as string | undefined

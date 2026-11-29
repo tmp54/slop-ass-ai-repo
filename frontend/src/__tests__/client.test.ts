@@ -1,10 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
+
 import { ApiError, createClient } from '../api/client'
 import type { Role } from '../api/types'
 import { detail, jsonResponse } from './helpers'
 
 function setup(res: Response | Error, role: Role | null = 'sender') {
-  const f = vi.fn(async () => { if (res instanceof Error) throw res; return res.clone() })
+  const f = vi.fn(async () => {
+    if (res instanceof Error) throw res
+    return res.clone()
+  })
   const c = createClient({ baseUrl: 'http://x/', getRole: () => role, fetchImpl: f as unknown as typeof fetch })
   return { f, c }
 }
@@ -27,7 +31,9 @@ describe('api client', () => {
     await c.list()
     role = 'receiver'
     await c.list()
-    const roles = f.mock.calls.map((x) => ((x as unknown as [string, RequestInit])[1].headers as Record<string, string>)['X-Role'])
+    const roles = f.mock.calls.map(
+      (x) => ((x as unknown as [string, RequestInit])[1].headers as Record<string, string>)['X-Role'],
+    )
     expect(roles).toEqual(['sender', 'receiver'])
   })
 
@@ -38,7 +44,10 @@ describe('api client', () => {
     await c.complete(3)
     await c.answer(3, 9, 'yes')
     await c.status(3)
-    const calls = f.mock.calls.map((x) => { const [u, i] = x as unknown as [string, RequestInit]; return [i.method, u.replace('http://x', ''), i.body] })
+    const calls = f.mock.calls.map((x) => {
+      const [u, i] = x as unknown as [string, RequestInit]
+      return [i.method, u.replace('http://x', ''), i.body]
+    })
     expect(calls).toEqual([
       ['POST', '/handoffs/3/request-revision', '{"comment":"fix"}'],
       ['POST', '/handoffs/3/confirm', '{"comment":null}'],
@@ -49,22 +58,30 @@ describe('api client', () => {
   })
 
   it('parses the contract error format into ApiError', async () => {
-    const { c } = setup(jsonResponse({ error: { code: 'invalid_transition', message: 'wrong state', details: null } }, 409))
+    const { c } = setup(
+      jsonResponse({ error: { code: 'invalid_transition', message: 'wrong state', details: null } }, 409),
+    )
     const err = await c.approve(1).catch((e) => e)
     expect(err).toBeInstanceOf(ApiError)
     expect(err).toMatchObject({ status: 409, code: 'invalid_transition', message: 'wrong state' })
   })
 
   it('keeps validation details', async () => {
-    const { c } = setup(jsonResponse({ error: { code: 'validation_error', message: 'bad', details: [{ loc: ['body'] }] } }, 422))
+    const { c } = setup(
+      jsonResponse({ error: { code: 'validation_error', message: 'bad', details: [{ loc: ['body'] }] } }, 422),
+    )
     const err = (await c.create({ title: '', notes: '', links: [] }).catch((e) => e)) as ApiError
     expect(err.details).toEqual([{ loc: ['body'] }])
   })
 
   it('handles non-JSON errors and network failures', async () => {
-    const a = await setup(new Response('boom', { status: 500 })).c.list().catch((e) => e)
+    const a = await setup(new Response('boom', { status: 500 }))
+      .c.list()
+      .catch((e) => e)
     expect(a).toMatchObject({ status: 500, code: 'http_error' })
-    const b = await setup(new TypeError('fail')).c.list().catch((e) => e)
+    const b = await setup(new TypeError('fail'))
+      .c.list()
+      .catch((e) => e)
     expect(b).toMatchObject({ status: 0, code: 'network_error' })
   })
 })

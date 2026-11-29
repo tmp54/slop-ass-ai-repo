@@ -1,5 +1,6 @@
-import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
+
 import { ApiError, setApi } from '../api'
 import { useHandoffStore, describeError } from '../stores/handoff'
 import { detail, status } from './helpers'
@@ -17,8 +18,14 @@ function mockApi(over: Record<string, unknown> = {}) {
   return api
 }
 
-beforeEach(() => { setActivePinia(createPinia()); vi.useFakeTimers() })
-afterEach(() => { vi.useRealTimers(); setApi(null) })
+beforeEach(() => {
+  setActivePinia(createPinia())
+  vi.useFakeTimers()
+})
+afterEach(() => {
+  vi.useRealTimers()
+  setApi(null)
+})
 
 describe('handoff store', () => {
   it('only reports events the backend offers', async () => {
@@ -67,7 +74,9 @@ describe('handoff store', () => {
 
   it('on 409 invalid_transition sets error and resyncs detail', async () => {
     const api = mockApi({
-      approve: vi.fn(async () => { throw new ApiError(409, 'invalid_transition', 'wrong state') }),
+      approve: vi.fn(async () => {
+        throw new ApiError(409, 'invalid_transition', 'wrong state')
+      }),
     })
     const s = useHandoffStore()
     await s.load(1)
@@ -79,7 +88,8 @@ describe('handoff store', () => {
   })
 
   it('on 502 ai_unavailable flags retry and retry succeeds', async () => {
-    const draft = vi.fn()
+    const draft = vi
+      .fn()
       .mockRejectedValueOnce(new ApiError(502, 'ai_unavailable', 'down'))
       .mockResolvedValueOnce(detail({ state: 'ai_drafted' }))
     mockApi({ draft })

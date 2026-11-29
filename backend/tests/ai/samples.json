@@ -9,7 +9,11 @@
       "remaining_tasks": ["Wire up the login page"],
       "blockers": [],
       "reference_notes": [],
-      "gaps": ["Which API should the login page call?", "Who is Sam and how to reach them?", "What is left of the login page besides wiring?"]
+      "gaps": [
+        "Which API should the login page call?",
+        "Who is Sam and how to reach them?",
+        "What is left of the login page besides wiring?"
+      ]
     },
     "expect": {
       "progress_contains": "login page",
@@ -23,13 +27,21 @@
     "name": "pr_fetched",
     "notes": "Auth refactor is in PR 12. We chose JWT over sessions. Token refresh is not done.",
     "links": ["https://github.com/acme/app/pull/12"],
-    "github": {"https://github.com/acme/app/pull/12": {"kind": "pull", "title": "Refactor auth to JWT", "body": "Moves auth to JWT.", "comments": ["bob: refresh flow missing"], "files": ["app/auth.py"]}},
+    "github": {
+      "https://github.com/acme/app/pull/12": {
+        "kind": "pull",
+        "title": "Refactor auth to JWT",
+        "body": "Moves auth to JWT.",
+        "comments": ["bob: refresh flow missing"],
+        "files": ["app/auth.py"]
+      }
+    },
     "llm_output": {
       "progress": "Auth was refactored to JWT in PR 12.",
       "decisions": ["Use JWT instead of sessions"],
       "remaining_tasks": ["Implement token refresh"],
       "blockers": [],
-      "reference_notes": [{"url": "https://github.com/acme/app/pull/12", "note": "Auth refactor PR"}],
+      "reference_notes": [{ "url": "https://github.com/acme/app/pull/12", "note": "Auth refactor PR" }],
       "gaps": ["Why JWT was chosen over sessions is not stated"]
     },
     "expect": {

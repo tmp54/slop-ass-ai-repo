@@ -25,9 +25,9 @@ MAX_QUESTIONS = 10
 class AISettings(BaseSettings):
     """Extra AI settings read from env / .env (kept here so config.py stays untouched)."""
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file='.env', extra='ignore')
 
-    anthropic_model: str = "claude-sonnet-5-5"
+    anthropic_model: str = 'claude-sonnet-5-5'
     anthropic_timeout_seconds: float = 60.0
     anthropic_max_tokens: int = 4096
 
@@ -65,20 +65,20 @@ def _clean(items: list[str]) -> list[str]:
 
 def _fence(text: str, tag: str) -> str:
     """Neutralise any attempt to close/open our data tags from inside untrusted text."""
-    return re.sub(rf"</?\s*{re.escape(tag)}[^>]*>", "[tag removed]", text, flags=re.IGNORECASE)
+    return re.sub(rf'</?\s*{re.escape(tag)}[^>]*>', '[tag removed]', text, flags=re.IGNORECASE)
 
 
 def _render_github(content: GitHubContent) -> str:
-    parts = [f"Type: {content.kind}", f"Title: {content.title}", f"Description:\n{content.body or '(empty)'}"]
+    parts = [f'Type: {content.kind}', f'Title: {content.title}', f'Description:\n{content.body or "(empty)"}']
     if content.comments:
-        parts.append("Comments:\n" + "\n---\n".join(content.comments))
+        parts.append('Comments:\n' + '\n---\n'.join(content.comments))
     if content.files:
-        parts.append("Changed files:\n" + "\n".join(content.files))
+        parts.append('Changed files:\n' + '\n'.join(content.files))
     if content.patches:
         parts.append(
-            "Truncated diff snippets:\n" + "\n".join(f"## {name}\n{patch}" for name, patch in content.patches.items())
+            'Truncated diff snippets:\n' + '\n'.join(f'## {name}\n{patch}' for name, patch in content.patches.items())
         )
-    return "\n\n".join(parts)
+    return '\n\n'.join(parts)
 
 
 class Pipeline:
@@ -106,27 +106,27 @@ class Pipeline:
         for url in links:
             content = self._safe_fetch(url, token)
             if content is None:
-                fetch_gaps.append(f"content not fetched: {url}")
+                fetch_gaps.append(f'content not fetched: {url}')
             else:
                 fetched[url] = content
 
-        sections = [f"<sender_notes>\n{_fence(notes, 'sender_notes')}\n</sender_notes>"]
+        sections = [f'<sender_notes>\n{_fence(notes, "sender_notes")}\n</sender_notes>']
         for url, content in fetched.items():
-            body = _fence(_render_github(content), "untrusted_github_content")
+            body = _fence(_render_github(content), 'untrusted_github_content')
             sections.append(f'<untrusted_github_content url="{url}">\n{body}\n</untrusted_github_content>')
         if fetch_gaps:
-            sections.append("Links whose content could not be fetched:\n" + "\n".join(links_unfetched(fetch_gaps)))
-        user_msg = "\n\n".join(sections)
+            sections.append('Links whose content could not be fetched:\n' + '\n'.join(links_unfetched(fetch_gaps)))
+        user_msg = '\n\n'.join(sections)
 
         out = self._call_structured(
             system=load_prompt(DRAFT_BRIEF_VERSION),
             user=user_msg,
-            tool_name="submit_brief",
-            tool_description="Submit the structured handoff brief.",
+            tool_name='submit_brief',
+            tool_description='Submit the structured handoff brief.',
             model_cls=DraftOutput,
         )
         if not out.progress.strip():
-            raise AIPipelineError("model returned an empty progress section")
+            raise AIPipelineError('model returned an empty progress section')
 
         notes_by_url = {n.url: n.note.strip() for n in out.reference_notes if n.note.strip()}
         references = [
@@ -149,14 +149,14 @@ class Pipeline:
 
     def compare_restatement(self, brief: BriefDraft, restatement: str) -> list[str]:
         user_msg = (
-            f"<brief>\n{_fence(brief.model_dump_json(indent=2), 'brief')}\n</brief>\n\n"
-            f"<restatement>\n{_fence(restatement, 'restatement')}\n</restatement>"
+            f'<brief>\n{_fence(brief.model_dump_json(indent=2), "brief")}\n</brief>\n\n'
+            f'<restatement>\n{_fence(restatement, "restatement")}\n</restatement>'
         )
         out = self._call_structured(
             system=load_prompt(COMPARE_RESTATEMENT_VERSION),
             user=user_msg,
-            tool_name="submit_comparison",
-            tool_description="Submit possible misunderstandings or questions for the sender.",
+            tool_name='submit_comparison',
+            tool_description='Submit possible misunderstandings or questions for the sender.',
             model_cls=ComparisonOutput,
         )
         return _clean(out.misunderstandings)[:MAX_QUESTIONS]
@@ -173,7 +173,7 @@ class Pipeline:
         if self._client is None:
             key = get_settings().anthropic_api_key
             if not key:
-                raise AIPipelineError("ANTHROPIC_API_KEY is not set")
+                raise AIPipelineError('ANTHROPIC_API_KEY is not set')
             self._client = anthropic.Anthropic(api_key=key, timeout=self._timeout)
         return self._client
 
@@ -183,36 +183,36 @@ class Pipeline:
         """Force a single tool call whose input is validated by Pydantic. One retry on malformed output."""
         client = self._get_client()
         tool = {
-            "name": tool_name,
-            "description": tool_description,
-            "input_schema": model_cls.model_json_schema(),
+            'name': tool_name,
+            'description': tool_description,
+            'input_schema': model_cls.model_json_schema(),
         }
-        last_error = "unknown"
+        last_error = 'unknown'
         for attempt in range(2):
             try:
                 resp = client.messages.create(
                     model=self.model,
                     max_tokens=self._max_tokens,
                     system=system,
-                    messages=[{"role": "user", "content": user}],
+                    messages=[{'role': 'user', 'content': user}],
                     tools=[tool],
-                    tool_choice={"type": "tool", "name": tool_name},
+                    tool_choice={'type': 'tool', 'name': tool_name},
                 )
             except anthropic.APIError as exc:  # includes timeouts and connection errors
-                raise AIPipelineError(f"LLM call failed: {type(exc).__name__}") from exc
+                raise AIPipelineError(f'LLM call failed: {type(exc).__name__}') from exc
             block = next(
-                (b for b in resp.content if getattr(b, "type", None) == "tool_use" and b.name == tool_name), None
+                (b for b in resp.content if getattr(b, 'type', None) == 'tool_use' and b.name == tool_name), None
             )
             if block is None:
-                last_error = "no structured output returned"
+                last_error = 'no structured output returned'
             else:
                 try:
                     return model_cls.model_validate(block.input)
                 except ValidationError as exc:
-                    last_error = f"output failed schema validation ({exc.error_count()} errors)"
-            log.warning("AI output malformed (attempt %d): %s", attempt + 1, last_error)
-        raise AIPipelineError(f"malformed LLM output after retry: {last_error}")
+                    last_error = f'output failed schema validation ({exc.error_count()} errors)'
+            log.warning('AI output malformed (attempt %d): %s', attempt + 1, last_error)
+        raise AIPipelineError(f'malformed LLM output after retry: {last_error}')
 
 
 def links_unfetched(gaps: list[str]) -> list[str]:
-    return [g.removeprefix("content not fetched: ") for g in gaps]
+    return [g.removeprefix('content not fetched: ') for g in gaps]

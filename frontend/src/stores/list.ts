@@ -1,8 +1,9 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+
 import { useApi } from '../api'
-import { describeError } from './handoff'
 import type { HandoffSummary } from '../api/types'
+import { describeError } from './handoff'
 
 export const useListStore = defineStore('list', () => {
   const items = ref<HandoffSummary[]>([])

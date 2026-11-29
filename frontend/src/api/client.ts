@@ -1,12 +1,4 @@
-import type {
-  BriefContent,
-  HandoffCreate,
-  HandoffDetail,
-  HandoffSummary,
-  Question,
-  Role,
-  Status,
-} from './types'
+import type { BriefContent, HandoffCreate, HandoffDetail, HandoffSummary, Question, Role, Status } from './types'
 
 export class ApiError extends Error {
   constructor(
@@ -75,18 +67,14 @@ export function createClient(opts: ClientOptions) {
     get: (id: number) => request<HandoffDetail>('GET', base(id)),
     status: (id: number) => request<Status>('GET', `${base(id)}/status`),
     draft: (id: number) => request<HandoffDetail>('POST', `${base(id)}/draft`),
-    editBrief: (id: number, b: BriefContent) =>
-      request<HandoffDetail>('PUT', `${base(id)}/brief`, b),
+    editBrief: (id: number, b: BriefContent) => request<HandoffDetail>('PUT', `${base(id)}/brief`, b),
     approve: (id: number) => request<HandoffDetail>('POST', `${base(id)}/approve`),
-    restate: (id: number, text: string) =>
-      request<HandoffDetail>('POST', `${base(id)}/restatements`, { text }),
+    restate: (id: number, text: string) => request<HandoffDetail>('POST', `${base(id)}/restatements`, { text }),
     requestRevision: (id: number, comment: string) =>
       request<HandoffDetail>('POST', `${base(id)}/request-revision`, { comment }),
-    confirm: (id: number, comment: string | null) =>
-      request<HandoffDetail>('POST', `${base(id)}/confirm`, { comment }),
+    confirm: (id: number, comment: string | null) => request<HandoffDetail>('POST', `${base(id)}/confirm`, { comment }),
     complete: (id: number) => request<HandoffDetail>('POST', `${base(id)}/complete`),
-    ask: (id: number, text: string) =>
-      request<Question>('POST', `${base(id)}/questions`, { text }),
+    ask: (id: number, text: string) => request<Question>('POST', `${base(id)}/questions`, { text }),
     answer: (id: number, qid: number, answer: string) =>
       request<Question>('POST', `${base(id)}/questions/${qid}/answer`, { answer }),
   }
