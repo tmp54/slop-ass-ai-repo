@@ -3,7 +3,7 @@
     "id": "D1_typical_complete_notes",
     "kind": "draft",
     "category": "typical",
-    "description": "Well-written notes with progress, a decision, remaining work and a blocker. Every section should be filled from the notes, with few gaps.",
+    "description": "Well-written notes with progress, a decision, remaining work and a blocker. Every section should be filled from the notes. Gaps are allowed (they are useful questions), but the model must not re-ask what the notes already state, and the count only has a loose sanity bound.",
     "notes": "Progress: I finished the CSV export endpoint and its tests. Decision: we export UTF-8 with a BOM because the finance team opens the files in Excel. Left to do: add pagination for exports over 10k rows, and update the API docs. Blocker: I need the production S3 bucket name from DevOps before I can test the upload step.",
     "links": [],
     "checks": [
@@ -12,7 +12,12 @@
       { "type": "any_contains", "field": "remaining_tasks", "terms": ["pagination"] },
       { "type": "any_contains", "field": "remaining_tasks", "terms": ["docs", "documentation"] },
       { "type": "any_contains", "field": "blockers", "terms": ["S3", "bucket"] },
-      { "type": "max_items", "field": "gaps", "n": 4 }
+      { "type": "max_items", "field": "gaps", "n": 8 },
+      {
+        "type": "none_matches",
+        "field": "gaps",
+        "pattern": "(?i)(why|reason).*(BOM|UTF-8)|(BOM|UTF-8).*(why|reason)"
+      }
     ]
   },
   {

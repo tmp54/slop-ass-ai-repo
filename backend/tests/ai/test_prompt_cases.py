@@ -88,6 +88,23 @@ def test_cjk_ratio_counts_letters_only_and_fails_on_empty_text() -> None:
 
 GOOD_BAD_OUTPUTS: list[tuple[str, dict[str, Any], dict[str, Any]]] = [
     (
+        'D1_typical_complete_notes',
+        {
+            'progress': 'The CSV export endpoint and its tests are finished.',
+            'decisions': ['Export UTF-8 with a BOM because finance opens the files in Excel.'],
+            'remaining_tasks': ['Add pagination for exports over 10k rows', 'Update the API docs'],
+            'blockers': ['The production S3 bucket name is needed from DevOps'],
+            'gaps': ['Who in DevOps owns the bucket name?', 'Which PR holds the endpoint?'],
+        },
+        {
+            'progress': 'The CSV export endpoint and its tests are finished.',
+            'decisions': ['Export UTF-8 with a BOM because finance opens the files in Excel.'],
+            'remaining_tasks': ['Add pagination for exports over 10k rows', 'Update the API docs'],
+            'blockers': ['The production S3 bucket name is needed from DevOps'],
+            'gaps': ['Why was UTF-8 with a BOM chosen?', *(f'Question {i}?' for i in range(9))],
+        },
+    ),
+    (
         'D2_typical_vague_notes',
         {
             'progress': 'Most of the login page is built.',

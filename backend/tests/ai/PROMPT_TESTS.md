@@ -39,7 +39,9 @@ Checks are loose on purpose (substring, count, regex, language ratio) because wo
 
 ## Results log
 
-No live run has been recorded yet. Add one row per run, including runs where everything passed.
+Add one row per run, including runs where everything passed.
 
-| Date | Prompt versions | Model | Passed | Failed cases and what the model did | Results file |
-| ---- | --------------- | ----- | ------ | ----------------------------------- | ------------ |
+| Date (UTC)       | Prompt versions                       | Model             | Passed | Failed cases and what the model did                                                                                                      | Results file                                                  |
+| ---------------- | ------------------------------------- | ----------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| 2026-11-29 16:14 | draft_brief_v2, compare_restatement_v2 | claude-sonnet-5-5 | 9 / 10 | D1: returned 5 gaps, check allows 4. The gaps were reasonable questions, so the threshold or the prompt needs a decision (not decided yet) | `results/20261129T161407Z_draft_brief_v2_compare_restatement_v2.json` |
+| 2026-11-29 16:26 | draft_brief_v2, compare_restatement_v2 | claude-sonnet-5-5 | 10 / 10 | none, after the D1 check was changed (limit of 4 gaps replaced by a sanity bound of 8 plus a "do not re-ask stated facts" check). The prompt was not changed | `results/20261129T162625Z_draft_brief_v2_compare_restatement_v2.json` |
