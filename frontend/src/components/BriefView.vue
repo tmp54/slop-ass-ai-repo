@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { BriefVersion } from '../api/types'
+import type { BriefVersion } from '../api/generated/handoff.schemas'
 import { fmtTime } from '../utils'
 import AiLabel from './AiLabel.vue'
 

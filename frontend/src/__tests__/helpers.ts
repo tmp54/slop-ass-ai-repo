@@ -1,15 +1,15 @@
-import { createClient } from '../api/client'
-import type { ApiClient } from '../api/client'
-import type { HandoffDetail, Status } from '../api/types'
+import { VueQueryPlugin } from '@tanstack/vue-query'
+import type { VueQueryPluginOptions } from '@tanstack/vue-query'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { vi } from 'vitest'
+import type { Component } from 'vue'
+import { defineComponent, h, provide, ref } from 'vue'
 
-/** A complete ApiClient for setApi(); methods not in `over` reject. */
-export function fakeApi(over: Partial<ApiClient> = {}): ApiClient {
-  const unmocked = createClient({
-    getRole: () => null,
-    fetchImpl: () => Promise.reject(new Error('unmocked API call')),
-  })
-  return { ...unmocked, ...over }
-}
+import type { HandoffDetail } from '../api/generated/handoff.schemas'
+import { queryClient } from '../api/query'
+import type { Handoff } from '../composables/useHandoff'
+import { HANDOFF, useHandoff } from '../composables/useHandoff'
 
 export function detail(over: Partial<HandoffDetail> = {}): HandoffDetail {
   return {
@@ -38,25 +38,67 @@ export function detail(over: Partial<HandoffDetail> = {}): HandoffDetail {
     restatements: [],
     confirmations: [],
     transitions: [],
-    available_events: ['draft', 'approve', 'edit_brief'],
-    ...over,
-  }
-}
-
-export function status(over: Partial<Status> = {}): Status {
-  return {
-    id: 1,
-    state: 'ai_drafted',
-    updated_at: '2026-01-01T00:00:00Z',
-    brief_version: 1,
-    question_count: 0,
-    unanswered_question_count: 0,
-    restatement_count: 0,
-    available_events: ['draft', 'approve', 'edit_brief'],
+    available_events: ['draft', 'approve'],
+    available_actions: ['edit_brief'],
     ...over,
   }
 }
 
 export function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+}
+
+export function apiError(status: number, code: string, message = code) {
+  return jsonResponse({ error: { code, message, details: null } }, status)
+}
+
+/**
+ * Stubs global fetch with a route table keyed by `METHOD /path`. Values are JSON bodies or Responses,
+ * looked up per call so a test can change them midway. Unlisted routes answer 500 `unmocked`.
+ */
+export function stubFetch(routes: Record<string, unknown>) {
+  const f = vi.fn<typeof fetch>(async (input, init) => {
+    const key = `${init?.method ?? 'GET'} ${new URL(String(input)).pathname}`
+    const r = key in routes ? routes[key] : apiError(500, 'unmocked', key)
+    return r instanceof Response ? r.clone() : jsonResponse(r)
+  })
+  vi.stubGlobal('fetch', f)
+  return f
+}
+
+/** Calls to `METHOD /path` the stub has seen. */
+export function callsTo(f: ReturnType<typeof stubFetch>, key: string) {
+  return f.mock.calls.filter(([input, init]) => `${init?.method ?? 'GET'} ${new URL(String(input)).pathname}` === key)
+}
+
+export const queryPlugin: [typeof VueQueryPlugin, VueQueryPluginOptions] = [VueQueryPlugin, { queryClient }]
+
+export function resetState() {
+  setActivePinia(createPinia())
+  localStorage.clear()
+  queryClient.clear()
+}
+
+/** Let fetches resolve and vue-query (which batches with setTimeout) publish the results. */
+export async function settle() {
+  await flushPromises()
+  await flushPromises()
+}
+
+/** Mounts `child` under a host that provides useHandoff(id), as HandoffView does. */
+export async function mountWithHandoff(child: Component | null = null, id = 1) {
+  let handoff: Handoff | undefined
+  const Host = defineComponent({
+    setup() {
+      handoff = useHandoff(ref(id))
+      provide(HANDOFF, handoff)
+      return () => (child ? h(child) : null)
+    },
+  })
+  const w = mount(Host, { global: { plugins: [queryPlugin] } })
+  await settle()
+  if (!handoff) {
+    throw new Error('host did not set up')
+  }
+  return { w, handoff }
 }

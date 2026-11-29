@@ -1,7 +1,10 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
-import type { Role } from '../api/types'
+import type { Actor } from '../api/generated/handoff.schemas'
+import { queryClient } from '../api/query'
+
+export type Role = Exclude<Actor, 'ai'>
 
 const KEY = 'handoff.role'
 
@@ -18,6 +21,7 @@ export const useSessionStore = defineStore('session', () => {
   const role = ref<Role | null>(load())
   function setRole(r: Role) {
     role.value = r
+    queryClient.clear() // cached responses are role-specific: receivers get brief: null until approval
     try {
       localStorage.setItem(KEY, r)
     } catch {
@@ -26,6 +30,7 @@ export const useSessionStore = defineStore('session', () => {
   }
   function clear() {
     role.value = null
+    queryClient.clear()
     try {
       localStorage.removeItem(KEY)
     } catch {

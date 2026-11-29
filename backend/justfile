@@ -22,6 +22,12 @@ typecheck:
 test:
     uv run pytest
 
+# Write openapi.json from the app, then regenerate the frontend client from it
+openapi:
+    uv run python -c "import json; from app.main import app; print(json.dumps(app.openapi(), indent=2))" > openapi.json
+    pnpm --dir .. exec oxfmt backend/openapi.json
+    pnpm --dir ../frontend exec orval
+
 # Run all checks without modifying files
 check: format lint typecheck test
 

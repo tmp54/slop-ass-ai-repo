@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, provide, ref, toRef, watch } from 'vue'
 
-import type { BriefContent } from '../api/types'
+import type { BriefContent } from '../api/generated/handoff.schemas'
 import BriefEditor from '../components/BriefEditor.vue'
 import BriefView from '../components/BriefView.vue'
 import ErrorAlert from '../components/ErrorAlert.vue'
@@ -10,57 +10,53 @@ import QuestionsPanel from '../components/QuestionsPanel.vue'
 import RestatementPanel from '../components/RestatementPanel.vue'
 import SenderActions from '../components/SenderActions.vue'
 import StatusStepper from '../components/StatusStepper.vue'
-import { useHandoffStore } from '../stores/handoff'
+import { HANDOFF, useHandoff } from '../composables/useHandoff'
 import { useSessionStore } from '../stores/session'
 
 const props = defineProps<{ id: number }>()
-const store = useHandoffStore()
+const handoff = useHandoff(toRef(props, 'id'))
+provide(HANDOFF, handoff)
 const session = useSessionStore()
 const editing = ref(false)
 
-const d = computed(() => store.detail)
+const d = computed(() => handoff.detail)
 const isSender = computed(() => session.role === 'sender')
 
 watch(
   () => props.id,
-  async (id) => {
-    store.reset()
+  () => {
     editing.value = false
-    await store.load(id)
-    store.startPolling(id)
   },
-  { immediate: true },
 )
-onBeforeUnmount(() => store.reset())
 
 async function save(c: BriefContent) {
-  if (await store.saveBrief(c)) {
+  if (await handoff.saveBrief(c)) {
     editing.value = false
   }
 }
 async function approve() {
-  await store.approve()
+  await handoff.approve()
 }
 </script>
 
 <template>
   <p><RouterLink to="/handoffs">Back to handoffs</RouterLink></p>
-  <p v-if="store.loading && !d" role="status">Loading...</p>
-  <ErrorAlert v-if="!d" :message="store.errorMessage">
-    <button type="button" @click="store.load(id)">Retry</button>
+  <p v-if="handoff.isLoading && !d" role="status">Loading...</p>
+  <ErrorAlert v-if="!d" :message="handoff.loadError">
+    <button type="button" @click="handoff.refetch()">Retry</button>
   </ErrorAlert>
 
   <template v-if="d">
     <h1>{{ d.title }}</h1>
-    <StatusStepper :state="d.state" :poll-error="store.pollError" />
+    <StatusStepper :state="d.state" :poll-error="handoff.loadError" />
 
-    <ErrorAlert :message="store.errorMessage">
+    <ErrorAlert :message="handoff.errorMessage">
       <button
-        v-if="store.aiUnavailable && isSender"
+        v-if="handoff.aiUnavailable && isSender"
         type="button"
         data-test="retry-draft"
-        :disabled="store.busy"
-        @click="store.redraft()"
+        :disabled="handoff.busy"
+        @click="handoff.redraft()"
       >
         Retry AI draft
       </button>
@@ -84,10 +80,10 @@ async function approve() {
             type="button"
             class="primary"
             data-test="retry-draft-main"
-            :disabled="!store.can('draft')"
-            @click="store.redraft()"
+            :disabled="!handoff.can('draft')"
+            @click="handoff.redraft()"
           >
-            {{ store.busy ? 'Drafting...' : 'Draft brief with AI' }}
+            {{ handoff.busy ? 'Drafting...' : 'Draft brief with AI' }}
           </button>
         </div>
       </section>
@@ -101,29 +97,29 @@ async function approve() {
             the receiver.
           </p>
           <div class="row">
-            <button type="button" :disabled="!store.can('edit_brief')" data-test="edit" @click="editing = !editing">
+            <button type="button" :disabled="!handoff.can('edit_brief')" data-test="edit" @click="editing = !editing">
               {{ editing ? 'Hide editor' : 'Edit brief' }}
             </button>
-            <button type="button" :disabled="!store.can('draft')" data-test="redraft" @click="store.redraft()">
+            <button type="button" :disabled="!handoff.can('draft')" data-test="redraft" @click="handoff.redraft()">
               Redraft with AI (replaces current draft)
             </button>
             <button
               type="button"
               class="primary"
-              :disabled="!store.can('approve')"
+              :disabled="!handoff.can('approve')"
               data-test="approve"
               @click="approve"
             >
-              {{ store.busy ? 'Working...' : 'Approve and send to receiver' }}
+              {{ handoff.busy ? 'Working...' : 'Approve and send to receiver' }}
             </button>
           </div>
         </section>
         <BriefEditor
-          v-if="editing && store.can('edit_brief')"
+          v-if="editing && handoff.can('edit_brief')"
           :content="d.brief.content"
           :version="d.brief.version"
           :source="d.brief.source"
-          :busy="store.busy"
+          :busy="handoff.busy"
           @save="save"
         />
       </template>

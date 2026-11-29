@@ -1,84 +1,85 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiError, createClient } from '../api/client'
-import type { Role } from '../api/types'
-import { detail, jsonResponse } from './helpers'
+import { ApiError, describeError } from '../api/client'
+import { approve, createHandoff, listHandoffs } from '../api/generated/handoff'
+import { useSessionStore } from '../stores/session'
+import { apiError, detail, jsonResponse, resetState, stubFetch } from './helpers'
 
-function setup(res: Response | Error, role: Role | null = 'sender') {
-  const f = vi.fn<typeof fetch>(async () => {
-    if (res instanceof Error) {
-      throw res
-    }
-    return res.clone()
-  })
-  const c = createClient({ baseUrl: 'http://x/', getRole: () => role, fetchImpl: f })
-  return { f, c }
-}
+beforeEach(() => {
+  resetState()
+  useSessionStore().setRole('sender')
+})
 
-describe('api client', () => {
-  it('sends X-Role and JSON body to the right URL', async () => {
-    const { f, c } = setup(jsonResponse(detail(), 201))
-    await c.create({ title: 't', notes: 'n', links: ['https://a.b'] })
+describe('request (orval mutator)', () => {
+  it('sends X-Role and the JSON body to the configured base URL', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'http://x/')
+    const f = stubFetch({ 'POST /handoffs': jsonResponse(detail(), 201) })
+    await createHandoff({ title: 't', notes: 'n', links: ['https://a.b'] })
     const [url, init] = f.mock.calls[0]
     expect(url).toBe('http://x/handoffs')
     expect(init?.method).toBe('POST')
     expect(new Headers(init?.headers).get('X-Role')).toBe('sender')
+    expect(new Headers(init?.headers).get('Content-Type')).toBe('application/json')
     expect(init?.body).toBe(JSON.stringify({ title: 't', notes: 'n', links: ['https://a.b'] }))
   })
 
   it('uses the current role on every request', async () => {
-    let role: Role = 'sender'
-    const f = vi.fn<typeof fetch>(async () => jsonResponse([]))
-    const c = createClient({ getRole: () => role, fetchImpl: f })
-    await c.list()
-    role = 'receiver'
-    await c.list()
+    const f = stubFetch({ 'GET /handoffs': [] })
+    await listHandoffs()
+    useSessionStore().setRole('receiver')
+    await listHandoffs()
     const roles = f.mock.calls.map(([, init]) => new Headers(init?.headers).get('X-Role'))
     expect(roles).toEqual(['sender', 'receiver'])
   })
 
-  it('maps endpoints to paths and bodies', async () => {
-    const { f, c } = setup(jsonResponse({}))
-    await c.requestRevision(3, 'fix')
-    await c.confirm(3, null)
-    await c.complete(3)
-    await c.answer(3, 9, 'yes')
-    await c.status(3)
-    const calls = f.mock.calls.map(([u, i]) => [i?.method, String(u).replace('http://x', ''), i?.body])
-    expect(calls).toEqual([
-      ['POST', '/handoffs/3/request-revision', '{"comment":"fix"}'],
-      ['POST', '/handoffs/3/confirm', '{"comment":null}'],
-      ['POST', '/handoffs/3/complete', undefined],
-      ['POST', '/handoffs/3/questions/9/answer', '{"answer":"yes"}'],
-      ['GET', '/handoffs/3/status', undefined],
-    ])
-  })
-
   it('parses the contract error format into ApiError', async () => {
-    const { c } = setup(
-      jsonResponse({ error: { code: 'invalid_transition', message: 'wrong state', details: null } }, 409),
-    )
-    const err = await c.approve(1).catch((error: unknown) => error)
+    stubFetch({ 'POST /handoffs/1/approve': apiError(409, 'invalid_transition', 'wrong state') })
+    const err = await approve(1).catch((error: unknown) => error)
     expect(err).toBeInstanceOf(ApiError)
     expect(err).toMatchObject({ status: 409, code: 'invalid_transition', message: 'wrong state' })
   })
 
   it('keeps validation details', async () => {
-    const { c } = setup(
-      jsonResponse({ error: { code: 'validation_error', message: 'bad', details: [{ loc: ['body'] }] } }, 422),
-    )
-    const err = await c.create({ title: '', notes: '', links: [] }).catch((error: unknown) => error)
+    stubFetch({
+      'POST /handoffs': jsonResponse(
+        { error: { code: 'validation_error', message: 'bad', details: [{ loc: ['body'] }] } },
+        422,
+      ),
+    })
+    const err = await createHandoff({ title: '', notes: '', links: [] }).catch((error: unknown) => error)
     expect(err).toHaveProperty('details', [{ loc: ['body'] }])
   })
 
   it('handles non-JSON errors and network failures', async () => {
-    const a = await setup(new Response('boom', { status: 500 }))
-      .c.list()
-      .catch((error: unknown) => error)
-    expect(a).toMatchObject({ status: 500, code: 'http_error' })
-    const b = await setup(new TypeError('fail'))
-      .c.list()
-      .catch((error: unknown) => error)
-    expect(b).toMatchObject({ status: 0, code: 'network_error' })
+    stubFetch({ 'GET /handoffs': new Response('boom', { status: 500 }) })
+    expect(await listHandoffs().catch((error: unknown) => error)).toMatchObject({ status: 500, code: 'http_error' })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('fail')
+      }),
+    )
+    expect(await listHandoffs().catch((error: unknown) => error)).toMatchObject({ status: 0, code: 'network_error' })
+  })
+
+  it('lets a cancelled request reject as an abort, not a network error', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new DOMException('aborted', 'AbortError')
+      }),
+    )
+    const controller = new AbortController()
+    controller.abort()
+    const err = await listHandoffs({ signal: controller.signal }).catch((error: unknown) => error)
+    expect(err).not.toBeInstanceOf(ApiError)
+  })
+})
+
+describe('describeError', () => {
+  it('explains known codes and handles unknown errors', () => {
+    expect(describeError(new ApiError(409, 'invalid_transition', 'x'))).toMatch(/no longer allowed/)
+    expect(describeError(new Error('x'))).toBe('x')
+    expect(describeError('?')).toBe('Unexpected error')
   })
 })

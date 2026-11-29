@@ -42,3 +42,9 @@
 
 **What:** currychang13 is the code steward for the team.
 **Why:** regular change
+
+## 2026-11-30 — OpenAPI spec as the API contract, with orval and vue-query
+
+**What:** FastAPI's OpenAPI spec is committed as `backend/openapi.json` and is the single source of truth for the data shapes the API exchanges. orval generates typed `@tanstack/vue-query` hooks from it into `frontend/src/api/generated/`, and that output is committed too. vue-query owns all server state, and Pinia keeps client state only (the chosen role). The frontend polls the handoff detail directly, so the `/status` endpoint is removed. The backend schemas are renamed and tightened so the spec carries the API's names and types: no `Out` suffix, `HandoffState`/`HandoffEvent`/`HandoffAction` enums, required brief-content fields, and `available_actions` split out of `available_events`.
+**Why:** The hand-written `frontend/src/api/types.ts` drifted from the backend. Generating hooks rather than just types also removes the hand-written client methods, the polling timer and the store caches. Both generated files are committed so that frontend CI and `vue-tsc` work without Python, contract changes show up as reviewable diffs, and CI can fail on drift. The alternatives were openapi-typescript (types only, keeping the Pinia stores) and hey-api; the team chose orval for its vue-query integration. `BriefDraft`/`LinkReference` in `app/ai/` keep their names because renaming them changes the structured-output schema the model receives.
+**AI involvement:** Claude compared the generators and walked the design tree with the team; the team made each decision.

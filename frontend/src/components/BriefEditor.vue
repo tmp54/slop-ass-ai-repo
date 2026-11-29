@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
 
-import type { BriefContent } from '../api/types'
+import type { BriefContent } from '../api/generated/handoff.schemas'
 import { arrayToLines, linesToArray } from '../utils'
 import AiLabel from './AiLabel.vue'
 

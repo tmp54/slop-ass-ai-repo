@@ -16,15 +16,15 @@ You are the frontend engineer for the AI-assisted Developer Handoff Tool (see Gr
 - **API interface:** write a typed client layer that wraps the backend endpoints, so components never call `fetch` directly.
 
 ## Stack
-- Vue 3 with Vite and TypeScript. Use Pinia for state and Vue Router for navigation.
-- Generate or hand-write the typed API client from the backend's OpenAPI spec.
-- Use polling (not websockets) to refresh handoff status for the other party.
+- Vue 3 with Vite and TypeScript. TanStack Vue Query owns server state, Pinia only client state (the chosen role), and Vue Router handles navigation.
+- orval generates the typed vue-query hooks from `backend/openapi.json` into `src/api/generated/`. Never edit them by hand.
+- Use polling (not websockets) to refresh the handoff for the other party.
 - Vitest for tests.
 - The frontend never accesses the database. It only calls the backend API.
 
 ## Prototype scope decisions (see DECISIONS.md)
 - **Identity:** a simple role picker (sender or receiver) at the start. No login.
-- **Notification:** poll the status endpoint at a modest interval. No websockets.
+- **Notification:** poll the handoff detail every 5 s (vue-query `refetchInterval`). No websockets.
 - **File uploads:** not in the prototype. Accept text and links only, with no upload controls.
 - **GitHub links:** accept PR and issue URLs. Show when the backend could not fetch a link's content, as listed in the AI's gaps.
 - **Deployment:** deferred. Assume a local backend.

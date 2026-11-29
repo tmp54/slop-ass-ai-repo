@@ -28,7 +28,7 @@ You are the backend engineer for the AI-assisted Developer Handoff Tool (see Gro
 
 ## Prototype scope decisions (see DECISIONS.md)
 - **Identity:** no real auth. Users choose a role (sender or receiver), and the API checks the role against allowed transitions.
-- **Notification:** none pushed. The frontend polls handoff status, so expose a cheap status endpoint.
+- **Notification:** none pushed. The frontend polls the handoff detail endpoint.
 - **File uploads:** out of scope. Text and links only.
 - **Evaluation data:** record timestamps on every state transition and count receiver clarification questions per handoff.
 - **Deployment:** deferred. Run locally.

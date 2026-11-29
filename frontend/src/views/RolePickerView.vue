@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 
-import type { Role } from '../api/types'
 import { useSessionStore } from '../stores/session'
+import type { Role } from '../stores/session'
 
 const session = useSessionStore()
 const router = useRouter()
