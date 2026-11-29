@@ -14,7 +14,7 @@ from app.state_machine import Action, Actor, Event, State, check_action, next_st
 def get_handoff(db: Session, handoff_id: int) -> Handoff:
     handoff = db.get(Handoff, handoff_id)
     if handoff is None:
-        raise ApiError(404, "not_found", f"Handoff {handoff_id} not found")
+        raise ApiError(404, 'not_found', f'Handoff {handoff_id} not found')
     return handoff
 
 
@@ -45,11 +45,11 @@ def _add_brief(db: Session, handoff: Handoff, content: BriefDraft, source: str) 
             handoff_id=handoff.id,
             version=len(handoff.briefs) + 1,
             source=source,
-            content=content.model_dump(mode="json"),
+            content=content.model_dump(mode='json'),
         )
     )
     db.flush()
-    db.refresh(handoff, ["briefs"])
+    db.refresh(handoff, ['briefs'])
 
 
 def current_brief(handoff: Handoff) -> BriefVersion | None:
@@ -86,7 +86,7 @@ def create_handoff(db: Session, data: HandoffCreate) -> Handoff:
 def _draft(db: Session, handoff: Handoff, actor: Actor) -> None:
     target = next_state(State(handoff.state), Event.DRAFT, actor)
     content = ai.draft_brief(handoff.notes, handoff.links)
-    _add_brief(db, handoff, content, source="ai")
+    _add_brief(db, handoff, content, source='ai')
     _transition(db, handoff, Event.DRAFT, actor, target)
     db.commit()
 
@@ -98,7 +98,7 @@ def redraft(db: Session, handoff: Handoff, actor: Actor) -> Handoff:
 
 def edit_brief(db: Session, handoff: Handoff, actor: Actor, content: BriefDraft) -> Handoff:
     check_action(State(handoff.state), Action.EDIT_BRIEF, actor)
-    _add_brief(db, handoff, content, source="sender")
+    _add_brief(db, handoff, content, source='sender')
     _touch(handoff)
     db.commit()
     return handoff
@@ -122,6 +122,7 @@ def complete(db: Session, handoff: Handoff, actor: Actor) -> Handoff:
 def restate(db: Session, handoff: Handoff, actor: Actor, text: str) -> Handoff:
     target = next_state(State(handoff.state), Event.RESTATE, actor)
     brief = current_brief(handoff)
+    assert brief is not None  # approval requires a draft, so an approved handoff has a brief
     misunderstandings = ai.compare_restatement(BriefDraft(**brief.content), text)
     db.add(
         Restatement(
@@ -172,9 +173,7 @@ def ask_question(db: Session, handoff: Handoff, actor: Actor, text: str) -> Ques
     return question
 
 
-def answer_question(
-    db: Session, handoff: Handoff, actor: Actor, question_id: int, answer: str
-) -> Question:
+def answer_question(db: Session, handoff: Handoff, actor: Actor, question_id: int, answer: str) -> Question:
     check_action(State(handoff.state), Action.ANSWER_QUESTION, actor)
     question = db.get(Question, question_id)
     if question is None or question.handoff_id != handoff.id:

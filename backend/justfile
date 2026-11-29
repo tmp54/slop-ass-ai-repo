@@ -1,0 +1,29 @@
+# Check for lint errors
+lint:
+    uv run ruff check .
+
+# Fix lint errors automatically
+lint-fix:
+    uv run ruff check --fix .
+
+# Check code formatting
+format:
+    uv run ruff format --check .
+
+# Format code
+format-fix:
+    uv run ruff format .
+
+# Check types
+typecheck:
+    uv run ty check
+
+# Run unit tests
+test:
+    uv run pytest
+
+# Run all checks without modifying files
+check: format lint typecheck test
+
+# Fix lint errors, then format code
+fix: lint-fix format-fix

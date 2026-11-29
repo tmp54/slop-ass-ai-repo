@@ -1,0 +1,21 @@
+name: Root
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    # frontend/ has its own format check in frontend.yml
+    paths-ignore: [frontend/**]
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Installs the tool versions pinned in mise.toml / mise.lock
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec oxfmt --check '!frontend/**'

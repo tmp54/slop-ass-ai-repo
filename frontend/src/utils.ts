@@ -1,11 +1,19 @@
 import type { HandoffState } from './api/types'
 
-export const linesToArray = (s: string): string[] =>
-  s.split('\n').map((l) => l.trim()).filter(Boolean)
-export const arrayToLines = (a: string[]): string => a.join('\n')
+export const linesToArray = (s: string): Array<string> =>
+  s
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+export const arrayToLines = (a: Array<string>): string => a.join('\n')
 
-export const STATE_ORDER: HandoffState[] = [
-  'submitted', 'ai_drafted', 'sender_approved', 'receiver_restated', 'sender_confirmed', 'completed',
+export const STATE_ORDER: Array<HandoffState> = [
+  'submitted',
+  'ai_drafted',
+  'sender_approved',
+  'receiver_restated',
+  'sender_confirmed',
+  'completed',
 ]
 
 export const STATE_LABEL: Record<HandoffState, string> = {
@@ -27,8 +35,11 @@ export const STATE_WAITING: Record<HandoffState, string> = {
   completed: 'Handoff complete. The brief is final.',
 }
 
-export function parseLinks(s: string): string[] {
-  return s.split(/[\s,]+/).map((x) => x.trim()).filter(Boolean)
+export function parseLinks(s: string): Array<string> {
+  return s
+    .split(/[\s,]+/)
+    .map((x) => x.trim())
+    .filter(Boolean)
 }
 
 export function isHttpUrl(s: string): boolean {

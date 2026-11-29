@@ -24,7 +24,7 @@ export type HandoffEvent =
 export interface HandoffCreate {
   title: string
   notes: string
-  links: string[]
+  links: Array<string>
 }
 
 export interface Reference {
@@ -35,11 +35,11 @@ export interface Reference {
 
 export interface BriefContent {
   progress: string
-  decisions: string[]
-  remaining_tasks: string[]
-  blockers: string[]
-  references: Reference[]
-  gaps: string[]
+  decisions: Array<string>
+  remaining_tasks: Array<string>
+  blockers: Array<string>
+  references: Array<Reference>
+  gaps: Array<string>
 }
 
 export interface BriefVersion {
@@ -61,7 +61,7 @@ export interface Restatement {
   id: number
   brief_version: number
   text: string
-  misunderstandings: string[]
+  misunderstandings: Array<string>
   created_at: string
 }
 
@@ -92,13 +92,13 @@ export interface HandoffSummary {
 
 export interface HandoffDetail extends HandoffSummary {
   notes: string
-  links: string[]
+  links: Array<string>
   brief: BriefVersion | null
-  questions: Question[]
-  restatements: Restatement[]
-  confirmations: Confirmation[]
-  transitions: Transition[]
-  available_events: HandoffEvent[]
+  questions: Array<Question>
+  restatements: Array<Restatement>
+  confirmations: Array<Confirmation>
+  transitions: Array<Transition>
+  available_events: Array<HandoffEvent>
 }
 
 export interface Status {
@@ -109,7 +109,7 @@ export interface Status {
   question_count: number
   unanswered_question_count: number
   restatement_count: number
-  available_events: HandoffEvent[]
+  available_events: Array<HandoffEvent>
 }
 
 export interface ErrorBody {

@@ -1,5 +1,5 @@
-import { createClient } from './client'
 import { useSessionStore } from '../stores/session'
+import { createClient } from './client'
 
 let instance: ReturnType<typeof createClient> | null = null
 

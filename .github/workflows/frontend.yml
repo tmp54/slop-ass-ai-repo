@@ -1,0 +1,45 @@
+name: Frontend
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    # Skip only backend-only PRs; root config and lockfile changes still run this
+    paths-ignore: [backend/**]
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { check: lint, dir: . }
+          - { check: format, dir: frontend }
+          - { check: typecheck, dir: frontend }
+          - { check: test, dir: frontend }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Installs the tool versions pinned in mise.toml / mise.lock
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      # Root oxlint is type-aware, so it needs the frontend deps installed too
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile
+        working-directory: frontend
+      - run: pnpm ${{ matrix.check }}
+        working-directory: ${{ matrix.dir }}
+
+  build:
+    needs: frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build

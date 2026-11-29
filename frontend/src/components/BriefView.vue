@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { BriefVersion } from '../api/types'
-import AiLabel from './AiLabel.vue'
 import { fmtTime } from '../utils'
+import AiLabel from './AiLabel.vue'
 
 defineProps<{ brief: BriefVersion }>()
 const unfetched = (g: string) => g.toLowerCase().startsWith('content not fetched')
@@ -17,10 +17,19 @@ const unfetched = (g: string) => g.toLowerCase().startsWith('content not fetched
     <p class="meta">Version {{ brief.version }}, {{ fmtTime(brief.created_at) }}</p>
     <div :class="{ 'ai-box': brief.source === 'ai' }">
       <h3>Progress</h3>
-      <p style="white-space:pre-wrap">{{ brief.content.progress }}</p>
-      <template v-for="[title, items] in ([['Decisions', brief.content.decisions], ['Remaining tasks', brief.content.remaining_tasks], ['Blockers', brief.content.blockers]] as const)" :key="title">
+      <p style="white-space: pre-wrap">{{ brief.content.progress }}</p>
+      <template
+        v-for="[title, items] in [
+          ['Decisions', brief.content.decisions],
+          ['Remaining tasks', brief.content.remaining_tasks],
+          ['Blockers', brief.content.blockers],
+        ] as const"
+        :key="title"
+      >
         <h3>{{ title }}</h3>
-        <ul v-if="items.length" class="plain"><li v-for="(x, i) in items" :key="i">{{ x }}</li></ul>
+        <ul v-if="items.length" class="plain">
+          <li v-for="(x, i) in items" :key="i">{{ x }}</li>
+        </ul>
         <p v-else class="meta">None.</p>
       </template>
       <h3>References</h3>
@@ -32,14 +41,14 @@ const unfetched = (g: string) => g.toLowerCase().startsWith('content not fetched
       </ul>
       <p v-else class="meta">None.</p>
     </div>
-    <div class="gaps" data-test="gaps" style="margin-top:1rem">
-      <h3 style="margin-top:0">Gaps flagged by the AI</h3>
+    <div class="gaps" data-test="gaps" style="margin-top: 1rem">
+      <h3 style="margin-top: 0">Gaps flagged by the AI</h3>
       <ul v-if="brief.content.gaps.length" class="plain">
         <li v-for="(g, i) in brief.content.gaps" :key="i" :class="{ unfetched: unfetched(g) }">
           <span v-if="unfetched(g)">Link content could not be fetched. </span>{{ g }}
         </li>
       </ul>
-      <p v-else class="meta" style="margin:0">No gaps flagged.</p>
+      <p v-else class="meta" style="margin: 0">No gaps flagged.</p>
     </div>
   </section>
 </template>
