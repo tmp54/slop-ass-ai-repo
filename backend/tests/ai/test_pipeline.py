@@ -18,8 +18,9 @@ SAMPLES = json.loads((Path(__file__).parent / "samples.json").read_text())
 class FakeClient:
     """Mimics anthropic.Anthropic().messages.create; `responses` items are dicts (tool input), None, or exceptions."""
 
-    def __init__(self, responses):
+    def __init__(self, responses, stop_reason="end_turn"):
         self.responses = list(responses)
+        self.stop_reason = stop_reason
         self.calls = []
         self.messages = SimpleNamespace(create=self._create)
 
@@ -31,7 +32,7 @@ class FakeClient:
         assert "tool_choice" not in kwargs and "tools" not in kwargs  # forced tool use is rejected by current models
         assert kwargs["output_config"]["format"]["type"] == "json_schema"
         content = [] if item is None else [SimpleNamespace(type="text", text=json.dumps(item))]
-        return SimpleNamespace(content=content)
+        return SimpleNamespace(content=content, stop_reason=self.stop_reason)
 
 
 def make_fetcher(github: dict):
@@ -139,6 +140,14 @@ def test_compare_restatement_empty_and_failure():
     assert Pipeline(client=FakeClient([{"misunderstandings": []}])).compare_restatement(brief, "r") == []
     with pytest.raises(AIPipelineError):
         Pipeline(client=FakeClient([None, None])).compare_restatement(brief, "r")
+
+
+@pytest.mark.parametrize("stop_reason,message", [("max_tokens", "truncated"), ("refusal", "refused")])
+def test_truncated_or_refused_response_fails_fast_without_retry(stop_reason, message):
+    client = FakeClient([{"progress": "p"}, {"progress": "p"}], stop_reason=stop_reason)
+    with pytest.raises(AIPipelineError, match=message):
+        Pipeline(client=client, fetcher=make_fetcher({})).draft_brief("n", [])
+    assert len(client.calls) == 1
 
 
 def test_prompts_are_versioned_files():

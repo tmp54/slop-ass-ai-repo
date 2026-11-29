@@ -190,6 +190,11 @@ class Pipeline:
                 )
             except anthropic.APIError as exc:  # includes timeouts and connection errors
                 raise AIPipelineError(f"LLM call failed: {type(exc).__name__}") from exc
+            # Retrying cannot fix these, so fail fast with a clear reason.
+            if resp.stop_reason == "max_tokens":
+                raise AIPipelineError("LLM output truncated (max_tokens); raise ANTHROPIC_MAX_TOKENS")
+            if resp.stop_reason == "refusal":
+                raise AIPipelineError("LLM refused the request")
             text = next((b.text for b in resp.content if getattr(b, "type", None) == "text"), None)
             if not text:
                 last_error = "no structured output returned"
