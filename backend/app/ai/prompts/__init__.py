@@ -3,8 +3,8 @@
 from functools import lru_cache
 from pathlib import Path
 
-DRAFT_BRIEF_VERSION = "draft_brief_v1"
-COMPARE_RESTATEMENT_VERSION = "compare_restatement_v1"
+DRAFT_BRIEF_VERSION = "draft_brief_v2"
+COMPARE_RESTATEMENT_VERSION = "compare_restatement_v2"
 
 _DIR = Path(__file__).parent
 
