@@ -13,14 +13,14 @@ const session = useSessionStore()
 <template>
   <h1>Handoffs</h1>
   <div class="row" style="margin-bottom: 1rem">
-    <RouterLink v-if="session.role === 'sender'" to="/handoffs/new" data-test="new-link"
-      >Create a new handoff</RouterLink
-    >
+    <RouterLink v-if="session.role === 'sender'" to="/handoffs/new" data-test="new-link">
+      Create a new handoff
+    </RouterLink>
     <button type="button" :disabled="isFetching" @click="refetch()">Refresh</button>
   </div>
-  <ErrorAlert :message="error ? describeError(error) : null"
-    ><button type="button" @click="refetch()">Retry</button></ErrorAlert
-  >
+  <ErrorAlert :message="error ? describeError(error) : null">
+    <button type="button" @click="refetch()">Retry</button>
+  </ErrorAlert>
   <p v-if="isFetching" role="status">Loading...</p>
   <p v-else-if="!items?.length && !error" class="meta">No handoffs yet.</p>
   <ul style="list-style: none; padding: 0">

@@ -10,7 +10,10 @@ const idx = computed(() => STATE_ORDER.indexOf(props.state))
 
 <template>
   <section class="card" aria-labelledby="status-h">
-    <h2 id="status-h">Status: <span class="badge" data-test="state">{{ STATE_LABEL[state] }}</span></h2>
+    <h2 id="status-h">
+      Status:
+      <span class="badge" data-test="state">{{ STATE_LABEL[state] }}</span>
+    </h2>
     <p aria-live="polite" data-test="waiting">{{ STATE_WAITING[state] }}</p>
     <ol class="steps" aria-label="Progress">
       <li

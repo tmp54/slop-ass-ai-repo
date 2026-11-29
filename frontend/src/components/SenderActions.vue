@@ -34,14 +34,20 @@ async function confirm() {
     <h2 id="sa-h">Your decision</h2>
     <template v-if="handoff.events.includes('request_revision') || handoff.events.includes('confirm')">
       <p>Review the receiver's restatement above. Confirm it if it is correct, or request a revision.</p>
-      <label for="conf-c">Confirmation comment <span class="hint">(optional)</span></label>
+      <label for="conf-c">
+        Confirmation comment
+        <span class="hint">(optional)</span>
+      </label>
       <textarea id="conf-c" v-model="confirmComment"></textarea>
       <div class="row">
         <button type="button" class="primary" :disabled="!handoff.can('confirm')" data-test="confirm" @click="confirm">
           Confirm restatement
         </button>
       </div>
-      <label for="rev-c">Revision request <span class="hint">(required)</span></label>
+      <label for="rev-c">
+        Revision request
+        <span class="hint">(required)</span>
+      </label>
       <textarea id="rev-c" v-model="revision"></textarea>
       <p v-if="revErr" class="field-error" role="alert">{{ revErr }}</p>
       <div class="row">

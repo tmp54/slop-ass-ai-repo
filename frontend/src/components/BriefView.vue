@@ -36,7 +36,7 @@ const unfetched = (g: string) => g.toLowerCase().startsWith('content not fetched
       <ul v-if="brief.content.references.length" class="plain">
         <li v-for="r in brief.content.references" :key="r.url">
           <a :href="r.url" target="_blank" rel="noopener noreferrer">{{ r.title || r.url }}</a>
-          <span v-if="r.note"> - {{ r.note }}</span>
+          <span v-if="r.note">{{ ' - ' + r.note }}</span>
         </li>
       </ul>
       <p v-else class="meta">None.</p>
@@ -45,7 +45,8 @@ const unfetched = (g: string) => g.toLowerCase().startsWith('content not fetched
       <h3 style="margin-top: 0">Gaps flagged by the AI</h3>
       <ul v-if="brief.content.gaps.length" class="plain">
         <li v-for="(g, i) in brief.content.gaps" :key="i" :class="{ unfetched: unfetched(g) }">
-          <span v-if="unfetched(g)">Link content could not be fetched. </span>{{ g }}
+          <span v-if="unfetched(g)">Link content could not be fetched.</span>
+          {{ g }}
         </li>
       </ul>
       <p v-else class="meta" style="margin: 0">No gaps flagged.</p>

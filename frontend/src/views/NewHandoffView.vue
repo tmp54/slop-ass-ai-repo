@@ -65,7 +65,10 @@ async function submit() {
     />
     <p id="title-e" class="field-error">{{ submitted ? errors.title : '' }}</p>
 
-    <label for="notes">Notes <span class="hint">(progress, decisions, what is left, blockers)</span></label>
+    <label for="notes">
+      Notes
+      <span class="hint">(progress, decisions, what is left, blockers)</span>
+    </label>
     <textarea
       id="notes"
       v-model="notes"
@@ -75,9 +78,10 @@ async function submit() {
     ></textarea>
     <p id="notes-e" class="field-error">{{ submitted ? errors.notes : '' }}</p>
 
-    <label for="links"
-      >GitHub PR / issue links <span class="hint">(one per line or comma separated, optional)</span></label
-    >
+    <label for="links">
+      GitHub PR / issue links
+      <span class="hint">(one per line or comma separated, optional)</span>
+    </label>
     <textarea
       id="links"
       v-model="linksText"

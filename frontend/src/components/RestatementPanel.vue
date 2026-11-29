@@ -29,7 +29,10 @@ async function submit() {
       <p class="meta">Based on brief v{{ r.brief_version }}, {{ fmtTime(r.created_at) }}</p>
       <p style="white-space: pre-wrap">{{ r.text }}</p>
       <div class="ai-box">
-        <p style="margin: 0"><AiLabel /> Possible misunderstandings (may be inaccurate; the sender decides)</p>
+        <p style="margin: 0">
+          <AiLabel />
+          Possible misunderstandings (may be inaccurate; the sender decides)
+        </p>
         <ul v-if="r.misunderstandings.length" class="plain">
           <li v-for="(m, i) in r.misunderstandings" :key="i">{{ m }}</li>
         </ul>

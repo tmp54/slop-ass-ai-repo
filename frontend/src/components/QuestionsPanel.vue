@@ -38,8 +38,13 @@ async function answer(id: number) {
     <p v-if="!handoff.detail?.questions.length" class="meta">No questions yet.</p>
     <ul class="plain" style="list-style: none; padding: 0">
       <li v-for="q in handoff.detail?.questions" :key="q.id" style="margin-bottom: 1rem" data-test="question">
-        <strong>Q:</strong> {{ q.text }} <span class="meta">({{ fmtTime(q.created_at) }})</span>
-        <div v-if="q.answer"><strong>A:</strong> {{ q.answer }}</div>
+        <strong>Q:</strong>
+        {{ q.text }}
+        <span class="meta">({{ fmtTime(q.created_at) }})</span>
+        <div v-if="q.answer">
+          <strong>A:</strong>
+          {{ q.answer }}
+        </div>
         <div v-else-if="handoff.can('answer_question')">
           <label :for="`ans-${q.id}`">Your answer</label>
           <textarea :id="`ans-${q.id}`" v-model="answers[q.id]"></textarea>
