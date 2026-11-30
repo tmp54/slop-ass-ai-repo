@@ -1,12 +1,12 @@
 ## What and why
 
-<!-- One or two sentences. Link the issue or DECISIONS.md entry. -->
+<!-- One or two sentences. Link the issue or the decision (D-NNN in DECISIONS.md). -->
 
 ## AI assistance
 
-- Tool and model: <!-- none / Claude Code / chat / ... -->
+- Tool and model: <!-- none / Claude Code / Codex / chat / ... -->
 - What it generated: <!-- files or functions -->
-- Instruction given: <!-- one-line summary; link the prompt or spec if long -->
+- Instruction given: <!-- link the prompt log (promptlogs/session-NNN.md) if one covers this work; otherwise a one-line summary, linking the spec if long -->
 - What I changed afterwards, and why:
 
 ## How I checked it
