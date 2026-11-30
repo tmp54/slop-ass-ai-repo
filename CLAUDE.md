@@ -33,7 +33,7 @@ Frontend (run from `frontend/`; the backend must be running on :8000, or set `VI
 pnpm install
 pnpm dev                                         # http://localhost:5173 (strictPort)
 pnpm test                                        # vitest run
-pnpm exec vitest run src/__tests__/useHandoff.test.ts -t "name"   # single file / test
+pnpm exec vitest run src/composables/__tests__/useHandoff.test.ts -t "name"   # single file / test
 pnpm typecheck                                   # vue-tsc
 pnpm build                                       # typecheck + vite build
 pnpm lint                                        # oxlint (type-aware via tsrs)
@@ -75,13 +75,15 @@ Request flow: `routes.py`, then `services.py`, then `state_machine.py`, with `vi
 
 Vue 3 + TypeScript, TanStack Vue Query for server state, Pinia for client state only, and Vue Router.
 
+- Imports between `src/` folders use the aliases `@api`, `@components`, `@composables`, `@stores`, `@views` and `@tests` (`paths` in `tsconfig.json`, which Vite reads too). A new alias also goes in `sortImports.internalPattern` in the root `oxfmt.config.ts`, or imports using it sort as npm packages.
 - `src/api/generated/` is **generated** by orval (`orval.config.ts`) from `backend/openapi.json` and committed. Never edit it by hand. It holds the schema types (`handoff.schemas.ts`), plain fetch functions and vue-query hooks (`handoff.ts`). An API change means editing `backend/app/schemas.py` and running `just openapi`. `backend/docs/api-contract.md` only covers what the schema can't express.
 - `src/api/client.ts` exports `request()`, the orval mutator every generated call goes through. It adds `X-Role` from the session store, reads `VITE_API_BASE_URL` per call, and maps the backend error shape to `ApiError` (the error type of every hook). Components never call `fetch`.
 - `src/api/query.ts` is the shared `QueryClient`: `retry: false` (polling is the retry), and a global mutation `onError` that invalidates queries on a 409 `invalid_transition` or 403 `forbidden_role` instead of failing hard.
 - `stores/session.ts` holds the chosen role (the only Pinia store), and the router guard sends users to the role picker until one is set. Changing the role clears the query cache, because responses are role-specific.
 - `composables/useHandoff.ts` is one handoff's state: it polls `GET /handoffs/{id}` every 5 s, and its mutations put the returned handoff in the cache, cancelling any in-flight poll first. `HandoffView` creates it and `provide`s it, and the panels `injectHandoff()`. There are no websockets.
 - Action buttons are driven by `available_events` and `available_actions` from the backend, which stays the source of truth.
-- Tests stub `fetch` through `vi.stubGlobal` with the route-table helpers in `src/__tests__/helpers.ts`, and mount with the shared `queryClient` (cleared in `resetState()`).
+- Test layout: a test for one source file sits beside it at `<folder>/__tests__/<SourceFile>.test.ts`, e.g. `src/components/__tests__/BriefView.test.ts`. Everything else goes in `tests/`, one subfolder per kind: `tests/integration/` runs against a live backend, and Playwright e2e tests will go in `tests/e2e/`.
+- Tests stub `fetch` through `vi.stubGlobal` with the route-table helpers in `tests/helpers.ts` (imported as `@tests/helpers`), and mount with the shared `queryClient` (cleared in `resetState()`).
 - AI output must be clearly labelled (`AiLabel.vue`), editable by the sender, and any gaps highlighted.
 
 ## Prototype scope (see `DECISIONS.md`)
