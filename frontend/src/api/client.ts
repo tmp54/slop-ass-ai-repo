@@ -1,4 +1,4 @@
-import { useSessionStore } from '../stores/session'
+import { useSessionStore } from '@stores/session'
 
 export class ApiError extends Error {
   constructor(

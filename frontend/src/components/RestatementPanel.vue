@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-import { injectHandoff } from '../composables/useHandoff'
+import { injectHandoff } from '@composables/useHandoff'
+
 import { fmtTime } from '../utils'
 import AiLabel from './AiLabel.vue'
 

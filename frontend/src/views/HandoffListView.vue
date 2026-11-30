@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { describeError } from '../api/client'
-import { useListHandoffs } from '../api/generated/handoff'
-import ErrorAlert from '../components/ErrorAlert.vue'
-import { useSessionStore } from '../stores/session'
+import { describeError } from '@api/client'
+import { useListHandoffs } from '@api/generated/handoff'
+import ErrorAlert from '@components/ErrorAlert.vue'
+import { useSessionStore } from '@stores/session'
+
 import { STATE_LABEL, fmtTime } from '../utils'
 
 // Refetches on every mount, so a handoff created a moment ago is already listed.

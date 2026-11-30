@@ -6,10 +6,10 @@ import { vi } from 'vitest'
 import type { Component } from 'vue'
 import { defineComponent, h, provide, ref } from 'vue'
 
-import type { HandoffDetail } from '../api/generated/handoff.schemas'
-import { queryClient } from '../api/query'
-import type { Handoff } from '../composables/useHandoff'
-import { HANDOFF, useHandoff } from '../composables/useHandoff'
+import type { HandoffDetail } from '@api/generated/handoff.schemas'
+import { queryClient } from '@api/query'
+import type { Handoff } from '@composables/useHandoff'
+import { HANDOFF, useHandoff } from '@composables/useHandoff'
 
 export function detail(over: Partial<HandoffDetail> = {}): HandoffDetail {
   return {

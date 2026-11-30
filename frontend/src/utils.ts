@@ -1,4 +1,4 @@
-import type { HandoffState } from './api/generated/handoff.schemas'
+import type { HandoffState } from '@api/generated/handoff.schemas'
 
 export const linesToArray = (s: string): Array<string> =>
   s

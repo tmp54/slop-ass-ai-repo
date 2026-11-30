@@ -2,12 +2,13 @@ import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
-import type { HandoffDetail } from '../api/generated/handoff.schemas'
-import BriefView from '../components/BriefView.vue'
-import SenderActions from '../components/SenderActions.vue'
-import { useSessionStore } from '../stores/session'
-import HandoffView from '../views/HandoffView.vue'
-import RolePickerView from '../views/RolePickerView.vue'
+import type { HandoffDetail } from '@api/generated/handoff.schemas'
+import BriefView from '@components/BriefView.vue'
+import SenderActions from '@components/SenderActions.vue'
+import { useSessionStore } from '@stores/session'
+import HandoffView from '@views/HandoffView.vue'
+import RolePickerView from '@views/RolePickerView.vue'
+
 import { detail, mountWithHandoff, queryPlugin, resetState, settle, stubFetch } from './helpers'
 
 beforeEach(() => {

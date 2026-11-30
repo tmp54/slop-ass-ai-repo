@@ -2,9 +2,10 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { describeError } from '../api/client'
-import { useCreateHandoff } from '../api/generated/handoff'
-import ErrorAlert from '../components/ErrorAlert.vue'
+import { describeError } from '@api/client'
+import { useCreateHandoff } from '@api/generated/handoff'
+import ErrorAlert from '@components/ErrorAlert.vue'
+
 import { isHttpUrl, parseLinks } from '../utils'
 
 const { mutateAsync: create, isPending: busy, error } = useCreateHandoff()

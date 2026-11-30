@@ -2,8 +2,8 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
 
-import { approve, askQuestion, complete, confirm, createHandoff, getHandoff, restate } from '../api/generated/handoff'
-import { useSessionStore } from '../stores/session'
+import { approve, askQuestion, complete, confirm, createHandoff, getHandoff, restate } from '@api/generated/handoff'
+import { useSessionStore } from '@stores/session'
 
 const url = import.meta.env.VITE_TEST_BACKEND_URL
 describe.skipIf(!url)('live backend happy path', () => {

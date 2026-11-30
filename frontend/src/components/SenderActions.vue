@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-import { injectHandoff } from '../composables/useHandoff'
+import { injectHandoff } from '@composables/useHandoff'
 
 const handoff = injectHandoff()
 const revision = ref('')

@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { computed, provide, ref, toRef, watch } from 'vue'
 
-import type { BriefContent } from '../api/generated/handoff.schemas'
-import BriefEditor from '../components/BriefEditor.vue'
-import BriefView from '../components/BriefView.vue'
-import ErrorAlert from '../components/ErrorAlert.vue'
-import HistoryList from '../components/HistoryList.vue'
-import QuestionsPanel from '../components/QuestionsPanel.vue'
-import RestatementPanel from '../components/RestatementPanel.vue'
-import SenderActions from '../components/SenderActions.vue'
-import StatusStepper from '../components/StatusStepper.vue'
-import { HANDOFF, useHandoff } from '../composables/useHandoff'
-import { useSessionStore } from '../stores/session'
+import type { BriefContent } from '@api/generated/handoff.schemas'
+import BriefEditor from '@components/BriefEditor.vue'
+import BriefView from '@components/BriefView.vue'
+import ErrorAlert from '@components/ErrorAlert.vue'
+import HistoryList from '@components/HistoryList.vue'
+import QuestionsPanel from '@components/QuestionsPanel.vue'
+import RestatementPanel from '@components/RestatementPanel.vue'
+import SenderActions from '@components/SenderActions.vue'
+import StatusStepper from '@components/StatusStepper.vue'
+import { HANDOFF, useHandoff } from '@composables/useHandoff'
+import { useSessionStore } from '@stores/session'
 
 const props = defineProps<{ id: number }>()
 const handoff = useHandoff(toRef(props, 'id'))

@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
-import type { Actor } from '../api/generated/handoff.schemas'
-import { queryClient } from '../api/query'
+import type { Actor } from '@api/generated/handoff.schemas'
+import { queryClient } from '@api/query'
 
 export type Role = Exclude<Actor, 'ai'>
 

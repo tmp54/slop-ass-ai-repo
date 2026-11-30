@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { getGetHandoffQueryKey } from '../api/generated/handoff'
-import { queryClient } from '../api/query'
-import { POLL_INTERVAL_MS } from '../composables/useHandoff'
-import { useSessionStore } from '../stores/session'
+import { getGetHandoffQueryKey } from '@api/generated/handoff'
+import { queryClient } from '@api/query'
+import { POLL_INTERVAL_MS } from '@composables/useHandoff'
+import { useSessionStore } from '@stores/session'
+
 import { apiError, callsTo, detail, mountWithHandoff, resetState, settle, stubFetch } from './helpers'
 
 const question = { id: 1, text: 'q', answer: null, created_at: '2026-01-01T00:00:00Z', answered_at: null }

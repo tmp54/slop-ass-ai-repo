@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/vue-query'
 import type { InjectionKey, Ref } from 'vue'
 import { computed, inject, reactive, ref, watch } from 'vue'
 
-import { ApiError, describeError } from '../api/client'
+import { ApiError, describeError } from '@api/client'
 import {
   getGetHandoffQueryKey,
   getHandoff,
@@ -16,8 +16,8 @@ import {
   useRedraft,
   useRequestRevision,
   useRestate,
-} from '../api/generated/handoff'
-import type { BriefContent, HandoffAction, HandoffDetail, HandoffEvent } from '../api/generated/handoff.schemas'
+} from '@api/generated/handoff'
+import type { BriefContent, HandoffAction, HandoffDetail, HandoffEvent } from '@api/generated/handoff.schemas'
 
 export const POLL_INTERVAL_MS = 5000
 

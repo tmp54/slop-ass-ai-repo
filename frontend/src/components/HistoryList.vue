@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { Transition } from '../api/generated/handoff.schemas'
+import type { Transition } from '@api/generated/handoff.schemas'
+
 import { fmtTime } from '../utils'
 defineProps<{ transitions: Array<Transition> }>()
 </script>

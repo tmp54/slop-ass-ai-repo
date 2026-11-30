@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiError, describeError } from '../api/client'
-import { approve, createHandoff, listHandoffs } from '../api/generated/handoff'
-import { useSessionStore } from '../stores/session'
+import { ApiError, describeError } from '@api/client'
+import { approve, createHandoff, listHandoffs } from '@api/generated/handoff'
+import { useSessionStore } from '@stores/session'
+
 import { apiError, detail, jsonResponse, resetState, stubFetch } from './helpers'
 
 beforeEach(() => {

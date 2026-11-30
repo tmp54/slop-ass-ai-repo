@@ -2,7 +2,8 @@ import { VueQueryPlugin } from '@tanstack/vue-query'
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 
-import { queryClient } from './api/query'
+import { queryClient } from '@api/query'
+
 import App from './App.vue'
 import { router } from './router'
 

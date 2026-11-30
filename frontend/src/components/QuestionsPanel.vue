@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 
-import { injectHandoff } from '../composables/useHandoff'
+import { injectHandoff } from '@composables/useHandoff'
+
 import { fmtTime } from '../utils'
 
 const handoff = injectHandoff()
