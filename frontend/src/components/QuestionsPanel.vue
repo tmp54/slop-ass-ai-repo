@@ -1,9 +1,14 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 
+import { Badge } from '@components/ui/badge'
+import { Button } from '@components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@components/ui/card'
+import { Field, FieldError, FieldLabel } from '@components/ui/field'
+import { Separator } from '@components/ui/separator'
+import { Textarea } from '@components/ui/textarea'
 import { injectHandoff } from '@composables/useHandoff'
-
-import { fmtTime } from '../utils'
+import { formatDateTime } from '@utils/date'
 
 const handoff = injectHandoff()
 const text = ref('')
@@ -34,56 +39,49 @@ async function answer(id: number) {
 </script>
 
 <template>
-  <section class="card" aria-labelledby="q-h">
-    <h2 id="q-h">Questions ({{ handoff.detail?.questions.length ?? 0 }})</h2>
-    <p v-if="!handoff.detail?.questions.length" class="meta">No questions yet.</p>
-    <ul class="plain" style="list-style: none; padding: 0">
-      <li v-for="q in handoff.detail?.questions" :key="q.id" style="margin-bottom: 1rem" data-test="question">
-        <strong>Q:</strong>
-        {{ q.text }}
-        <span class="meta">({{ fmtTime(q.created_at) }})</span>
-        <span
-          class="badge question-status"
-          :class="q.answer !== null ? 'answered' : 'unanswered'"
-          data-test="question-status"
-        >
-          {{ q.answer !== null ? 'Answered' : 'Unanswered' }}
-        </span>
-        <div v-if="q.answer !== null">
-          <strong>A:</strong>
-          {{ q.answer }}
-        </div>
-        <div v-else-if="handoff.can('answer_question')">
-          <label :for="`ans-${q.id}`">Your answer</label>
-          <textarea :id="`ans-${q.id}`" v-model="answers[q.id]"></textarea>
-          <p v-if="answerErrors[q.id]" class="field-error" role="alert">{{ answerErrors[q.id] }}</p>
-          <div class="row">
-            <button type="button" class="primary" :disabled="handoff.busy" @click="answer(q.id)">Send answer</button>
+  <Card role="region" aria-labelledby="q-h">
+    <CardHeader>
+      <CardTitle>
+        <h2 id="q-h">Questions ({{ handoff.detail?.questions.length ?? 0 }})</h2>
+      </CardTitle>
+    </CardHeader>
+    <CardContent class="flex flex-col gap-4">
+      <p v-if="!handoff.detail?.questions.length" class="text-muted-foreground">No questions yet.</p>
+      <ul class="flex flex-col gap-4">
+        <li v-for="q in handoff.detail?.questions" :key="q.id" class="flex flex-col gap-2" data-test="question">
+          <div class="flex flex-wrap items-center gap-2">
+            <span>
+              <strong>Q:</strong>
+              {{ q.text }}
+            </span>
+            <span class="text-muted-foreground">({{ formatDateTime(q.created_at) }})</span>
+            <Badge :variant="q.answer !== null ? 'secondary' : 'outline'" data-test="question-status">
+              {{ q.answer !== null ? 'Answered' : 'Unanswered' }}
+            </Badge>
           </div>
-        </div>
-      </li>
-    </ul>
-    <form v-if="handoff.can('ask_question')" @submit.prevent="ask">
-      <label for="q-new">Ask the sender a question</label>
-      <textarea id="q-new" v-model="text"></textarea>
-      <p v-if="askError" class="field-error" role="alert">{{ askError }}</p>
-      <div class="row">
-        <button type="submit" class="primary" :disabled="handoff.busy" data-test="ask">Ask question</button>
-      </div>
-    </form>
-  </section>
+          <p v-if="q.answer !== null">
+            <strong>A:</strong>
+            {{ q.answer }}
+          </p>
+          <Field v-else-if="handoff.can('answer_question')" :data-invalid="!!answerErrors[q.id]">
+            <FieldLabel :for="`ans-${q.id}`">Your answer</FieldLabel>
+            <Textarea :id="`ans-${q.id}`" v-model="answers[q.id]" :aria-invalid="!!answerErrors[q.id]" />
+            <FieldError v-if="answerErrors[q.id]">{{ answerErrors[q.id] }}</FieldError>
+            <Button class="self-start" :disabled="handoff.busy" @click="answer(q.id)">Send answer</Button>
+          </Field>
+        </li>
+      </ul>
+      <template v-if="handoff.can('ask_question')">
+        <Separator />
+        <form @submit.prevent="ask">
+          <Field :data-invalid="!!askError">
+            <FieldLabel for="q-new">Ask the sender a question</FieldLabel>
+            <Textarea id="q-new" v-model="text" :aria-invalid="!!askError" />
+            <FieldError v-if="askError">{{ askError }}</FieldError>
+            <Button type="submit" class="self-start" :disabled="handoff.busy" data-test="ask">Ask question</Button>
+          </Field>
+        </form>
+      </template>
+    </CardContent>
+  </Card>
 </template>
-
-<style scoped>
-.question-status {
-  margin-left: 0.5rem;
-}
-.answered {
-  color: var(--ok);
-  background: var(--ok-bg);
-}
-.unanswered {
-  color: var(--warn);
-  background: var(--warn-bg);
-}
-</style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ArrowLeftIcon, ChevronDownIcon } from '@lucide/vue'
 import { computed, provide, ref, toRef, watch } from 'vue'
 
 import type { BriefContent } from '@api/generated/handoff.schemas'
@@ -10,6 +11,10 @@ import QuestionsPanel from '@components/QuestionsPanel.vue'
 import RestatementPanel from '@components/RestatementPanel.vue'
 import SenderActions from '@components/SenderActions.vue'
 import StatusStepper from '@components/StatusStepper.vue'
+import { Button } from '@components/ui/button'
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@components/ui/card'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@components/ui/collapsible'
+import { Spinner } from '@components/ui/spinner'
 import { HANDOFF, useHandoff } from '@composables/useHandoff'
 import { useSessionStore } from '@stores/session'
 
@@ -40,80 +45,105 @@ async function approve() {
 </script>
 
 <template>
-  <p><RouterLink to="/handoffs">Back to handoffs</RouterLink></p>
-  <p v-if="handoff.isLoading && !d" role="status">Loading...</p>
+  <Button variant="link" class="self-start px-0" as-child>
+    <RouterLink to="/handoffs">
+      <ArrowLeftIcon data-icon="inline-start" />
+      Back to handoffs
+    </RouterLink>
+  </Button>
+  <p v-if="handoff.isLoading && !d" class="flex items-center gap-2 text-muted-foreground">
+    <Spinner />
+    Loading...
+  </p>
   <ErrorAlert v-if="!d" :message="handoff.loadError">
-    <button type="button" @click="handoff.refetch()">Retry</button>
+    <Button variant="outline" size="sm" @click="handoff.refetch()">Retry</Button>
   </ErrorAlert>
 
   <template v-if="d">
-    <h1>{{ d.title }}</h1>
+    <h1 class="font-heading text-2xl font-semibold">{{ d.title }}</h1>
     <StatusStepper :state="d.state" :poll-error="handoff.loadError" />
 
     <ErrorAlert :message="handoff.errorMessage">
-      <button
+      <Button
         v-if="handoff.aiUnavailable && isSender"
-        type="button"
+        variant="outline"
+        size="sm"
         data-test="retry-draft"
         :disabled="handoff.busy"
         @click="handoff.redraft()"
       >
         Retry AI draft
-      </button>
+      </Button>
     </ErrorAlert>
 
-    <details class="card">
-      <summary>Sender's original notes and links</summary>
-      <p style="white-space: pre-wrap">{{ d.notes }}</p>
-      <ul v-if="d.links.length" class="plain">
-        <li v-for="l in d.links" :key="l"><a :href="l" target="_blank" rel="noopener noreferrer">{{ l }}</a></li>
-      </ul>
-    </details>
+    <Collapsible v-slot="{ open }">
+      <Card size="sm">
+        <CardHeader>
+          <CollapsibleTrigger as-child>
+            <Button variant="ghost" class="justify-between">
+              Sender's original notes and links
+              <ChevronDownIcon data-icon="inline-end" :class="{ 'rotate-180': open }" />
+            </Button>
+          </CollapsibleTrigger>
+        </CardHeader>
+        <CollapsibleContent>
+          <CardContent class="flex flex-col gap-2">
+            <p class="whitespace-pre-wrap">{{ d.notes }}</p>
+            <ul v-if="d.links.length" class="list-disc pl-5">
+              <li v-for="l in d.links" :key="l">
+                <a :href="l" target="_blank" rel="noopener noreferrer" class="underline underline-offset-4">{{ l }}</a>
+              </li>
+            </ul>
+          </CardContent>
+        </CollapsibleContent>
+      </Card>
+    </Collapsible>
 
     <!-- SENDER -->
     <template v-if="isSender">
-      <section v-if="d.state === 'submitted'" class="card" data-test="draft-missing">
-        <h2>AI draft not available</h2>
-        <p>The AI draft has not been produced yet or it failed. Nothing is lost; you can retry.</p>
-        <div class="row">
-          <button
-            type="button"
-            class="primary"
-            data-test="retry-draft-main"
-            :disabled="!handoff.can('draft')"
-            @click="handoff.redraft()"
-          >
+      <Card v-if="d.state === 'submitted'" data-test="draft-missing">
+        <CardHeader>
+          <CardTitle><h2>AI draft not available</h2></CardTitle>
+          <CardDescription>
+            The AI draft has not been produced yet or it failed. Nothing is lost; you can retry.
+          </CardDescription>
+        </CardHeader>
+        <CardFooter>
+          <Button data-test="retry-draft-main" :disabled="!handoff.can('draft')" @click="handoff.redraft()">
+            <Spinner v-if="handoff.busy" data-icon="inline-start" />
             {{ handoff.busy ? 'Drafting...' : 'Draft brief with AI' }}
-          </button>
-        </div>
-      </section>
+          </Button>
+        </CardFooter>
+      </Card>
 
       <template v-if="d.brief">
         <BriefView :brief="d.brief" />
-        <section v-if="d.state === 'ai_drafted'" class="card" aria-labelledby="rv-h">
-          <h2 id="rv-h">Review the AI draft</h2>
-          <p>
-            The brief above was generated by AI. Review it, edit anything that is wrong, then approve to share it with
-            the receiver.
-          </p>
-          <div class="row">
-            <button type="button" :disabled="!handoff.can('edit_brief')" data-test="edit" @click="editing = !editing">
-              {{ editing ? 'Hide editor' : 'Edit brief' }}
-            </button>
-            <button type="button" :disabled="!handoff.can('draft')" data-test="redraft" @click="handoff.redraft()">
-              Redraft with AI (replaces current draft)
-            </button>
-            <button
-              type="button"
-              class="primary"
-              :disabled="!handoff.can('approve')"
-              data-test="approve"
-              @click="approve"
+        <Card v-if="d.state === 'ai_drafted'" role="region" aria-labelledby="rv-h">
+          <CardHeader>
+            <CardTitle><h2 id="rv-h">Review the AI draft</h2></CardTitle>
+            <CardDescription>
+              The brief above was generated by AI. Review it, edit anything that is wrong, then approve to share it with
+              the receiver.
+            </CardDescription>
+          </CardHeader>
+          <CardFooter class="flex-wrap gap-2">
+            <Button
+              variant="outline"
+              :disabled="!handoff.can('edit_brief')"
+              data-test="edit"
+              @click="editing = !editing"
             >
+              {{ editing ? 'Hide editor' : 'Edit brief' }}
+            </Button>
+            <Button variant="outline" :disabled="!handoff.can('draft')" data-test="redraft" @click="handoff.redraft()">
+              Redraft with AI (replaces current draft)
+            </Button>
+            <Button :disabled="!handoff.can('approve')" data-test="approve" @click="approve">
+              <Spinner v-if="handoff.busy" data-icon="inline-start" />
               {{ handoff.busy ? 'Working...' : 'Approve and send to receiver' }}
-            </button>
-          </div>
-        </section>
+            </Button>
+          </CardFooter>
+        </Card>
         <BriefEditor
           v-if="editing && handoff.can('edit_brief')"
           :content="d.brief.content"
@@ -131,10 +161,12 @@ async function approve() {
 
     <!-- RECEIVER -->
     <template v-else>
-      <section v-if="!d.brief" class="card" data-test="brief-pending">
-        <h2>Brief not available yet</h2>
-        <p>The sender has not approved the brief. This page updates automatically.</p>
-      </section>
+      <Card v-if="!d.brief" data-test="brief-pending">
+        <CardHeader>
+          <CardTitle><h2>Brief not available yet</h2></CardTitle>
+          <CardDescription>The sender has not approved the brief. This page updates automatically.</CardDescription>
+        </CardHeader>
+      </Card>
       <template v-else>
         <BriefView :brief="d.brief" />
         <RestatementPanel />

@@ -35,6 +35,6 @@ describe('SenderActions', () => {
   })
   it('renders nothing when no events allow it', async () => {
     const { w } = await withEvents([]).mounted
-    expect(w.find('section').exists()).toBe(false)
+    expect(w.find('[data-slot=card]').exists()).toBe(false)
   })
 })

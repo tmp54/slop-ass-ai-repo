@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 
+import { Badge } from '@components/ui/badge'
+import { Button } from '@components/ui/button'
 import { useSessionStore } from '@stores/session'
 
 const session = useSessionStore()
@@ -12,19 +14,26 @@ function switchRole() {
 </script>
 
 <template>
-  <a class="skip" href="#main">Skip to content</a>
-  <header class="top">
-    <div>
-      <strong><RouterLink to="/handoffs">Developer Handoff Tool</RouterLink></strong>
+  <a
+    class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:rounded-md focus:bg-background focus:p-2"
+    href="#main"
+  >
+    Skip to content
+  </a>
+  <header class="border-b bg-background">
+    <div class="mx-auto flex max-w-4xl flex-wrap items-center gap-4 px-4 py-2">
+      <RouterLink to="/handoffs" class="font-heading font-semibold">Developer Handoff Tool</RouterLink>
       <span class="grow"></span>
       <template v-if="session.role">
-        <span>
+        <span class="flex items-center gap-2 text-sm text-muted-foreground">
           Acting as
-          <span class="badge" data-test="role-badge">{{ session.role }}</span>
+          <Badge variant="secondary" data-test="role-badge">{{ session.role }}</Badge>
         </span>
-        <button type="button" @click="switchRole">Switch role</button>
+        <Button variant="outline" size="sm" @click="switchRole">Switch role</Button>
       </template>
     </div>
   </header>
-  <main id="main" tabindex="-1"><RouterView /></main>
+  <main id="main" tabindex="-1" class="mx-auto flex max-w-4xl flex-col gap-6 p-4 outline-none">
+    <RouterView />
+  </main>
 </template>

@@ -133,3 +133,24 @@ AI involvement levels (use the highest that applies):
 ## D-012 — 2026-11-30 — Walking-skeleton scope
 
 **Decision:** Focus on integrating and verifying the existing sender-to-receiver handoff workflow; defer authentication, notifications, deployment, and answer versioning so the session stays focused on one complete path.
+
+## D-013 — 2026-12-01 — shadcn-vue and Tailwind CSS for the frontend UI
+
+**Decided by:** tmp54
+**Context:** The frontend was styled by about 240 lines of hand-written global CSS in `src/style.css` (`.card`, `.badge`, `.alert`, `button.primary`, …) on native elements. Every new control had to be styled by hand, there were no shared primitives such as dialogs or menus, and there was no dark mode.
+**Options considered:**
+
+1. **shadcn-vue** (Reka UI primitives, Tailwind CSS v4, components copied into the repo by its CLI): + accessible primitives, theme tokens, dark mode, and component source we can read and change / − adds Tailwind and several dependencies (`reka-ui`, `class-variance-authority`, `cn`, `@vueuse/core`, `@lucide/vue`, `tw-animate-css`); every view is rewritten; the copied components are ours to keep up to date
+2. **A packaged component library** (e.g. PrimeVue, Naive UI): + no copied source; updates are a version bump / − customised only through the library's theming API; its own design language
+3. **Keep the hand-written CSS**: + no new dependencies / − the problems in Context remain
+
+**Decision:** Adopt shadcn-vue with the `reka-vega` style, `lucide` icons and the `neutral` base colour, with Tailwind v4 through `@tailwindcss/vite`. All views and components are rebuilt from shadcn-vue components, and the hand-written CSS is replaced by Tailwind utilities and the theme tokens in `src/style.css`.
+
+- Components are added with the CLI (`pnpm dlx shadcn-vue@latest add`) into `frontend/src/components/ui/`, which is committed. From then on they are our code: oxlint and oxfmt check them like the rest of the frontend.
+- `components.json` points the CLI at the repo's path aliases (`@components/ui`, `@utils/cn`, `@utils`) instead of shadcn's default `@/`. `src/lib/` became `src/utils/` with an `@utils` alias, and the old `src/utils.ts` is split by concern into `cn.ts`, `state.ts`, `text.ts` and `date.ts`.
+- oxfmt sorts Tailwind classes (`sortTailwindcss`) in templates and in `cn()`/`cva()` calls. `frontend/oxfmt.config.ts` extends the root config with `src/style.css` as the stylesheet, so classes from our theme tokens sort by the theme instead of as unknown classes. Nothing lints the classes themselves.
+
+**Why:** Components copied as source give accessible primitives without locking the look to a library's theme, and the tokens in one CSS file keep styling consistent. We accept the extra dependencies and the one-time rewrite. Linting and formatting `components/ui/` means our copies no longer match the registry: `shadcn-vue diff` lists every component, and updates become manual merges. We accept that, because consistent checks across all the code matter more to us than a clean diff against upstream.
+**AI involvement:** Generated, Claude Code (`claude-opus-5-5`). tmp54 chose shadcn-vue and ran `shadcn-vue init`. tmp54 also set up oxfmt's class sorting. Claude rewrote the views and components, and recommended the house aliases, which tmp54 accepted. Claude also recommended leaving `components/ui/` out of lint and format to keep it identical to the registry. tmp54 first kept that, then overrode it for the reason under **Why**. It also fixed two gaps left by `init`: `@tailwindcss/vite` was installed but not registered in `vite.config.ts`, and `--font-sans` named `Geist Variable` while Google Fonts serves `Geist`.
+**Evidence:** `promptlogs/session-004.md`. `pnpm typecheck`, `pnpm test`, `pnpm format` and `pnpm build` passed after the rewrite.
+**Consequences:** New UI comes from `shadcn-vue add` before any custom markup (see `AGENTS.md`). After `add`, run `pnpm format:fix` and fix any lint findings. To update a component, read `shadcn-vue diff <component>`, which also shows formatting differences, and merge by hand. `add --overwrite` throws away our formatting and lint fixes. The registry's components import `cn` from the `cn` package directly, so `src/utils/cn.ts` only serves app code and third-party registry items that import the utils alias. shadcn has no warning or AI colour, so AI output and gaps are marked with `Badge`/`Alert` and icons instead of the old purple and amber boxes. The fonts load from Google Fonts at runtime, and offline the app falls back to the system sans-serif. Reopen if the copied components fall far behind upstream, or if the evaluation shows readers missing the AI gaps now that they are less prominent.

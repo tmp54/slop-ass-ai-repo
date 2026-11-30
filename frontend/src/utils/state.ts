@@ -1,12 +1,5 @@
 import type { HandoffState } from '@api/generated/handoff.schemas'
 
-export const linesToArray = (s: string): Array<string> =>
-  s
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-export const arrayToLines = (a: Array<string>): string => a.join('\n')
-
 export const STATE_ORDER: Array<HandoffState> = [
   'submitted',
   'ai_drafted',
@@ -34,21 +27,3 @@ export const STATE_WAITING: Record<HandoffState, string> = {
   sender_confirmed: 'Waiting for the sender to complete the handoff.',
   completed: 'Handoff complete. The brief is final.',
 }
-
-export function parseLinks(s: string): Array<string> {
-  return s
-    .split(/[\s,]+/)
-    .map((x) => x.trim())
-    .filter(Boolean)
-}
-
-export function isHttpUrl(s: string): boolean {
-  try {
-    const u = new URL(s)
-    return u.protocol === 'http:' || u.protocol === 'https:'
-  } catch {
-    return false
-  }
-}
-
-export const fmtTime = (iso: string) => new Date(iso).toLocaleString()

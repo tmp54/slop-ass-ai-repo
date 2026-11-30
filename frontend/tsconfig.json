@@ -18,6 +18,7 @@
       "@composables/*": ["./src/composables/*"],
       "@stores/*": ["./src/stores/*"],
       "@tests/*": ["./tests/*"],
+      "@utils/*": ["./src/utils/*"],
       "@views/*": ["./src/views/*"]
     }
   },

@@ -5,8 +5,13 @@ import { useRouter } from 'vue-router'
 import { describeError } from '@api/client'
 import { useCreateHandoff } from '@api/generated/handoff'
 import ErrorAlert from '@components/ErrorAlert.vue'
-
-import { isHttpUrl, parseLinks } from '../utils'
+import { Button } from '@components/ui/button'
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@components/ui/card'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@components/ui/field'
+import { Input } from '@components/ui/input'
+import { Spinner } from '@components/ui/spinner'
+import { Textarea } from '@components/ui/textarea'
+import { isHttpUrl, parseLinks } from '@utils/text'
 
 const { mutateAsync: create, isPending: busy, error } = useCreateHandoff()
 const router = useRouter()
@@ -36,6 +41,7 @@ const errors = computed(() => {
   }
   return e
 })
+const shown = computed(() => (submitted.value ? errors.value : {}))
 
 async function submit() {
   submitted.value = true
@@ -53,52 +59,54 @@ async function submit() {
 </script>
 
 <template>
-  <h1>New handoff</h1>
-  <form class="card" novalidate @submit.prevent="submit">
-    <label for="title">Title</label>
-    <input
-      id="title"
-      v-model="title"
-      type="text"
-      maxlength="200"
-      :aria-invalid="submitted && !!errors.title"
-      aria-describedby="title-e"
-    />
-    <p id="title-e" class="field-error">{{ submitted ? errors.title : '' }}</p>
-
-    <label for="notes">
-      Notes
-      <span class="hint">(progress, decisions, what is left, blockers)</span>
-    </label>
-    <textarea
-      id="notes"
-      v-model="notes"
-      rows="10"
-      :aria-invalid="submitted && !!errors.notes"
-      aria-describedby="notes-e"
-    ></textarea>
-    <p id="notes-e" class="field-error">{{ submitted ? errors.notes : '' }}</p>
-
-    <label for="links">
-      GitHub PR / issue links
-      <span class="hint">(one per line or comma separated, optional)</span>
-    </label>
-    <textarea
-      id="links"
-      v-model="linksText"
-      :aria-invalid="submitted && !!errors.links"
-      aria-describedby="links-e"
-    ></textarea>
-    <p id="links-e" class="field-error">{{ submitted ? errors.links : '' }}</p>
-
-    <p class="hint">
-      The AI will draft a structured brief from this. Text and links only; file upload is not supported.
-    </p>
-    <ErrorAlert :message="error ? describeError(error) : null" />
-    <div class="row">
-      <button type="submit" class="primary" :disabled="busy" data-test="submit">
-        {{ busy ? 'Submitting and drafting...' : 'Submit and draft brief' }}
-      </button>
-    </div>
+  <form novalidate @submit.prevent="submit">
+    <Card>
+      <CardHeader>
+        <CardTitle><h1 class="text-2xl font-semibold">New handoff</h1></CardTitle>
+        <CardDescription>
+          The AI will draft a structured brief from this. Text and links only; file upload is not supported.
+        </CardDescription>
+      </CardHeader>
+      <CardContent class="flex flex-col gap-6">
+        <FieldGroup>
+          <Field :data-invalid="!!shown.title">
+            <FieldLabel for="title">Title</FieldLabel>
+            <Input
+              id="title"
+              v-model="title"
+              maxlength="200"
+              :aria-invalid="!!shown.title"
+              aria-describedby="title-e"
+            />
+            <FieldError v-if="shown.title" id="title-e">{{ shown.title }}</FieldError>
+          </Field>
+          <Field :data-invalid="!!shown.notes">
+            <FieldLabel for="notes">Notes</FieldLabel>
+            <Textarea
+              id="notes"
+              v-model="notes"
+              class="min-h-40"
+              :aria-invalid="!!shown.notes"
+              aria-describedby="notes-d notes-e"
+            />
+            <FieldDescription id="notes-d">Progress, decisions, what is left, blockers.</FieldDescription>
+            <FieldError v-if="shown.notes" id="notes-e">{{ shown.notes }}</FieldError>
+          </Field>
+          <Field :data-invalid="!!shown.links">
+            <FieldLabel for="links">GitHub PR / issue links</FieldLabel>
+            <Textarea id="links" v-model="linksText" :aria-invalid="!!shown.links" aria-describedby="links-d links-e" />
+            <FieldDescription id="links-d">One per line or comma separated, optional.</FieldDescription>
+            <FieldError v-if="shown.links" id="links-e">{{ shown.links }}</FieldError>
+          </Field>
+        </FieldGroup>
+        <ErrorAlert :message="error ? describeError(error) : null" />
+      </CardContent>
+      <CardFooter>
+        <Button type="submit" :disabled="busy" data-test="submit">
+          <Spinner v-if="busy" data-icon="inline-start" />
+          {{ busy ? 'Submitting and drafting...' : 'Submit and draft brief' }}
+        </Button>
+      </CardFooter>
+    </Card>
   </form>
 </template>

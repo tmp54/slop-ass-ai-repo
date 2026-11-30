@@ -1,10 +1,17 @@
 <script setup lang="ts">
+import { CircleAlertIcon } from '@lucide/vue'
+
+import { Alert, AlertDescription } from '@components/ui/alert'
+
 defineProps<{ message: string | null }>()
 </script>
 
 <template>
-  <div v-if="message" class="alert error" role="alert" data-test="error">
-    <p style="margin: 0">{{ message }}</p>
-    <slot />
-  </div>
+  <Alert v-if="message" variant="destructive" data-test="error">
+    <CircleAlertIcon />
+    <AlertDescription class="flex flex-col items-start gap-2">
+      <p>{{ message }}</p>
+      <slot />
+    </AlertDescription>
+  </Alert>
 </template>

@@ -1,1 +1,7 @@
-export { default } from '../oxlint.config.ts'
+import { defineConfig } from 'oxlint'
+
+import config from '../oxlint.config.ts'
+
+export default defineConfig({
+  ...config,
+})

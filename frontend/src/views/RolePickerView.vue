@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 
+import { Button } from '@components/ui/button'
+import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@components/ui/card'
 import { useSessionStore } from '@stores/session'
 import type { Role } from '@stores/session'
 
@@ -13,14 +15,16 @@ function pick(r: Role) {
 </script>
 
 <template>
-  <section class="card">
-    <h1>Who are you in this handoff?</h1>
-    <p class="hint">There is no login in this prototype. Your choice decides which actions are offered.</p>
-    <div class="row" role="group" aria-label="Choose your role">
-      <button type="button" class="primary" data-test="pick-sender" @click="pick('sender')">I am the sender</button>
-      <button type="button" class="primary" data-test="pick-receiver" @click="pick('receiver')">
-        I am the receiver
-      </button>
-    </div>
-  </section>
+  <Card>
+    <CardHeader>
+      <CardTitle><h1 class="text-2xl font-semibold">Who are you in this handoff?</h1></CardTitle>
+      <CardDescription>
+        There is no login in this prototype. Your choice decides which actions are offered.
+      </CardDescription>
+    </CardHeader>
+    <CardFooter class="flex-wrap gap-2" role="group" aria-label="Choose your role">
+      <Button data-test="pick-sender" @click="pick('sender')">I am the sender</Button>
+      <Button data-test="pick-receiver" @click="pick('receiver')">I am the receiver</Button>
+    </CardFooter>
+  </Card>
 </template>
