@@ -4,10 +4,13 @@
 
 1. Who specifically has the collaboration problem you are addressing?
 
-Programmers that need work handoff, which exist in every long term project. 2. What do they currently do instead of your tool?
+Programmers that need work handoff, which exist in every long term project.
 
-Find clues in Github, read the docs that is long, and ask question to sender using chat apps.  
-    3. What would be observably different about their collaboration if your tool worked?
+2. What do they currently do instead of your tool?
+
+Find clues in Github, read the docs that is long, and ask question to sender using chat apps.
+
+3. What would be observably different about their collaboration if your tool worked?
 
 They can use a shorter time to complete the handoff without the loss of handoff quality.
 
