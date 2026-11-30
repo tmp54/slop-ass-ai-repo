@@ -67,6 +67,22 @@ describe('useHandoff', () => {
     expect(handoff.busy).toBe(false)
   })
 
+  it('on 409 already_answered sets the error and refetches the original answer', async () => {
+    const routes: Record<string, unknown> = {
+      'GET /handoffs/1': detail({ questions: [question] }),
+      'POST /handoffs/1/questions/1/answer': apiError(409, 'already_answered', 'Question has already been answered'),
+    }
+    stubFetch(routes)
+    const { handoff } = await mountWithHandoff()
+    const original = { ...question, answer: 'First answer', answered_at: '2026-01-01T01:00:00Z' }
+    routes['GET /handoffs/1'] = detail({ questions: [original] })
+    expect(await handoff.answer(1, 'Second answer')).toBe(false)
+    await settle()
+    expect(handoff.errorMessage).toBe('Question has already been answered')
+    expect(handoff.detail?.questions[0]).toEqual(original)
+    expect(handoff.busy).toBe(false)
+  })
+
   it('on 502 ai_unavailable flags retry, and the retry clears it', async () => {
     const routes: Record<string, unknown> = {
       'GET /handoffs/1': detail(),

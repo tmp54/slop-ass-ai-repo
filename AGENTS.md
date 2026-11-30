@@ -1,0 +1,97 @@
+# AGENTS.md
+
+This file provides guidance to AI coding agents when working with code in this repository.
+
+## What this is
+
+A prototype AI-assisted developer handoff tool. A **sender** submits notes plus GitHub PR/issue links, an AI drafts a structured brief, and the sender edits and approves it. A **receiver** then reads it, asks questions and writes a restatement, which the AI compares against the brief. Only the sender can confirm and complete the handoff. `backend/` holds the FastAPI app and `frontend/` the Vue 3 SPA. The frontend only talks to the backend API and never touches the database.
+
+## Commands
+
+Tool versions (Node 26, pnpm 12, Python 3.15, uv, just) are pinned in `mise.toml`; `mise install` sets them up. The backend requires Python >=3.15, and ruff targets it.
+
+Backend (run from `backend/`, always through `uv`, not `python3`):
+
+```bash
+cp .env.example .env
+uv sync
+uv run alembic upgrade head                      # required before first run
+uv run uvicorn app.main:app --reload --port 8000 # OpenAPI UI at /docs
+uv run pytest                                    # all tests
+uv run pytest tests/test_state_machine.py::test_name   # single test
+uv run pytest tests/ai                           # AI pipeline tests (LLM and GitHub mocked)
+uv run alembic revision --autogenerate -m "..."  # after changing app/models.py
+just openapi                                     # after changing app/schemas.py or routes: writes openapi.json, regenerates the frontend client
+just check                                       # ruff format --check, ruff check, ty, pytest
+just fix                                         # ruff check --fix, then ruff format
+just lint | format | typecheck | test            # single steps; `just --list` for all
+```
+
+Frontend (run from `frontend/`; the backend must be running on :8000, or set `VITE_API_BASE_URL`):
+
+```bash
+pnpm install
+pnpm dev                                         # http://localhost:5173 (strictPort)
+pnpm test                                        # vitest run
+pnpm exec vitest run src/composables/__tests__/useHandoff.test.ts -t "name"   # single file / test
+pnpm typecheck                                   # vue-tsc
+pnpm build                                       # typecheck + vite build
+pnpm lint                                        # oxlint (type-aware via tsrs)
+pnpm format                                      # oxfmt --check
+VITE_TEST_BACKEND_URL=http://localhost:8000 pnpm test   # also runs the live-backend integration test
+pnpm prepare                                     # orval: regenerate src/api/generated/ from ../backend/openapi.json
+```
+
+`pnpm install` runs `prepare` (orval) on a fresh install, but pnpm skips it when `node_modules` is already up to date, so run `pnpm prepare` (or `just openapi` from `backend/`) after pulling a spec change.
+
+Root (separate pnpm project, not a workspace): `pnpm install` installs oxlint, oxfmt, tsrs, lint-staged, commitlint and the husky hooks. `pnpm lint` / `pnpm format` cover the whole repo. The pre-commit hook runs `lint-staged.config.js`: oxlint + oxfmt on staged files, ruff + `just typecheck` (ty, whole backend) when Python is staged, and `pnpm typecheck` (vue-tsc, whole frontend) when frontend TS/Vue is staged. CI (`.github/workflows/backend.yml`, `frontend.yml`) runs format, lint, typecheck and test as parallel jobs for each side, then `pnpm build` once the frontend checks pass. The build job first fails if the client that `pnpm install` regenerated differs from the committed `src/api/generated/`; on the backend side, `tests/test_openapi.py` fails if `backend/openapi.json` doesn't match the app. `root.yml` runs oxfmt on everything outside `frontend/` (Markdown, YAML, JSON including `backend/openapi.json`, backend docs). Pushes to `main` run all three; a PR touching only `frontend/` skips backend and root, and one touching only `backend/` skips frontend unless it changes `backend/openapi.json`. The commit-msg hook runs commitlint.
+
+- `oxlint.config.ts` / `oxfmt.config.ts` live at the root; `frontend/` re-exports them, and `pnpm lint` in `frontend/` uses the root's `tsrs`, so the root must be installed first. Root oxlint runs with `--disable-nested-config` because `options.typeAware` is only allowed in the root config. `oxlint.config.ts` is an inlined, Vue-adapted copy of `@cloudflare/oxlint-config` (+ `@nkzw/oxlint-config`), not an installed preset.
+- oxfmt ignores `backend/app/ai/prompts/`: reformatting a prompt changes model input without a version bump.
+- oxlint ignores `**/src/api/generated/**` (orval output), but oxfmt still checks it: orval's `afterAllFilesWrite` hook formats it, so the committed copy is reproducible.
+
+## Backend architecture
+
+Request flow: `routes.py`, then `services.py`, then `state_machine.py`, with `views.py` building the responses.
+
+- **`state_machine.py`**: pure, table-driven logic with no DB or HTTP. `TRANSITIONS` (state-changing events) and `ACTIONS` (guarded operations that don't change state: `edit_brief`, `ask_question`, `answer_question`) are `Rule`s. Guards run in a fixed order: actor first (`ForbiddenActor`, 403), then state (`InvalidTransition`, 409). `available_events()` and `available_actions()` tell the UI which buttons to show. The enums are `HandoffState`, `HandoffEvent`, `HandoffAction` and `Actor`. `docs/state-machine.md` holds the diagram and must stay in sync.
+- **`services.py`**: every state change goes through `next_state()` and then `_transition()`, which also writes an audit row to `transitions`. Those timestamps are the evaluation data, so don't change `handoff.state` directly. `create_handoff` commits the `submit` and then calls the AI synchronously as actor `ai`. If the AI fails, the handoff stays `submitted`, the endpoint still returns 201, and the sender retries via `POST /handoffs/{id}/draft`.
+- **`views.py`**: applies role-based visibility. Receivers get `brief: null` until the state reaches `sender_approved`.
+- **`schemas.py`** is the API contract. Class names become the OpenAPI schema names the frontend imports, so they use domain names with no `Out` suffix. `BriefContent`/`Reference` subclass the AI's `BriefDraft`/`LinkReference` with every field required, which keeps the AI's structured-output schema unchanged. Route function names become operation IDs and therefore hook names (`get_handoff` → `useGetHandoff`). After changing either, run `just openapi`. `tests/test_openapi.py` fails while the committed `openapi.json` is stale.
+- **`errors.py`**: every error uses one shape, `{"error": {"code", "message", "details"}}`. Raise `ApiError(status, code, msg)` or let state-machine/AI exceptions propagate; handlers map them to codes.
+- **Identity**: there's no auth. The `X-Role` header must be `sender` or `receiver`. `ai` is an internal-only actor, rejected from clients with 400. The AI actor is only allowed on `draft` and must never approve, confirm or complete.
+- **Briefs are versioned**: each draft or edit appends a `BriefVersion` (source `ai` or `sender`). The current brief is the last one.
+- **Schema**: SQLite via SQLAlchemy 2.0 with Alembic migrations. `alembic/env.py` reads `DATABASE_URL` from settings. `tests/test_migrations.py` checks that migrations create every table.
+
+### AI pipeline (`app/ai/`)
+
+- `interface.py` is the contract. The backend only calls the module-level `draft_brief` and `compare_restatement`, which delegate to the class named by `AI_PIPELINE` (`module:Class`). The default is `app.ai.stub:StubPipeline`, which returns canned `(stub)` output. The real implementation is `app.ai.pipeline:Pipeline`, which needs `ANTHROPIC_API_KEY` and optionally `GITHUB_TOKEN`, `ANTHROPIC_MODEL`, etc. (see `backend/README.md`).
+- `pipeline.py` requests JSON through structured outputs (`output_config.format`, schema from the Pydantic model) and validates the reply with Pydantic, with one retry on malformed output. Forced `tool_choice` is rejected by current models, so don't reintroduce it. Truncated (`max_tokens`) or refused responses fail fast without a retry. Any LLM failure raises `AIPipelineError`, which the API returns as 502 `ai_unavailable`. GitHub fetch failures never raise; they become a `content not fetched: <url>` entry in `gaps`.
+- GitHub text and user notes are untrusted data. They are wrapped in XML-ish tags and sanitised with `_fence()`, and must never be treated as instructions. Things the model infers rather than reads are prefixed `(inferred)`.
+- Prompts are versioned files in `app/ai/prompts/`. To change one, add a new `*_vN.md` and bump the constants in `prompts/__init__.py`. The PR template asks for before/after results from the prompt tests (`tests/ai/samples.json`, which holds sample notes and expected brief fields).
+- An autouse fixture in `tests/conftest.py` forces the stub pipeline, so tests never call Anthropic even when `.env` enables the real one. `tests/ai/test_contract.py` checks the request the real SDK serializes, and its live smoke test runs only with `RUN_LIVE_AI=1` and `ANTHROPIC_API_KEY` set.
+
+## Frontend architecture
+
+Vue 3 + TypeScript, TanStack Vue Query for server state, Pinia for client state only, and Vue Router.
+
+- Imports between `src/` folders use the aliases `@api`, `@components`, `@composables`, `@stores`, `@views` and `@tests` (`paths` in `tsconfig.json`, which Vite reads too). A new alias also goes in `sortImports.internalPattern` in the root `oxfmt.config.ts`, or imports using it sort as npm packages.
+- `src/api/generated/` is **generated** by orval (`orval.config.ts`) from `backend/openapi.json` and committed. Never edit it by hand. It holds the schema types (`handoff.schemas.ts`), plain fetch functions and vue-query hooks (`handoff.ts`). An API change means editing `backend/app/schemas.py` and running `just openapi`. `backend/docs/api-contract.md` only covers what the schema can't express.
+- `src/api/client.ts` exports `request()`, the orval mutator every generated call goes through. It adds `X-Role` from the session store, reads `VITE_API_BASE_URL` per call, and maps the backend error shape to `ApiError` (the error type of every hook). Components never call `fetch`.
+- `src/api/query.ts` is the shared `QueryClient`: `retry: false` (polling is the retry), and a global mutation `onError` that invalidates queries on a 409 `invalid_transition` or 403 `forbidden_role` instead of failing hard.
+- `stores/session.ts` holds the chosen role (the only Pinia store), and the router guard sends users to the role picker until one is set. Changing the role clears the query cache, because responses are role-specific.
+- `composables/useHandoff.ts` is one handoff's state: it polls `GET /handoffs/{id}` every 5 s, and its mutations put the returned handoff in the cache, cancelling any in-flight poll first. `HandoffView` creates it and `provide`s it, and the panels `injectHandoff()`. There are no websockets.
+- Action buttons are driven by `available_events` and `available_actions` from the backend, which stays the source of truth.
+- Test layout: a test for one source file sits beside it at `<folder>/__tests__/<SourceFile>.test.ts`, e.g. `src/components/__tests__/BriefView.test.ts`. Everything else goes in `tests/`, one subfolder per kind: `tests/integration/` runs against a live backend, and Playwright e2e tests will go in `tests/e2e/`.
+- Tests stub `fetch` through `vi.stubGlobal` with the route-table helpers in `tests/helpers.ts` (imported as `@tests/helpers`), and mount with the shared `queryClient` (cleared in `resetState()`).
+- AI output must be clearly labelled (`AiLabel.vue`), editable by the sender, and any gaps highlighted.
+
+## Prototype scope (see `DECISIONS.md`)
+
+No real auth, no file uploads (text and links only), polling instead of push, secrets in `.env` (never committed), deployment deferred. Record timestamps on transitions and count clarification questions per handoff, because those are the evaluation metrics.
+
+## Team conventions
+
+- `GLOSSARY.md` holds the domain terms (e.g. **Event** vs **Action**, **Brief content**). Use them in code and docs.
+- Commit messages follow Conventional Commits (`@commitlint/config-conventional`), enforced by `.husky/commit-msg`.
+- `AI_GUIDELINES.md` says what to record where: significant decisions go in `DECISIONS.md` (numbered `D-NNN`, template at the top), AI sessions worth keeping go in `promptlogs/`, and every PR discloses AI-assisted code using `.github/PULL_REQUEST_TEMPLATE.md`. Each fact is written once and linked from the others.

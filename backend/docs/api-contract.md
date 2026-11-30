@@ -25,6 +25,7 @@ that role may perform the operation (see `state-machine.md`).
 | 403  | `forbidden_role`     | Role may never perform this operation                                |
 | 404  | `not_found`          | Unknown handoff / question                                           |
 | 409  | `invalid_transition` | Handoff is in the wrong state for this operation                     |
+| 409  | `already_answered`   | Question already has an answer; the original is preserved            |
 | 422  | `validation_error`   | Bad body or path; `details` holds the Pydantic error list            |
 | 502  | `ai_unavailable`     | The AI pipeline raised `AIPipelineError` (nothing is written; retry) |
 
@@ -54,6 +55,15 @@ Poll `GET /handoffs/{id}` every few seconds (the frontend uses 5 s). There is no
 
 `POST /handoffs` runs `submit` then immediately `draft` (actor `ai`) synchronously. If the AI pipeline
 fails, the handoff stays in `submitted` and the response is still 201; call `POST /handoffs/{id}/draft` to retry.
+
+### Questions and answers
+
+Question answers must contain non-whitespace text (422 otherwise).
+Answers are write-once: repeated submissions return 409 with code
+`already_answered`, preserving the original answer and timestamps.
+The UI labels questions Answered when `answer !== null` and Unanswered otherwise.
+Asking and answering are only allowed in `sender_approved` and
+`receiver_restated`; confirmation and completion close Q&A.
 
 ## Shapes
 
