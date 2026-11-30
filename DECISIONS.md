@@ -64,7 +64,12 @@ AI involvement levels (use the highest that applies):
 **Why:** The AI drafts a more accurate brief from the real PR/issue content and the sender has less to explain, at the cost of one extra backend function. Storing links only would leave the AI with less context; reading full diffs is more work than the prototype needs.
 **AI involvement:** Claude explained the options and recommended this one; the team accepted it.
 
-## D-005 — 2026-11-29 — Structured outputs for AI pipeline responses
+## D-005 — 2026-11-29 — Code steward rotation
+
+**What:** alviningithub is the code steward for the team.
+**Why:** regular change
+
+## D-006 — 2026-11-29 — Structured outputs for AI pipeline responses
 
 **Title:** Use structured outputs instead of a forced tool call for the AI pipeline
 **Context:** The pipeline originally forced a single tool call (`tool_choice` of type `tool`) to get schema-valid JSON for the brief and the restatement check. `claude-sonnet-5-5` rejects forced tool choice with a 400, so every real draft failed with `ai_unavailable`. This was not caught earlier because all AI tests mocked the LLM.
@@ -80,12 +85,12 @@ AI involvement levels (use the highest that applies):
 **Evidence:** `promptlogs/session-001.md`
 **Consequence:** The pipeline works with `claude-sonnet-5-5` and avoids tool definitions we did not need. Behavior still depends on the model supporting structured outputs, so changing `ANTHROPIC_MODEL` should be tested with a real call. Prompt files changed wording only. Mocked tests cannot catch API-shape problems like this one, so a real-API check stays a manual step.
 
-## D-006 — 2026-11-29 — Code steward rotation
+## D-007 — 2026-11-29 — Code steward rotation
 
 **What:** currychang13 is the code steward for the team.
 **Why:** regular change
 
-## D-007 — 2026-11-29 — Preserve the first answer to each question
+## D-008 — 2026-11-29 — Preserve the first answer to each question
 
 **Title:** Make question answers write-once
 **Context:** A repeated answer could overwrite the original clarification and timestamp. The requested fix permits rejecting duplicates or retaining answer versions.
@@ -94,7 +99,7 @@ AI involvement levels (use the highest that applies):
 **AI involvement:** Codex (GPT-6) proposed and implemented this approach and regression tests.
 **Evidence:** PR #27, `promptlogs/session-002.md`
 
-## D-008 — 2026-11-29 — Derive question status from the answer
+## D-009 — 2026-11-29 — Derive question status from the answer
 
 **Title:** Derive Answered/Unanswered status from answer nullability
 **Context:** The UI did not prominently distinguish questions with answers from those awaiting answers.
@@ -102,3 +107,8 @@ AI involvement levels (use the highest that applies):
 **Consequence:** No second persisted status can drift from the answer. Existing non-null blank answers are still considered answered; historical data cleanup is outside this change.
 **AI involvement:** Codex (GPT-6) implemented the badges and component tests.
 **Evidence:** PR #27, `promptlogs/session-002.md`
+
+## D-010 — 2026-11-30 — Code steward rotation
+
+**What:** mace6728 is the code steward for the team.
+**Why:** regular change
