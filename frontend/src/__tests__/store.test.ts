@@ -88,6 +88,34 @@ describe('handoff store', () => {
     expect(s.busy).toBe(false)
   })
 
+  it('on already_answered immediately fetches the original answer without polling', async () => {
+    const conflict = new ApiError(409, 'already_answered', 'Question has already been answered')
+    const answer = vi.fn(async () => {
+      throw conflict
+    })
+    const api = mockApi({ answer })
+    const s = useHandoffStore()
+    await s.load(1)
+    const question = {
+      id: 1,
+      text: 'Why?',
+      answer: null,
+      created_at: '2026-01-01T00:00:00Z',
+      answered_at: null,
+    }
+    s.detail = detail({ questions: [question] })
+    const original = { ...question, answer: 'First answer', answered_at: '2026-01-01T01:00:00Z' }
+    api.get.mockResolvedValue(detail({ questions: [original] }))
+
+    expect(await s.answer(1, 'Second answer')).toBe(false)
+    expect(answer).toHaveBeenCalledWith(1, 1, 'Second answer')
+    expect(api.get).toHaveBeenCalledTimes(2)
+    expect(api.status).not.toHaveBeenCalled()
+    expect(s.detail?.questions[0]).toEqual(original)
+    expect(s.error).toBe(conflict)
+    expect(s.busy).toBe(false)
+  })
+
   it('on 502 ai_unavailable flags retry and retry succeeds', async () => {
     const draft = vi
       .fn()

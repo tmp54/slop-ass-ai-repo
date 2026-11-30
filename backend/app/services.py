@@ -1,5 +1,6 @@
 """Handoff business logic. Every state change goes through `_transition`, guarded by state_machine."""
 
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.ai import interface as ai
@@ -177,8 +178,17 @@ def answer_question(db: Session, handoff: Handoff, actor: Actor, question_id: in
     question = db.get(Question, question_id)
     if question is None or question.handoff_id != handoff.id:
         raise ApiError(404, 'not_found', f'Question {question_id} not found')
-    question.answer = answer
-    question.answered_at = utcnow()
+    # Compare-and-set in SQL so simultaneous submissions cannot overwrite an answer.
+    result = db.execute(
+        update(Question)
+        .where(Question.id == question_id, Question.answer.is_(None))
+        .values(answer=answer, answered_at=utcnow())
+        .returning(Question.id)
+        .execution_options(synchronize_session=False)
+    )
+    if result.scalar_one_or_none() is None:
+        raise ApiError(409, 'already_answered', 'Question has already been answered')
+    db.refresh(question)
     _touch(handoff)
     db.commit()
     return question

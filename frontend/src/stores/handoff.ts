@@ -117,7 +117,9 @@ export const useHandoffStore = defineStore('handoff', () => {
       error.value = error_
       if (
         error_ instanceof ApiError &&
-        (error_.code === 'invalid_transition' || error_.code === 'forbidden_role') &&
+        (error_.code === 'invalid_transition' ||
+          error_.code === 'forbidden_role' ||
+          error_.code === 'already_answered') &&
         detail.value
       ) {
         try {
