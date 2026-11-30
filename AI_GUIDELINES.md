@@ -1,17 +1,17 @@
 # AI Guidelines
 
-This file covers AI used to build the project. Rules for the product's own AI pipeline (versioned prompts, untrusted input, `(inferred)` labels) are in `CLAUDE.md`.
+This file covers AI used to build the project. Rules for the product's own AI pipeline (versioned prompts, untrusted input, `(inferred)` labels) are in `AGENTS.md`.
 
 ## AI Tools and Boundaries
 
 We use AI coding assistants, currently Claude Code and Codex, to write code, tests and documentation and to discuss design options. A human reviews and edits everything AI produces before it is merged.
 
-- Shared AI instructions are committed: `CLAUDE.md`, the `backend`, `frontend` and `ai-pipeline` subagents in `.claude/agents/`, and shared skills. Changes to them are reviewed like code, because they change what the AI does for everyone.
+- Shared AI instructions are committed: `AGENTS.md` (Claude Code reads it through `CLAUDE.md`, which imports it) and shared skills. Changes to them are reviewed like code, because they change what the AI does for everyone.
 - Shared skills live in `.agents/skills/`, with symlinks in `.claude/skills/` so Claude Code finds them. They are installed with the `skills` CLI and pinned in `skills-lock.json`. Read a third-party skill before adding or updating it: it becomes instructions the AI follows.
 - Personal skills, plugins and settings stay out of the repo. Their output follows the same rules as any other AI output.
 - AI may read `.env` while debugging, but secrets are redacted wherever its output shows them and never go into a prompt log, PR or commit.
 - AI commits only when a human asks, and never pushes or merges on its own.
-- Technical rules for AI-written code (generated files, prompt versions, migrations) are in `CLAUDE.md`.
+- Technical rules for AI-written code (generated files, prompt versions, migrations) are in `AGENTS.md`.
 
 ## What to Record
 
