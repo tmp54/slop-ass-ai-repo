@@ -112,3 +112,7 @@ AI involvement levels (use the highest that applies):
 
 **What:** mace6728 is the code steward for the team.
 **Why:** regular change
+
+## D-011 — 2026-11-30 — Walking-skeleton scope
+
+**Decision:** Focus on integrating and verifying the existing sender-to-receiver handoff workflow; defer authentication, notifications, deployment, and answer versioning so the session stays focused on one complete path.
