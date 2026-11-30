@@ -3,6 +3,7 @@
 - **Date:** 2026-11-29
 - **Tool and model:** Claude Code, `claude-sonnet-5-5`
 - **Related change:** branch `fix/structured-outputs` (commits `6ccdecb`, `31edc2f`)
+- **Led to:** D-005
 - **Background:** `backend/app/ai/pipeline.py` was first written by the `ai-pipeline` subagent, which reported it could not load the claude-api skill and wrote the Anthropic SDK calls from memory. All its tests mocked the LLM, so the call shape was never checked against the real API.
 
 ## Prompt 1: diagnose

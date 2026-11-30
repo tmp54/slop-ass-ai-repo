@@ -83,4 +83,4 @@ No real auth, no file uploads (text and links only), polling instead of push, se
 
 - Commit messages follow Conventional Commits (`@commitlint/config-conventional`), enforced by `.husky/commit-msg`.
 - `.claude/agents/` defines `backend`, `frontend` and `ai-pipeline` subagents with strict scope boundaries. They mention a `Group06_CP1.md` product spec that isn't in the repo.
-- `AI_GUIDELINES.md`: if AI contributed to a significant design or architecture decision, add an entry to `DECISIONS.md` (What / Why / AI involvement). PR descriptions must disclose AI-assisted code using `.github/PULL_REQUEST_TEMPLATE.md`.
+- `AI_GUIDELINES.md` says what to record where: significant decisions go in `DECISIONS.md` (numbered `D-NNN`, template at the top), AI sessions worth keeping go in `promptlogs/`, and every PR discloses AI-assisted code using `.github/PULL_REQUEST_TEMPLATE.md`. Each fact is written once and linked from the others.

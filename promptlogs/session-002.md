@@ -2,6 +2,8 @@
 
 Tool/model: Codex (GPT-6).
 
+Led to: D-007, D-008.
+
 User instruction: Fix question/answer inconsistencies by rejecting duplicate answers, displaying answered status, preventing questions after completion, and requiring non-blank answers. Subsequently requested four atomic commits.
 
 Human modifications: none recorded; human review pending.
