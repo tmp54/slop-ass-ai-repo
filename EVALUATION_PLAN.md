@@ -14,7 +14,7 @@ They can use a shorter time to complete the handoff without the loss of handoff 
 
 ## Evaluation Plan Draft
 
-- Success definition — User giving us positive feed back
+- Success definition — Receivers understand the handoff faster and need fewer clarification questions. We measure time to understand (from the sender's approval to the receiver's restatement, from the app's transition timestamps) and the number of clarification questions (the app's `question_count`). Positive feedback is secondary.
 - Target users — Programmer that need to handoff some code 
 - Method — Ask someone to try our system. Asking their feedback by using google form.  
 - Minimum evidence threshold — At least two person give positive feedback.  
