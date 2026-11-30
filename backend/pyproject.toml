@@ -1,0 +1,75 @@
+[project]
+name = "handoff-backend"
+version = "0.1.0"
+requires-python = ">=3.15"
+dependencies = [
+  "alembic>=1.20.1",
+  "anthropic>=2.12.0",
+  "fastapi>=0.165.0",
+  "httpx2>=2.16.2",
+  "pydantic-settings>=2.16.3",
+  "sqlalchemy>=2.1.9",
+  "uvicorn[standard]>=0.54.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=9.2.0", "ruff>=0.17.6", "ty>=0.0.113"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["live: calls the real Anthropic API; needs RUN_LIVE_AI=1 and ANTHROPIC_API_KEY"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.format]
+quote-style = "single"
+
+[tool.ruff.lint]
+select = [
+  "E", # All errors
+  "F", # All pyflakes codes
+  "I", # All import-related codes
+  "UP", # All unused codes
+  "B", # All flake8-bugbear codes
+  "SIM", # All flake8-simplify codes
+  "ANN", # All flake8-annotations codes
+  "PYI", # All flake8-pyi codes
+  "PGH003", # All flake8-pyproject codes
+]
+preview = true
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+known-third-party = ["alembic"] # backend/alembic/ holds migrations, not the alembic package
+
+[tool.ty.src]
+include = ["app", "tests"]
+
+[tool.ty.analysis]
+strict-equality-semantics = true
+strict-generic-narrowing = true
+
+[tool.ty.rules]
+blanket-ignore-comment = "error"
+dynamic-function-decorator-return = "error"
+missing-type-argument = "error"
+possibly-unresolved-reference = "warn"
+unsound-assignment = "error"
+unsound-return = "error"
+unsound-yield = "error"
+unsupported-dynamic-base = "warn"
+
+# NOTE: the following rules are known to have a significant number of false positives,
+# which is mostly unavoidable. Enable them at your own risk!
+division-by-zero = "warn"
+possibly-missing-attribute = "warn"
+possibly-missing-import = "warn"
+
+# SQLAlchemy's mapped_column() and relationship() return `...[Any]`, so every `Mapped[...]` attribute is "unsound".
+[[tool.ty.overrides]]
+include = ["app/models.py"]
+
+[tool.ty.overrides.rules]
+unsound-assignment = "ignore"
