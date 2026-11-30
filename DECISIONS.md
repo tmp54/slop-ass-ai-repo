@@ -45,12 +45,18 @@
 
 ## 2026-11-29 — Preserve the first answer to each question
 
+**Title:** Make question answers write-once
+**Context:** A repeated answer could overwrite the original clarification and timestamp. The requested fix permits rejecting duplicates or retaining answer versions.
 **Decision:** Reject duplicate answers with HTTP 409 using a conditional database update.
-**Reason:** The requested fix permits rejection instead of answer history. Write-once answers preserve the original clarification and timestamp with no schema migration.
-**AI involvement:** Codex (GPT-6) proposed and implemented this approach and regression tests; pending human review.
+**Status:** Implemented in PR #27; pending merge.
+**Consequence:** The original answer and timestamp are preserved without a schema migration. Corrections require a future editing or versioning workflow.
+**AI involvement:** Codex (GPT-6) proposed and implemented this approach and regression tests.
 
 ## 2026-11-29 — Derive question status from the answer
 
+**Title:** Derive Answered/Unanswered status from answer nullability
+**Context:** The UI did not prominently distinguish questions with answers from those awaiting answers.
 **Decision:** Derive the Answered/Unanswered badge from answer nullability.
-**Reason:** Avoid a second persisted status that could drift from the answer.
-**AI involvement:** Codex (GPT-6) implemented the badges and component tests; pending human review.
+**Status:** Implemented in PR #27; pending merge.
+**Consequence:** No second persisted status can drift from the answer. Existing non-null blank answers are still considered answered; historical data cleanup is outside this change.
+**AI involvement:** Codex (GPT-6) implemented the badges and component tests.

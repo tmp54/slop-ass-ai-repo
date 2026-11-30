@@ -178,8 +178,6 @@ def answer_question(db: Session, handoff: Handoff, actor: Actor, question_id: in
     question = db.get(Question, question_id)
     if question is None or question.handoff_id != handoff.id:
         raise ApiError(404, 'not_found', f'Question {question_id} not found')
-    if not answer.strip():
-        raise ApiError(422, 'validation_error', 'Answer must not be blank')
     # Compare-and-set in SQL so simultaneous submissions cannot overwrite an answer.
     result = db.execute(
         update(Question)
