@@ -118,3 +118,18 @@ AI involvement levels (use the highest that applies):
 **AI involvement:** Recommended, Claude Code (`claude-opus-5-5`). Claude recommended openapi-typescript; tmp54 overrode it and chose orval with vue-query, for the reason under **Why**. The other points where tmp54 went against Claude's recommendations are listed in the prompt log.
 **Evidence:** PR #25, `promptlogs/session-003.md`
 **Consequences:** Every API change edits `backend/app/schemas.py` and runs `just openapi`. `tests/test_openapi.py` fails while `openapi.json` is stale, and the frontend build job fails while the generated client is. Clients of the old API break: `GET /handoffs/{id}/status` is gone, `available_events` no longer lists actions, and `PUT /handoffs/{id}/brief` requires every brief-content section. Reopen if orval's output or its vue-query integration stops fitting how the frontend manages server state.
+
+## D-010 — 2026-11-29 — Supplementary code steward record for D-005
+
+**Context:** This entry supplements D-005 by recording the code steward at the time of that decision.
+**What:** alviningithub was the code steward for the team.
+**Why:** Record the historical rotation associated with D-005; this is not a new rotation after D-008.
+
+## D-011 — 2026-11-30 — Code steward rotation
+
+**What:** mace6728 is the code steward for the team.
+**Why:** regular change
+
+## D-012 — 2026-11-30 — Walking-skeleton scope
+
+**Decision:** Focus on integrating and verifying the existing sender-to-receiver handoff workflow; defer authentication, notifications, deployment, and answer versioning so the session stays focused on one complete path.
