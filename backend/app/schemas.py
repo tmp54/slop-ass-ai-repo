@@ -140,7 +140,7 @@ class HandoffSummary(BaseModel):
 
 
 class HandoffDetail(HandoffSummary):
-    notes: str
+    notes: str | None
     links: list[str]
     brief: BriefVersion | None
     questions: list[Question]

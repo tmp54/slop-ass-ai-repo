@@ -26,11 +26,12 @@ def summary(handoff: Handoff) -> HandoffSummary:
 def detail(handoff: Handoff, role: Actor) -> HandoffDetail:
     brief = current_brief(handoff)
     state = HandoffState(handoff.state)
+    # Until the sender approves, a receiver sees only the title and progress, not the sender's input (D-017).
     hidden = role == Actor.RECEIVER and state not in _RECEIVER_VISIBLE
     return HandoffDetail(
         **summary(handoff).model_dump(),
-        notes=handoff.notes,
-        links=handoff.links,
+        notes=None if hidden else handoff.notes,
+        links=[] if hidden else handoff.links,
         brief=BriefVersion.model_validate(brief) if brief and not hidden else None,
         questions=handoff.questions,
         restatements=handoff.restatements,

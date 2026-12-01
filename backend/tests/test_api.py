@@ -153,12 +153,15 @@ def test_receiver_cannot_submit(client: TestClient) -> None:
     assert r.status_code == 403
 
 
-def test_receiver_cannot_see_brief_before_approval(client: TestClient) -> None:
+def test_receiver_cannot_see_brief_notes_or_links_before_approval(client: TestClient) -> None:
     hid = create(client).json()['id']
-    assert get(client, hid, RECEIVER)['brief'] is None
+    hidden = get(client, hid, RECEIVER)
+    assert (hidden['brief'], hidden['notes'], hidden['links']) == (None, None, [])
     assert get(client, hid, SENDER)['brief'] is not None
     advance(client, hid, 'sender_approved')
-    assert get(client, hid, RECEIVER)['brief'] is not None
+    shown = get(client, hid, RECEIVER)
+    assert shown['brief'] is not None
+    assert (shown['notes'], shown['links']) == ('Half done', ['https://github.com/o/r/pull/1'])
 
 
 def test_edit_brief_creates_new_version_only_while_drafted(client: TestClient) -> None:

@@ -1544,7 +1544,14 @@
             "title": "Updated At"
           },
           "notes": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Notes"
           },
           "links": {

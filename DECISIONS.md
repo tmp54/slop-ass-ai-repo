@@ -210,3 +210,18 @@ AI involvement levels (use the highest that applies):
 **AI involvement:** Generated, Claude Code (`claude-opus-5-5`). In a grilling session, Claude looked up the facts (oxfmt can't exclude `frontend/` through its config, GitHub path filters have no brace expansion), recommended an answer to each question, and wrote the configs, workflows and docs. tmp54 asked for jactionlint and the per-scope script names, and overrode Claude four times: the root scripts cover the whole repo (Claude recommended root only), type-aware linting moved out of the root config (Claude recommended leaving it, since it cost nothing), `concurrently` instead of a POSIX `||` chain, and a 3-minute timeout instead of 10.
 **Evidence:** No prompt log. `pnpm lint`, `format`, `typecheck` and `test` passed. Errors planted in the root and backend were both reported, with exit code 1. A pre-commit dry run sent frontend files to the frontend config, and jactionlint reports nothing on the workflows. The path filters have not run on GitHub yet.
 **Consequences:** A new check goes into its scope's own script and the matching root `<script>:<scope>`. A new workflow needs `concurrency` and every job a `timeout-minutes`, or jactionlint fails it. A new file type that root oxfmt formats needs adding to `root.yml`'s path filters. The pre-commit hook needs mise's tools on `PATH`. Reopen if a path filter lets through a failure that `main` then catches, or if jobs need more than 3 minutes.
+
+## D-017 — 2026-12-02 — Receivers see the sender's notes and links only after approval
+
+**Decided by:** tmp54
+**Context:** Receivers got `brief: null` until the sender approved the brief, but `notes` and `links` came back in every state, and the handoff page showed them in the notes card. The New handoff form tells the sender that they review the brief "before the receiver sees anything", so a receiver could read the raw notes of a draft the sender had not reviewed yet. A code review found the mismatch.
+**Options considered:**
+
+1. **Hide notes and links from receivers until `sender_approved`**: + keeps the promise on the form; the receiver has nothing to act on before approval anyway / − `HandoffDetail.notes` becomes nullable, an API contract change
+2. **Keep them visible and change the form's wording**: + no API change / − senders lose the review step for their own words
+
+**Decision:** Option 1. For receivers, `views.detail` returns `notes: null` and `links: []` in the same states where `brief` is `null`, and the handoff page hides the notes card while `notes` is `null`. The title and progress stay visible, so a receiver still sees that a handoff is on its way.
+**Why:** The approval step exists so the sender decides what the receiver reads. Hiding the brief but not the notes it was drafted from left that step half done. A nullable field costs one `v-if` in the only client.
+**AI involvement:** Recommended, Claude Code (`claude-opus-5-5`). Claude found the mismatch in a repo audit and recommended hiding the notes; tmp54 accepted. Claude wrote the backend, test, doc and frontend changes.
+**Evidence:** No prompt log. `tests/test_api.py::test_receiver_cannot_see_brief_notes_or_links_before_approval` and the `HandoffView` test for a receiver before approval.
+**Consequences:** Any new field that carries the sender's input gets the same rule in `views.detail`. Reopen if receivers need context before approval, for example to accept or decline a handoff.

@@ -318,7 +318,7 @@ async function save(c: BriefContent) {
       </div>
 
       <aside class="flex flex-col gap-6" aria-label="Handoff details">
-        <NotesCard :notes="d.notes" :links="d.links" />
+        <NotesCard v-if="d.notes !== null" :notes="d.notes" :links="d.links" />
         <HistoryList :transitions="d.transitions" />
       </aside>
     </div>
