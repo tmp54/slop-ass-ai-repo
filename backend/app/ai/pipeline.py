@@ -102,11 +102,11 @@ class Pipeline:
     def draft_brief(self, notes: str, links: list[str]) -> BriefDraft:
         token = get_settings().github_token
         fetched: dict[str, GitHubContent] = {}
-        fetch_gaps: list[str] = []
+        unfetched: list[str] = []
         for url in links:
             content = self._safe_fetch(url, token)
             if content is None:
-                fetch_gaps.append(f'content not fetched: {url}')
+                unfetched.append(url)
             else:
                 fetched[url] = content
 
@@ -114,8 +114,8 @@ class Pipeline:
         for url, content in fetched.items():
             body = _fence(_render_github(content), 'untrusted_github_content')
             sections.append(f'<untrusted_github_content url="{url}">\n{body}\n</untrusted_github_content>')
-        if fetch_gaps:
-            sections.append('Links whose content could not be fetched:\n' + '\n'.join(links_unfetched(fetch_gaps)))
+        if unfetched:
+            sections.append('Links whose content could not be fetched:\n' + '\n'.join(unfetched))
         user_msg = '\n\n'.join(sections)
 
         out = self._call_structured(
@@ -135,6 +135,7 @@ class Pipeline:
             )
             for url in dict.fromkeys(links)
         ]
+        fetch_gaps = [f'content not fetched: {url}' for url in unfetched]
         gaps = _clean(out.gaps) + [g for g in fetch_gaps if g not in out.gaps]
         return BriefDraft(
             progress=out.progress.strip(),
@@ -207,7 +208,3 @@ class Pipeline:
                     last_error = f'output failed schema validation ({exc.error_count()} errors)'
             log.warning('AI output malformed (attempt %d): %s', attempt + 1, last_error)
         raise AIPipelineError(f'malformed LLM output after retry: {last_error}')
-
-
-def links_unfetched(gaps: list[str]) -> list[str]:
-    return [g.removeprefix('content not fetched: ') for g in gaps]
