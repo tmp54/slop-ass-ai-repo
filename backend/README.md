@@ -27,6 +27,7 @@ Then restart the server. Behaviour:
 
 - `draft_brief` fetches GitHub PR/issue title, description, comments and changed file names (diffs truncated) with the token.
   Failed fetches (private, deleted, rate-limited, non-GitHub links) become a gap `content not fetched: <url>`.
+  Only `https://github.com/<owner>/<repo>/pull/<N>` and `.../issues/<N>` links are fetched; repo roots and other paths become a gap.
   Fetched text is passed to the model as fenced, untrusted data.
 - Model output is requested as a forced tool call and validated with Pydantic; malformed output is retried once.
   Timeouts, API errors, a missing `ANTHROPIC_API_KEY`, or output still malformed after the retry raise `AIPipelineError` (HTTP 502).
