@@ -8,7 +8,7 @@ from app.ai.interface import BriefDraft
 from app.errors import ApiError
 from app.models import BriefVersion, Confirmation, Handoff, Question, Restatement, Transition, utcnow
 from app.schemas import HandoffCreate
-from app.state_machine import Action, Actor, Event, State, check_action, next_state
+from app.state_machine import Actor, HandoffAction, HandoffEvent, HandoffState, check_action, next_state
 
 
 def get_handoff(db: Session, handoff_id: int) -> Handoff:
@@ -18,7 +18,7 @@ def get_handoff(db: Session, handoff_id: int) -> Handoff:
     return handoff
 
 
-def _transition(db: Session, handoff: Handoff, event: Event, actor: Actor, target: State) -> None:
+def _transition(db: Session, handoff: Handoff, event: HandoffEvent, actor: Actor, target: HandoffState) -> None:
     """Persist a state change and its audit row. Callers must have validated it with next_state."""
     now = utcnow()
     db.add(
@@ -62,16 +62,16 @@ def create_handoff(db: Session, data: HandoffCreate) -> Handoff:
         title=data.title,
         notes=data.notes,
         links=[str(url) for url in data.links],
-        state=State.SUBMITTED,
+        state=HandoffState.SUBMITTED,
     )
     db.add(handoff)
     db.flush()
     db.add(
         Transition(
             handoff_id=handoff.id,
-            event=Event.SUBMIT,
+            event=HandoffEvent.SUBMIT,
             from_state=None,
-            to_state=State.SUBMITTED,
+            to_state=HandoffState.SUBMITTED,
             actor=Actor.SENDER,
         )
     )
@@ -84,10 +84,10 @@ def create_handoff(db: Session, data: HandoffCreate) -> Handoff:
 
 
 def _draft(db: Session, handoff: Handoff, actor: Actor) -> None:
-    target = next_state(State(handoff.state), Event.DRAFT, actor)
+    target = next_state(HandoffState(handoff.state), HandoffEvent.DRAFT, actor)
     content = ai.draft_brief(handoff.notes, handoff.links)
     _add_brief(db, handoff, content, source='ai')
-    _transition(db, handoff, Event.DRAFT, actor, target)
+    _transition(db, handoff, HandoffEvent.DRAFT, actor, target)
     db.commit()
 
 
@@ -97,30 +97,30 @@ def redraft(db: Session, handoff: Handoff, actor: Actor) -> Handoff:
 
 
 def edit_brief(db: Session, handoff: Handoff, actor: Actor, content: BriefDraft) -> Handoff:
-    check_action(State(handoff.state), Action.EDIT_BRIEF, actor)
+    check_action(HandoffState(handoff.state), HandoffAction.EDIT_BRIEF, actor)
     _add_brief(db, handoff, content, source='sender')
     _touch(handoff)
     db.commit()
     return handoff
 
 
-def _simple_transition(db: Session, handoff: Handoff, event: Event, actor: Actor) -> Handoff:
-    target = next_state(State(handoff.state), event, actor)
+def _simple_transition(db: Session, handoff: Handoff, event: HandoffEvent, actor: Actor) -> Handoff:
+    target = next_state(HandoffState(handoff.state), event, actor)
     _transition(db, handoff, event, actor, target)
     db.commit()
     return handoff
 
 
 def approve(db: Session, handoff: Handoff, actor: Actor) -> Handoff:
-    return _simple_transition(db, handoff, Event.APPROVE, actor)
+    return _simple_transition(db, handoff, HandoffEvent.APPROVE, actor)
 
 
 def complete(db: Session, handoff: Handoff, actor: Actor) -> Handoff:
-    return _simple_transition(db, handoff, Event.COMPLETE, actor)
+    return _simple_transition(db, handoff, HandoffEvent.COMPLETE, actor)
 
 
 def restate(db: Session, handoff: Handoff, actor: Actor, text: str) -> Handoff:
-    target = next_state(State(handoff.state), Event.RESTATE, actor)
+    target = next_state(HandoffState(handoff.state), HandoffEvent.RESTATE, actor)
     brief = current_brief(handoff)
     assert brief is not None  # approval requires a draft, so an approved handoff has a brief
     misunderstandings = ai.compare_restatement(BriefDraft(**brief.content), text)
@@ -132,16 +132,16 @@ def restate(db: Session, handoff: Handoff, actor: Actor, text: str) -> Handoff:
             misunderstandings=misunderstandings,
         )
     )
-    _transition(db, handoff, Event.RESTATE, actor, target)
+    _transition(db, handoff, HandoffEvent.RESTATE, actor, target)
     db.commit()
     db.refresh(handoff)
     return handoff
 
 
 def _review_restatement(
-    db: Session, handoff: Handoff, event: Event, actor: Actor, accepted: bool, comment: str | None
+    db: Session, handoff: Handoff, event: HandoffEvent, actor: Actor, accepted: bool, comment: str | None
 ) -> Handoff:
-    target = next_state(State(handoff.state), event, actor)
+    target = next_state(HandoffState(handoff.state), event, actor)
     db.add(
         Confirmation(
             handoff_id=handoff.id,
@@ -157,15 +157,15 @@ def _review_restatement(
 
 
 def request_revision(db: Session, handoff: Handoff, actor: Actor, comment: str) -> Handoff:
-    return _review_restatement(db, handoff, Event.REQUEST_REVISION, actor, False, comment)
+    return _review_restatement(db, handoff, HandoffEvent.REQUEST_REVISION, actor, False, comment)
 
 
 def confirm(db: Session, handoff: Handoff, actor: Actor, comment: str | None) -> Handoff:
-    return _review_restatement(db, handoff, Event.CONFIRM, actor, True, comment)
+    return _review_restatement(db, handoff, HandoffEvent.CONFIRM, actor, True, comment)
 
 
 def ask_question(db: Session, handoff: Handoff, actor: Actor, text: str) -> Question:
-    check_action(State(handoff.state), Action.ASK_QUESTION, actor)
+    check_action(HandoffState(handoff.state), HandoffAction.ASK_QUESTION, actor)
     question = Question(handoff_id=handoff.id, text=text)
     db.add(question)
     _touch(handoff)
@@ -174,7 +174,7 @@ def ask_question(db: Session, handoff: Handoff, actor: Actor, text: str) -> Ques
 
 
 def answer_question(db: Session, handoff: Handoff, actor: Actor, question_id: int, answer: str) -> Question:
-    check_action(State(handoff.state), Action.ANSWER_QUESTION, actor)
+    check_action(HandoffState(handoff.state), HandoffAction.ANSWER_QUESTION, actor)
     question = db.get(Question, question_id)
     if question is None or question.handoff_id != handoff.id:
         raise ApiError(404, 'not_found', f'Question {question_id} not found')

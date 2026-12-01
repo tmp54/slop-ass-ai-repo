@@ -21,6 +21,7 @@ uv run pytest                                    # all tests
 uv run pytest tests/test_state_machine.py::test_name   # single test
 uv run pytest tests/ai                           # AI pipeline tests (LLM and GitHub mocked)
 uv run alembic revision --autogenerate -m "..."  # after changing app/models.py
+just openapi                                     # after changing app/schemas.py or routes: writes openapi.json, regenerates the frontend client
 just check                                       # ruff format --check, ruff check, ty, pytest
 just fix                                         # ruff check --fix, then ruff format
 just lint | format | typecheck | test            # single steps; `just --list` for all
@@ -32,26 +33,31 @@ Frontend (run from `frontend/`; the backend must be running on :8000, or set `VI
 pnpm install
 pnpm dev                                         # http://localhost:5173 (strictPort)
 pnpm test                                        # vitest run
-pnpm exec vitest run src/__tests__/store.test.ts -t "name"   # single file / test
+pnpm exec vitest run src/composables/__tests__/useHandoff.test.ts -t "name"   # single file / test
 pnpm typecheck                                   # vue-tsc
 pnpm build                                       # typecheck + vite build
 pnpm lint                                        # oxlint (type-aware via tsrs)
 pnpm format                                      # oxfmt --check
 VITE_TEST_BACKEND_URL=http://localhost:8000 pnpm test   # also runs the live-backend integration test
+pnpm prepare                                     # orval: regenerate src/api/generated/ from ../backend/openapi.json
 ```
 
-Root (separate pnpm project, not a workspace): `pnpm install` installs oxlint, oxfmt, tsrs, lint-staged, commitlint and the husky hooks. `pnpm lint` / `pnpm format` cover the whole repo. The pre-commit hook runs `lint-staged.config.js`: oxlint + oxfmt on staged files, ruff + `just typecheck` (ty, whole backend) when Python is staged, and `pnpm typecheck` (vue-tsc, whole frontend) when frontend TS/Vue is staged. CI (`.github/workflows/backend.yml`, `frontend.yml`) runs format, lint, typecheck and test as parallel jobs for each side, then `pnpm build` once the frontend checks pass. `root.yml` runs oxfmt on everything outside `frontend/` (Markdown, YAML, JSON, backend docs). Pushes to `main` run all three; a PR touching only `frontend/` skips backend and root, and one touching only `backend/` skips frontend. The commit-msg hook runs commitlint.
+`pnpm install` runs `prepare` (orval) on a fresh install, but pnpm skips it when `node_modules` is already up to date, so run `pnpm prepare` (or `just openapi` from `backend/`) after pulling a spec change.
+
+Root (separate pnpm project, not a workspace): `pnpm install` installs oxlint, oxfmt, tsrs, lint-staged, commitlint and the husky hooks. `pnpm lint` / `pnpm format` cover the whole repo. The pre-commit hook runs `lint-staged.config.js`: oxlint + oxfmt on staged files, ruff + `just typecheck` (ty, whole backend) when Python is staged, and `pnpm typecheck` (vue-tsc, whole frontend) when frontend TS/Vue is staged. CI (`.github/workflows/backend.yml`, `frontend.yml`) runs format, lint, typecheck and test as parallel jobs for each side, then `pnpm build` once the frontend checks pass. The build job first fails if the client that `pnpm install` regenerated differs from the committed `src/api/generated/`; on the backend side, `tests/test_openapi.py` fails if `backend/openapi.json` doesn't match the app. `root.yml` runs oxfmt on everything outside `frontend/` (Markdown, YAML, JSON including `backend/openapi.json`, backend docs). Pushes to `main` run all three; a PR touching only `frontend/` skips backend and root, and one touching only `backend/` skips frontend unless it changes `backend/openapi.json`. The commit-msg hook runs commitlint.
 
 - `oxlint.config.ts` / `oxfmt.config.ts` live at the root; `frontend/` re-exports them, and `pnpm lint` in `frontend/` uses the root's `tsrs`, so the root must be installed first. Root oxlint runs with `--disable-nested-config` because `options.typeAware` is only allowed in the root config. `oxlint.config.ts` is an inlined, Vue-adapted copy of `@cloudflare/oxlint-config` (+ `@nkzw/oxlint-config`), not an installed preset.
 - oxfmt ignores `backend/app/ai/prompts/`: reformatting a prompt changes model input without a version bump.
+- oxlint ignores `**/src/api/generated/**` (orval output), but oxfmt still checks it: orval's `afterAllFilesWrite` hook formats it, so the committed copy is reproducible.
 
 ## Backend architecture
 
 Request flow: `routes.py`, then `services.py`, then `state_machine.py`, with `views.py` building the responses.
 
-- **`state_machine.py`**: pure, table-driven logic with no DB or HTTP. `TRANSITIONS` (state-changing events) and `ACTIONS` (guarded operations that don't change state: `edit_brief`, `ask_question`, `answer_question`) are `Rule`s. Guards run in a fixed order: actor first (`ForbiddenActor`, 403), then state (`InvalidTransition`, 409). `available_events()` tells the UI which buttons to show. `docs/state-machine.md` holds the diagram and must stay in sync.
+- **`state_machine.py`**: pure, table-driven logic with no DB or HTTP. `TRANSITIONS` (state-changing events) and `ACTIONS` (guarded operations that don't change state: `edit_brief`, `ask_question`, `answer_question`) are `Rule`s. Guards run in a fixed order: actor first (`ForbiddenActor`, 403), then state (`InvalidTransition`, 409). `available_events()` and `available_actions()` tell the UI which buttons to show. The enums are `HandoffState`, `HandoffEvent`, `HandoffAction` and `Actor`. `docs/state-machine.md` holds the diagram and must stay in sync.
 - **`services.py`**: every state change goes through `next_state()` and then `_transition()`, which also writes an audit row to `transitions`. Those timestamps are the evaluation data, so don't change `handoff.state` directly. `create_handoff` commits the `submit` and then calls the AI synchronously as actor `ai`. If the AI fails, the handoff stays `submitted`, the endpoint still returns 201, and the sender retries via `POST /handoffs/{id}/draft`.
 - **`views.py`**: applies role-based visibility. Receivers get `brief: null` until the state reaches `sender_approved`.
+- **`schemas.py`** is the API contract. Class names become the OpenAPI schema names the frontend imports, so they use domain names with no `Out` suffix. `BriefContent`/`Reference` subclass the AI's `BriefDraft`/`LinkReference` with every field required, which keeps the AI's structured-output schema unchanged. Route function names become operation IDs and therefore hook names (`get_handoff` → `useGetHandoff`). After changing either, run `just openapi`. `tests/test_openapi.py` fails while the committed `openapi.json` is stale.
 - **`errors.py`**: every error uses one shape, `{"error": {"code", "message", "details"}}`. Raise `ApiError(status, code, msg)` or let state-machine/AI exceptions propagate; handlers map them to codes.
 - **Identity**: there's no auth. The `X-Role` header must be `sender` or `receiver`. `ai` is an internal-only actor, rejected from clients with 400. The AI actor is only allowed on `draft` and must never approve, confirm or complete.
 - **Briefs are versioned**: each draft or edit appends a `BriefVersion` (source `ai` or `sender`). The current brief is the last one.
@@ -67,12 +73,17 @@ Request flow: `routes.py`, then `services.py`, then `state_machine.py`, with `vi
 
 ## Frontend architecture
 
-Vue 3 + TypeScript, Pinia and Vue Router.
+Vue 3 + TypeScript, TanStack Vue Query for server state, Pinia for client state only, and Vue Router.
 
-- `src/api/client.ts` is a typed `createClient()` wrapper that adds `X-Role` and maps the backend error shape to `ApiError`. Components never call `fetch`; they go through stores, which use `useApi()` (`setApi()` swaps in a fake for tests).
-- `src/api/types.ts` is **hand-written** from `backend/docs/api-contract.md`, not generated. Any API change has to update the backend schemas, `backend/docs/api-contract.md` and `frontend/src/api/types.ts` together.
-- `stores/session.ts` holds the chosen role, and the router guard sends users to the role picker until one is set. `stores/handoff.ts` polls `GET /handoffs/{id}/status` every 5 s and refetches the full detail when `state`, `brief_version`, `question_count` or `updated_at` change. There are no websockets.
-- Action buttons are driven by `available_events` from the backend, which stays the source of truth. A 409 `invalid_transition` triggers a refresh instead of a hard failure.
+- Imports between `src/` folders use the aliases `@api`, `@components`, `@composables`, `@stores`, `@views` and `@tests` (`paths` in `tsconfig.json`, which Vite reads too). A new alias also goes in `sortImports.internalPattern` in the root `oxfmt.config.ts`, or imports using it sort as npm packages.
+- `src/api/generated/` is **generated** by orval (`orval.config.ts`) from `backend/openapi.json` and committed. Never edit it by hand. It holds the schema types (`handoff.schemas.ts`), plain fetch functions and vue-query hooks (`handoff.ts`). An API change means editing `backend/app/schemas.py` and running `just openapi`. `backend/docs/api-contract.md` only covers what the schema can't express.
+- `src/api/client.ts` exports `request()`, the orval mutator every generated call goes through. It adds `X-Role` from the session store, reads `VITE_API_BASE_URL` per call, and maps the backend error shape to `ApiError` (the error type of every hook). Components never call `fetch`.
+- `src/api/query.ts` is the shared `QueryClient`: `retry: false` (polling is the retry), and a global mutation `onError` that invalidates queries on a 409 `invalid_transition` or `already_answered`, or a 403 `forbidden_role`, instead of failing hard.
+- `stores/session.ts` holds the chosen role (the only Pinia store), and the router guard sends users to the role picker until one is set. Changing the role clears the query cache, because responses are role-specific.
+- `composables/useHandoff.ts` is one handoff's state: it polls `GET /handoffs/{id}` every 5 s, and its mutations put the returned handoff in the cache, cancelling any in-flight poll first. `HandoffView` creates it and `provide`s it, and the panels `injectHandoff()`. There are no websockets.
+- Action buttons are driven by `available_events` and `available_actions` from the backend, which stays the source of truth.
+- Test layout: a test for one source file sits beside it at `<folder>/__tests__/<SourceFile>.test.ts`, e.g. `src/components/__tests__/BriefView.test.ts`. Everything else goes in `tests/`, one subfolder per kind: `tests/integration/` runs against a live backend, and Playwright e2e tests will go in `tests/e2e/`.
+- Tests stub `fetch` through `vi.stubGlobal` with the route-table helpers in `tests/helpers.ts` (imported as `@tests/helpers`), and mount with the shared `queryClient` (cleared in `resetState()`).
 - AI output must be clearly labelled (`AiLabel.vue`), editable by the sender, and any gaps highlighted.
 
 ## Prototype scope (see `DECISIONS.md`)
@@ -81,5 +92,6 @@ No real auth, no file uploads (text and links only), polling instead of push, se
 
 ## Team conventions
 
+- `GLOSSARY.md` holds the domain terms (e.g. **Event** vs **Action**, **Brief content**). Use them in code and docs.
 - Commit messages follow Conventional Commits (`@commitlint/config-conventional`), enforced by `.husky/commit-msg`.
 - `AI_GUIDELINES.md` says what to record where: significant decisions go in `DECISIONS.md` (numbered `D-NNN`, template at the top), AI sessions worth keeping go in `promptlogs/`, and every PR discloses AI-assisted code using `.github/PULL_REQUEST_TEMPLATE.md`. Each fact is written once and linked from the others.

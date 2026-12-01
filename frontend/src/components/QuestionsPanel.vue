@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 
-import { useHandoffStore } from '../stores/handoff'
+import { injectHandoff } from '@composables/useHandoff'
+
 import { fmtTime } from '../utils'
 
-const store = useHandoffStore()
+const handoff = injectHandoff()
 const text = ref('')
 const askError = ref<string | null>(null)
 const answers = reactive<Record<number, string>>({})
@@ -16,7 +17,7 @@ async function ask() {
     return
   }
   askError.value = null
-  if (await store.ask(text.value.trim())) {
+  if (await handoff.ask(text.value.trim())) {
     text.value = ''
   }
 }
@@ -26,7 +27,7 @@ async function answer(id: number) {
     return
   }
   delete answerErrors[id]
-  if (await store.answer(id, answers[id].trim())) {
+  if (await handoff.answer(id, answers[id].trim())) {
     delete answers[id]
   }
 }
@@ -34,11 +35,13 @@ async function answer(id: number) {
 
 <template>
   <section class="card" aria-labelledby="q-h">
-    <h2 id="q-h">Questions ({{ store.detail?.questions.length ?? 0 }})</h2>
-    <p v-if="!store.detail?.questions.length" class="meta">No questions yet.</p>
+    <h2 id="q-h">Questions ({{ handoff.detail?.questions.length ?? 0 }})</h2>
+    <p v-if="!handoff.detail?.questions.length" class="meta">No questions yet.</p>
     <ul class="plain" style="list-style: none; padding: 0">
-      <li v-for="q in store.detail?.questions" :key="q.id" style="margin-bottom: 1rem" data-test="question">
-        <strong>Q:</strong> {{ q.text }} <span class="meta">({{ fmtTime(q.created_at) }})</span>
+      <li v-for="q in handoff.detail?.questions" :key="q.id" style="margin-bottom: 1rem" data-test="question">
+        <strong>Q:</strong>
+        {{ q.text }}
+        <span class="meta">({{ fmtTime(q.created_at) }})</span>
         <span
           class="badge question-status"
           :class="q.answer !== null ? 'answered' : 'unanswered'"
@@ -46,23 +49,26 @@ async function answer(id: number) {
         >
           {{ q.answer !== null ? 'Answered' : 'Unanswered' }}
         </span>
-        <div v-if="q.answer !== null"><strong>A:</strong> {{ q.answer }}</div>
-        <div v-else-if="store.can('answer_question')">
+        <div v-if="q.answer !== null">
+          <strong>A:</strong>
+          {{ q.answer }}
+        </div>
+        <div v-else-if="handoff.can('answer_question')">
           <label :for="`ans-${q.id}`">Your answer</label>
           <textarea :id="`ans-${q.id}`" v-model="answers[q.id]"></textarea>
           <p v-if="answerErrors[q.id]" class="field-error" role="alert">{{ answerErrors[q.id] }}</p>
           <div class="row">
-            <button type="button" class="primary" :disabled="store.busy" @click="answer(q.id)">Send answer</button>
+            <button type="button" class="primary" :disabled="handoff.busy" @click="answer(q.id)">Send answer</button>
           </div>
         </div>
       </li>
     </ul>
-    <form v-if="store.can('ask_question')" @submit.prevent="ask">
+    <form v-if="handoff.can('ask_question')" @submit.prevent="ask">
       <label for="q-new">Ask the sender a question</label>
       <textarea id="q-new" v-model="text"></textarea>
       <p v-if="askError" class="field-error" role="alert">{{ askError }}</p>
       <div class="row">
-        <button type="submit" class="primary" :disabled="store.busy" data-test="ask">Ask question</button>
+        <button type="submit" class="primary" :disabled="handoff.busy" data-test="ask">Ask question</button>
       </div>
     </form>
   </section>

@@ -2,11 +2,13 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import ErrorAlert from '../components/ErrorAlert.vue'
-import { useHandoffStore } from '../stores/handoff'
+import { describeError } from '@api/client'
+import { useCreateHandoff } from '@api/generated/handoff'
+import ErrorAlert from '@components/ErrorAlert.vue'
+
 import { isHttpUrl, parseLinks } from '../utils'
 
-const store = useHandoffStore()
+const { mutateAsync: create, isPending: busy, error } = useCreateHandoff()
 const router = useRouter()
 const title = ref('')
 const notes = ref('')
@@ -40,8 +42,10 @@ async function submit() {
   if (Object.keys(errors.value).length) {
     return
   }
-  store.error = null
-  const d = await store.create(title.value.trim(), notes.value.trim(), links.value)
+  // A failure shows through `error`.
+  const d = await create({ data: { title: title.value.trim(), notes: notes.value.trim(), links: links.value } }).catch(
+    () => undefined,
+  )
   if (d) {
     await router.push(`/handoffs/${d.id}`)
   }
@@ -62,7 +66,10 @@ async function submit() {
     />
     <p id="title-e" class="field-error">{{ submitted ? errors.title : '' }}</p>
 
-    <label for="notes">Notes <span class="hint">(progress, decisions, what is left, blockers)</span></label>
+    <label for="notes">
+      Notes
+      <span class="hint">(progress, decisions, what is left, blockers)</span>
+    </label>
     <textarea
       id="notes"
       v-model="notes"
@@ -72,9 +79,10 @@ async function submit() {
     ></textarea>
     <p id="notes-e" class="field-error">{{ submitted ? errors.notes : '' }}</p>
 
-    <label for="links"
-      >GitHub PR / issue links <span class="hint">(one per line or comma separated, optional)</span></label
-    >
+    <label for="links">
+      GitHub PR / issue links
+      <span class="hint">(one per line or comma separated, optional)</span>
+    </label>
     <textarea
       id="links"
       v-model="linksText"
@@ -86,10 +94,10 @@ async function submit() {
     <p class="hint">
       The AI will draft a structured brief from this. Text and links only; file upload is not supported.
     </p>
-    <ErrorAlert :message="store.errorMessage" />
+    <ErrorAlert :message="error ? describeError(error) : null" />
     <div class="row">
-      <button type="submit" class="primary" :disabled="store.busy" data-test="submit">
-        {{ store.busy ? 'Submitting and drafting...' : 'Submit and draft brief' }}
+      <button type="submit" class="primary" :disabled="busy" data-test="submit">
+        {{ busy ? 'Submitting and drafting...' : 'Submit and draft brief' }}
       </button>
     </div>
   </form>

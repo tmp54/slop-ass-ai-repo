@@ -12,6 +12,12 @@ def get(client: TestClient, hid: int, role: dict[str, str] = SENDER) -> dict[str
     return client.get(f'/handoffs/{hid}', headers=role).json()
 
 
+def brief(**fields: object) -> dict[str, object]:
+    """A complete BriefContent body; the API requires every section."""
+    empty = {'progress': 'p', 'decisions': [], 'remaining_tasks': [], 'blockers': [], 'references': [], 'gaps': []}
+    return empty | fields
+
+
 def test_submit_creates_ai_drafted_handoff_with_audit_trail(client: TestClient) -> None:
     response = create(client)
     assert response.status_code == 201
@@ -136,8 +142,8 @@ def test_wrong_role_gives_403(
 
 def test_ai_role_header_is_rejected_everywhere(client: TestClient) -> None:
     hid = create(client).json()['id']
-    for method, path in [('post', 'approve'), ('post', 'complete'), ('get', 'status')]:
-        r = getattr(client, method)(f'/handoffs/{hid}/{path}', headers={'X-Role': 'ai'})
+    for method, path in [('post', f'{hid}/approve'), ('post', f'{hid}/complete'), ('get', str(hid))]:
+        r = getattr(client, method)(f'/handoffs/{path}', headers={'X-Role': 'ai'})
         assert r.status_code == 400 and r.json()['error']['code'] == 'invalid_role'
 
 
@@ -161,7 +167,7 @@ def test_receiver_cannot_see_brief_before_approval(client: TestClient) -> None:
 
 def test_edit_brief_creates_new_version_only_while_drafted(client: TestClient) -> None:
     hid = create(client).json()['id']
-    content = {'progress': 'edited', 'decisions': ['d'], 'remaining_tasks': ['t']}
+    content = brief(progress='edited', decisions=['d'], remaining_tasks=['t'])
     r = client.put(f'/handoffs/{hid}/brief', json=content, headers=SENDER)
     assert r.status_code == 200
     assert r.json()['brief']['version'] == 2 and r.json()['brief']['source'] == 'sender'
@@ -175,7 +181,7 @@ def test_restatement_records_brief_version_and_ai_failure_changes_nothing(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     hid = create(client).json()['id']
-    client.put(f'/handoffs/{hid}/brief', json={'progress': 'p'}, headers=SENDER)
+    client.put(f'/handoffs/{hid}/brief', json=brief(), headers=SENDER)
     client.post(f'/handoffs/{hid}/approve', headers=SENDER)
     monkeypatch.setattr(interface, 'compare_restatement', lambda b, t: (_ for _ in ()).throw(AIPipelineError('x')))
     r = client.post(f'/handoffs/{hid}/restatements', json={'text': 't'}, headers=RECEIVER)
@@ -195,8 +201,7 @@ def test_questions_are_counted_and_answerable(client: TestClient) -> None:
     assert q1.status_code == 201 and q1.json()['answer'] is None
     assert client.post(f'/handoffs/{hid}/questions', json={'text': 'q'}, headers=SENDER).status_code == 403
 
-    status = client.get(f'/handoffs/{hid}/status', headers=SENDER).json()
-    assert status['question_count'] == 2 and status['unanswered_question_count'] == 2
+    assert get(client, hid)['question_count'] == 2
 
     qid = q1.json()['id']
     answered = client.post(f'/handoffs/{hid}/questions/{qid}/answer', json={'answer': 'a'}, headers=SENDER)
@@ -206,9 +211,8 @@ def test_questions_are_counted_and_answerable(client: TestClient) -> None:
         == 403
     )
     assert client.post(f'/handoffs/{hid}/questions/999/answer', json={'answer': 'a'}, headers=SENDER).status_code == 404
-    status = client.get(f'/handoffs/{hid}/status', headers=SENDER).json()
-    assert status['unanswered_question_count'] == 1
-    assert get(client, hid)['question_count'] == 2
+    questions = get(client, hid)['questions']
+    assert len(questions) == 2 and sum(q['answer'] is None for q in questions) == 1
 
 
 def test_questions_closed_after_confirmation(client: TestClient) -> None:
@@ -218,13 +222,12 @@ def test_questions_closed_after_confirmation(client: TestClient) -> None:
     assert r.status_code == 409
 
 
-def test_status_endpoint(client: TestClient) -> None:
+def test_available_events_and_actions_per_role(client: TestClient) -> None:
     hid = create(client).json()['id']
-    status = client.get(f'/handoffs/{hid}/status', headers=SENDER).json()
-    assert status['state'] == 'ai_drafted' and status['brief_version'] == 1
-    assert 'approve' in status['available_events']
-    assert client.get(f'/handoffs/{hid}/status', headers=RECEIVER).json()['available_events'] == []
-    assert client.get('/handoffs/999/status', headers=SENDER).status_code == 404
+    sender = get(client, hid)
+    assert sender['available_events'] == ['draft', 'approve'] and sender['available_actions'] == ['edit_brief']
+    receiver = get(client, hid, RECEIVER)
+    assert receiver['available_events'] == [] and receiver['available_actions'] == []
 
 
 def test_list_handoffs_newest_first(client: TestClient) -> None:
@@ -310,6 +313,4 @@ def test_completed_handoff_rejects_questions_and_answers(client: TestClient) -> 
     )
     assert get(client, hid) == before
     for role in (SENDER, RECEIVER):
-        events = client.get(f'/handoffs/{hid}/status', headers=role).json()['available_events']
-        assert 'ask_question' not in events
-        assert 'answer_question' not in events
+        assert get(client, hid, role)['available_actions'] == []

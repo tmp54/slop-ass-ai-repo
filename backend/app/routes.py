@@ -5,24 +5,25 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import services, views
-from app.ai.interface import BriefDraft
 from app.db import get_db
 from app.errors import ApiError
 from app.models import Handoff
 from app.schemas import (
     AnswerBody,
+    BriefContent,
     ConfirmBody,
+    ErrorBody,
     HandoffCreate,
     HandoffDetail,
     HandoffSummary,
-    QuestionOut,
+    Question,
     RevisionBody,
-    Status,
     TextBody,
 )
 from app.state_machine import Actor
 
-router = APIRouter()
+# Documents the shape errors.py returns; also replaces FastAPI's default 422 schema, which is wrong here.
+router = APIRouter(responses={status: {'model': ErrorBody} for status in (400, 403, 404, 409, 422, 502)})
 
 
 def get_role(x_role: Annotated[str | None, Header()] = None) -> Actor:
@@ -59,11 +60,6 @@ def get_handoff(handoff_id: int, db: Db, role: Role) -> HandoffDetail:
     return views.detail(services.get_handoff(db, handoff_id), role)
 
 
-@router.get('/handoffs/{handoff_id}/status')
-def get_status(handoff_id: int, db: Db, role: Role) -> Status:
-    return views.status(services.get_handoff(db, handoff_id), role)
-
-
 @router.post('/handoffs/{handoff_id}/draft')
 def redraft(handoff_id: int, db: Db, role: Role) -> HandoffDetail:
     handoff = services.get_handoff(db, handoff_id)
@@ -71,7 +67,7 @@ def redraft(handoff_id: int, db: Db, role: Role) -> HandoffDetail:
 
 
 @router.put('/handoffs/{handoff_id}/brief')
-def edit_brief(handoff_id: int, body: BriefDraft, db: Db, role: Role) -> HandoffDetail:
+def edit_brief(handoff_id: int, body: BriefContent, db: Db, role: Role) -> HandoffDetail:
     handoff = services.get_handoff(db, handoff_id)
     return views.detail(services.edit_brief(db, handoff, role, body), role)
 
@@ -108,12 +104,12 @@ def complete(handoff_id: int, db: Db, role: Role) -> HandoffDetail:
 
 
 @router.post('/handoffs/{handoff_id}/questions', status_code=201)
-def ask_question(handoff_id: int, body: TextBody, db: Db, role: Role) -> QuestionOut:
+def ask_question(handoff_id: int, body: TextBody, db: Db, role: Role) -> Question:
     handoff = services.get_handoff(db, handoff_id)
-    return QuestionOut.model_validate(services.ask_question(db, handoff, role, body.text))
+    return Question.model_validate(services.ask_question(db, handoff, role, body.text))
 
 
 @router.post('/handoffs/{handoff_id}/questions/{question_id}/answer')
-def answer_question(handoff_id: int, question_id: int, body: AnswerBody, db: Db, role: Role) -> QuestionOut:
+def answer_question(handoff_id: int, question_id: int, body: AnswerBody, db: Db, role: Role) -> Question:
     handoff = services.get_handoff(db, handoff_id)
-    return QuestionOut.model_validate(services.answer_question(db, handoff, role, question_id, body.answer))
+    return Question.model_validate(services.answer_question(db, handoff, role, question_id, body.answer))
