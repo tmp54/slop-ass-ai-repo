@@ -36,15 +36,15 @@ Take turns: each person writes their own sentence **alone for 2 minutes**, then 
 
 > Our tool helps **[who]** to **[do what]** by **[how, in plain words]**.
 
-|                     | Sentence |
-| ------------------- | -------- |
-| Person A            |          |
-| Person B            |          |
-| Person C            |          |
-| Person D            |          |
-| **Agreed sentence** |          |
+|                     | Sentence                                                                                                                                                                         |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Person A            | Our tool helps developers hand over unfinished work by turning their notes into a clear summary for the next person.                                                             |
+| Person B            | Our tool helps developers taking over a task understand its progress and remaining work by letting them ask questions and explain their understanding.                           |
+| Person C            | Our tool helps teammates check that a handoff is understood by using AI to flag possible misunderstandings for them to review.                                                   |
+| Person D            | Our tool helps developers complete a clear handoff by guiding them through reviewing a summary, answering questions, and confirming understanding.                               |
+| **Agreed sentence** | **Our tool helps developers hand over unfinished work to a teammate by organizing their notes, supporting questions, and checking that both people understand what comes next.** |
 
-**Did all four sentences match?** ☐ Yes ☐ Mostly ☐ No
+**Did all four sentences match?** ☐ Yes ☑ Mostly ☐ No
 
 If they did not match, that is a useful finding. Write down the difference you had to settle:
 
@@ -54,42 +54,49 @@ If they did not match, that is a useful finding. Write down the difference you h
 
 ## Part 2 ★ | Draw the path and split the work (10 min)
 
-**1. Draw the path (3 min).** On a whiteboard, paper or shared screen, draw the shortest path from **what the user gives the tool** to **what the tool gives back**. Three to five boxes is plenty.
+**1. Draw the path**
 
+```text
+[Sender enters notes and links]
+    → [AI drafts a summary; sender reviews]
+    → [Receiver asks questions and restates understanding]
+    → [AI flags misunderstandings; sender confirms]
+    → [Completed handoff with recorded answers and status]
 ```
-[User input] -> [ ... ] -> [ ... ] -> [Output the user sees]
-```
 
-**2. Check where you are.** _Can we do our main task from start to finish today, on one machine, without faking anything?_
+**2. Check where you are**
 
-☐ **No (Route 1).** Decide the smallest piece of this path that would count as "it runs" (one example going through). Cut everything else. Today you build that.
+☐ **No (Route 1).**  
+☑ **Yes (Route 2).**
 
-☐ **Yes (Route 2).** Your skeleton already walks. First **trace it (about 5 min):** for each box, someone **who did not write it** opens the code and explains it in a minute. Mark any box only its author could explain, and anything still hard-coded or faked. Then choose **the next thin slice** to build today, the first of these that applies:
+> The prototype supports the full handoff workflow. Real AI drafting and backend lifecycle checks have passed. Role selection is still a prototype shortcut rather than authentication.
 
-1. something on the path that is still **faked or hard-coded**
-2. **the second person:** CP2 needs a prototype "two people can use together"; if only one user can use it, connect the second
-3. **one failure state** for the AI call (a time-out or a broken reply), with a test that uses a fake model (Week 11)
+**Our goal for today**
 
-**Our goal for today** (one example, going in as ____, coming out as ____; or, Route 2: the slice we chose):
+> Integrate and verify consistent question handling: a receiver asks a question, the sender answers once, both see its answered status, and duplicate or blank answers are rejected. After completion, no new questions or answers are accepted.
 
->
+**3. Split the building**
 
-**3. Split the building (with the hand-offs agreed).** Give each person, or each pair, **one building task**: usually one box, or one connection between boxes. Before anyone starts, agree **what each piece receives and returns** (for example "the model step receives the ticket text and returns `{category, summary}`"). This is what lets the pieces connect in Part 3.
+_These tasks reflect work already present on the remote branches; they are not claims that all four branches are unfinished._
 
-| Person or pair | Building task | Receives | Returns | Branch name |
-| -------------- | ------------- | -------- | ------- | ----------- |
-|                |               |          |         |             |
-|                |               |          |         |             |
-|                |               |          |         |             |
-|                |               |          |         |             |
+| Person or pair | Building task                                                                    | Receives                                             | Returns                                                               | Branch name                       |
+| -------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------- |
+| alviningithub  | Trace and verify the prototype’s sender-to-receiver workflow and API connections | Notes, links, role selection, and user actions       | Saved handoff, summary, questions, restatements, and lifecycle status | `prototype`                       |
+| alviningithub  | Verify real AI response handling, including truncated or refused replies         | Notes and links, or a brief and receiver restatement | Validated brief, misunderstanding list, or AI error                   | `fix/structured-outputs`          |
+| currychang     | Integrate write-once answers, validation, status badges, and conflict refresh    | Question ID, answer text, role, and handoff state    | Saved answer and updated UI, or a clear 409/422 error                 | `fix/question-answer-consistency` |
+| tmp54          | Verify the combined changes against shared quality and CI checks                 | Integrated code, tests, and dependency lockfiles     | Test, lint, formatting, type-check, and build results                 | `code-quality`                    |
 
-**Route 2 only: boxes only their author could explain** (these become a pairing or review task after today):
+**Agreed hand-offs**
 
->
+> The AI adapter returns validated data or an AI error. The backend stores the handoff and enforces role/state rules. The frontend renders API responses and refreshes after answer conflicts. Shared checks verify that these pieces still work together.
 
-**Things we are leaving out on purpose today:**
+**Route 2 only: boxes only their author could explain**
 
->
+> To be confirmed during the team’s code trace. Agreement on the project does not establish that everyone can explain each implementation. Pair on any box a second person cannot explain.
+
+**Things we are leaving out on purpose today**
+
+> Authentication, notifications, deployment, answer editing/version history, historical blank-answer cleanup, and concurrent-load testing.
 
 ---
 
@@ -103,20 +110,20 @@ If they did not match, that is a useful finding. Write down the difference you h
 2. Merge it into `skeleton` and **run the example through**
 3. If the connection fails, fix it together: usually the hand-off format did not match
 
-| Piece | Built by | Explained by | Connected? (yes / with a fix / not yet) | What we had to fix at the connection |
-| ----- | -------- | ------------ | --------------------------------------- | ------------------------------------ |
-|       |          |              |                                         |                                      |
-|       |          |              |                                         |                                      |
-|       |          |              |                                         |                                      |
-|       |          |              |                                         |                                      |
+| Piece                                                          | Built by                                                                       | Explained by  | Connected? (yes / with a fix / not yet) | What we had to fix at the connection                                                                                                                              |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Notes and links → saved handoff, sender/receiver screens       | alviningithub (`prototype`, PR #12)                                            | currychang    | Yes                                     | Connected the Vue frontend to the FastAPI backend through the shared API contract. No separate connection failure is recorded for this merge.                     |
+| Notes → AI brief; receiver restatement → misunderstanding list | alviningithub (`fix/structured-outputs`, PR #13)                               | tmp54         | With a fix                              | The real model rejected forced tool calls. Changed to JSON-schema structured output and validated the returned text. Added SDK contract coverage.                 |
+| Receiver question → saved answer and visible answer status     | currychang (`fix/question-answer-consistency`, PR #27)                         | alviningithub | With a fix                              | Prevented answer overwrites, rejected blank answers, added status badges, and refreshed stale UI state after `already_answered`.                                  |
+| Combined application → shared automated checks                 | tmp54 (`code-quality`, PR #23), with follow-up integration fixes by currychang | alviningithub | With a fix                              | Aligned formatting, test annotations, frontend lint, and SQLAlchemy result handling with the new checks. Used the required Python 3.15 and pinned frontend tools. |
 
-**Where did it first run end to end?** (a time, or "not yet")
+**Where did it first run end to end?**
 
->
+> **2026-11-29, exact time not recorded:** `promptlogs/session-001.md` records the author successfully trying the whole pipeline through the app after the structured-output fix. A separate real-AI HTTP lifecycle check passed on **2026-11-30**, including the question/answer safeguards.
 
-**What did we fake or stub?** (it is fine to fake things; write them down so you do not forget)
+**What did we fake or stub?**
 
->
+> Automated backend tests use a stub AI pipeline; AI unit tests mock model responses and GitHub fetching. The frontend HTTP integration test also ran against a backend using stub AI. Separately, real Anthropic drafting, comparison, and the backend lifecycle passed using synthetic demo-counter notes and no links. Role selection remains a prototype shortcut rather than real authentication. Real GitHub-link retrieval and a browser walkthrough were not covered by that later live run.
 
 ---
 
@@ -129,12 +136,12 @@ If they did not match, that is a useful finding. Write down the difference you h
 
 If your team is changing stewards, the incoming steward approves this one as their first action. If you are unsure whose turn it is, check `DECISIONS.md`.
 
-|                                  |     |
-| -------------------------------- | --- |
-| Link to the merged PR            |     |
-| Steward who reviewed             |     |
-| Steward's comment (copy it here) |     |
-| How the author answered          |     |
+|                                  |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Link to the merged PR            | https://github.com/tmp54/slop-ass-ai-repo/pull/30                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Steward who reviewed             | mace6728                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Steward's comment (copy it here) | The recorded integration checks show that the skeleton pieces connect successfully: sender notes become an AI-generated brief, the receiver asks questions and restates their understanding, and the sender confirms and completes the handoff. The question/answer safeguards were also verified through the live backend with real AI using synthetic input.This PR documents that work rather than introducing new application behavior. I reviewed the PR information but did not rerun the app for this comment.Question for the author: Who will perform the fresh-clone walkthrough using only the README, and where will you record the result before CP2 submission? |
+| How the author answered          | I’ll perform the fresh-clone walkthrough as someone other than the current steward, following only the README. I’ll record whether setup works without help, any missing instructions, and the end-to-end result in Part 3 of the merge-day worksheet. Any remaining blockers will also be recorded in the merge-plan outcome in `DECISIONS.md` before CP2 submission.                                                                                                                                                                                                                                                                                                        |
 
 **Add one line to `DECISIONS.md`** about the biggest choice you made today (for example, what you cut, what you faked, or a hand-off format you agreed):
 
@@ -148,23 +155,23 @@ Answer these together, honestly. Nobody is graded on how good the answers sound.
 
 1. **What worked well in how we worked together today?**
 
-   >
+   > We agreed on the tool’s purpose and used the existing branches and merge history to trace the workflow. Specific PR feedback helped us improve validation, UI refresh behavior, and documentation.
 
-2. **What was hard or awkward?** (for example: one person doing most of the typing, long silences, disagreeing about direction, tool problems)
+2. **What was hard or awkward?**
 
-   >
+   > Integration involved more than merging code: tool versions, formatting rules, and type checks needed attention. We also had to distinguish tests using stub AI from checks that actually called the live model.
 
-3. **Who had the least chance to contribute, and what would help next time?** (Route 2: was there a box only one person could explain? What will we do about it?)
+3. **Who had the least chance to contribute, and what would help next time?**
 
-   >
+   > We still need to confirm this together rather than infer it from commit counts. Next time, each person will explain a piece they did not write, and anyone unfamiliar with the AI pipeline will pair with its author.
 
-4. **What is the one thing we will do differently in the next team session** (merge day)?
+4. **What is the one thing we will do differently in the next team session (merge day)?**
 
-   >
+   > Rotate the driver for each merge, and have that person run the agreed checks before moving to the next PR.
 
-5. **Blockers we found** (technical or otherwise) and who will follow up:
+5. **Blockers we found and who will follow up:**
 
-   >
+   > Formatting and tool-version mismatches caused failed checks; tmp54 will help verify the shared setup instructions. currychang will check that the worksheets, decision references, and test records agree. The current steward, mace6728, will coordinate the remaining PR review and arrange a fresh-clone walkthrough by someone other than the steward.
 
 ---
 
