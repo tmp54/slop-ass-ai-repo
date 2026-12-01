@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 
-import { useSessionStore } from './stores/session'
+import { useSessionStore } from '@stores/session'
 
 const session = useSessionStore()
 const router = useRouter()
@@ -18,7 +18,10 @@ function switchRole() {
       <strong><RouterLink to="/handoffs">Developer Handoff Tool</RouterLink></strong>
       <span class="grow"></span>
       <template v-if="session.role">
-        <span>Acting as <span class="badge" data-test="role-badge">{{ session.role }}</span></span>
+        <span>
+          Acting as
+          <span class="badge" data-test="role-badge">{{ session.role }}</span>
+        </span>
         <button type="button" @click="switchRole">Switch role</button>
       </template>
     </div>

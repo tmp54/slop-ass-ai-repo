@@ -46,6 +46,9 @@ Non-transition actions (no state change, same guards):
 
 Asking a question increments the handoff's `question_count` (evaluation metric).
 
+`HandoffDetail` tells the calling role what it may do right now: `available_events` from the first table and
+`available_actions` from the second (`available_events()` / `available_actions()` in `state_machine.py`).
+
 ## Diagram
 
 ```mermaid
@@ -65,4 +68,4 @@ stateDiagram-v2
 
 - Every transition row has a timestamp, so time-to-understand = `restate` time minus `approve` time (latest pair),
   and total handoff time = `complete` minus `submit`.
-- `question_count` is returned by the status and detail endpoints.
+- `question_count` is returned by the list and detail endpoints.

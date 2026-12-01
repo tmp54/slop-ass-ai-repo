@@ -102,3 +102,19 @@ AI involvement levels (use the highest that applies):
 **Consequence:** No second persisted status can drift from the answer. Existing non-null blank answers are still considered answered; historical data cleanup is outside this change.
 **AI involvement:** Codex (GPT-6) implemented the badges and component tests.
 **Evidence:** PR #27, `promptlogs/session-002.md`
+
+## D-009 — 2026-11-30 — OpenAPI spec as the API contract, with orval and vue-query
+
+**Decided by:** tmp54
+**Context:** The frontend's API types (`frontend/src/api/types.ts`) were hand-written from `backend/docs/api-contract.md` and drifted from the backend schemas. The client methods, the polling timer and the store caches for server state were hand-written too. FastAPI already generates an OpenAPI spec, which D-002 gave as a reason for choosing it.
+**Options considered:**
+
+1. **orval, generating `@tanstack/vue-query` hooks**: + replaces the types, the client methods, the polling timer and the store caches with generated code / − adds orval and vue-query, and the Pinia handoff store and its tests are rewritten
+2. **openapi-typescript** (Claude's recommendation): + generates types only, so the Pinia stores stay and the change is small / − the client methods, polling and caches stay hand-written
+3. **Do nothing**: + no new tooling / − `types.ts` keeps drifting, and the mismatches show up only at runtime
+
+**Decision:** Commit FastAPI's spec as `backend/openapi.json`, the single source of truth for the data shapes the API exchanges. orval generates typed vue-query hooks from it into `frontend/src/api/generated/`, and that output is committed too. vue-query owns all server state, and Pinia keeps client state only (the chosen role). The frontend polls the handoff detail directly, so the `/status` endpoint is removed. The backend schemas are renamed and tightened so the spec carries the API's names and types: no `Out` suffix, `HandoffState`/`HandoffEvent`/`HandoffAction` enums, required brief-content fields, and `available_actions` split out of `available_events`. `BriefDraft`/`LinkReference` in `app/ai/` keep their names, because renaming them changes the structured-output schema the model receives.
+**Why:** Pinia should own only client state, so server state belongs in vue-query, and generating the hooks replaces the hand-written client methods, polling timer and store caches as well as the types. We accept the larger rewrite that needs over generating types only. We also accept committing generated files: frontend CI and `vue-tsc` then work without Python, contract changes show up as reviewable diffs, and CI can fail on drift.
+**AI involvement:** Recommended, Claude Code (`claude-opus-5-5`). Claude recommended openapi-typescript; tmp54 overrode it and chose orval with vue-query, for the reason under **Why**. The other points where tmp54 went against Claude's recommendations are listed in the prompt log.
+**Evidence:** PR #25, `promptlogs/session-003.md`
+**Consequences:** Every API change edits `backend/app/schemas.py` and runs `just openapi`. `tests/test_openapi.py` fails while `openapi.json` is stale, and the frontend build job fails while the generated client is. Clients of the old API break: `GET /handoffs/{id}/status` is gone, `available_events` no longer lists actions, and `PUT /handoffs/{id}/brief` requires every brief-content section. Reopen if orval's output or its vue-query integration stops fitting how the frontend manages server state.

@@ -4,8 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
-    # Skip only backend-only PRs; root config and lockfile changes still run this
-    paths-ignore: [backend/**]
+    # Skip only backend-only PRs; root config and lockfile changes still run this,
+    # and so does the spec, because the generated client must be regenerated from it
+    paths: ['**', '!backend/**', backend/openapi.json]
 
 permissions:
   contents: read
@@ -41,5 +42,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      # orval's hook runs oxfmt, whose config (frontend/ re-exports the root one) imports oxfmt from the root deps
       - run: pnpm install --frozen-lockfile
+        working-directory: .
+      - run: pnpm install --frozen-lockfile
+      # The install's prepare step regenerated the client from backend/openapi.json; the committed copy must match
+      - name: Check generated client is up to date
+        run: |
+          stale=$(git status --porcelain -- src/api/generated)
+          if [ -n "$stale" ]; then echo "$stale"; echo "Generated client is stale: run 'just openapi' in backend/"; exit 1; fi
       - run: pnpm build

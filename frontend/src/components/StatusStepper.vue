@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import type { HandoffState } from '../api/types'
+import type { HandoffState } from '@api/generated/handoff.schemas'
+
 import { STATE_LABEL, STATE_ORDER, STATE_WAITING } from '../utils'
 
 const props = defineProps<{ state: HandoffState; pollError?: string | null }>()
@@ -10,7 +11,10 @@ const idx = computed(() => STATE_ORDER.indexOf(props.state))
 
 <template>
   <section class="card" aria-labelledby="status-h">
-    <h2 id="status-h">Status: <span class="badge" data-test="state">{{ STATE_LABEL[state] }}</span></h2>
+    <h2 id="status-h">
+      Status:
+      <span class="badge" data-test="state">{{ STATE_LABEL[state] }}</span>
+    </h2>
     <p aria-live="polite" data-test="waiting">{{ STATE_WAITING[state] }}</p>
     <ol class="steps" aria-label="Progress">
       <li
