@@ -84,10 +84,11 @@ def test_request_revision_loops_back_and_allows_new_restatement(client: TestClie
     assert len(again.json()['restatements']) == 2
 
 
-def test_request_revision_requires_comment(client: TestClient) -> None:
+@pytest.mark.parametrize('body', [{}, {'comment': '   '}])
+def test_request_revision_requires_comment(client: TestClient, body: dict[str, str]) -> None:
     hid = create(client).json()['id']
     advance(client, hid, 'receiver_restated')
-    r = client.post(f'/handoffs/{hid}/request-revision', json={}, headers=SENDER)
+    r = client.post(f'/handoffs/{hid}/request-revision', json=body, headers=SENDER)
     assert r.status_code == 422 and r.json()['error']['code'] == 'validation_error'
 
 
