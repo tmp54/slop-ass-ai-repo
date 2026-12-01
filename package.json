@@ -4,19 +4,37 @@
   "type": "module",
   "scripts": {
     "prepare": "husky && git config blame.ignoreRevsFile .git-blame-ignore-revs",
-    "lint": "oxlint --disable-nested-config",
-    "lint:fix": "oxlint --disable-nested-config --fix",
-    "format": "oxfmt --check",
-    "format:fix": "oxfmt"
+    "lint": "concurrently -g -n root,backend,frontend \"pnpm lint:root\" \"pnpm lint:backend\" \"pnpm lint:frontend\"",
+    "lint:root": "concurrently -g -n oxlint,jactionlint \"oxlint --disable-nested-config --ignore-pattern frontend\" jactionlint",
+    "lint:backend": "just --justfile backend/justfile lint",
+    "lint:frontend": "pnpm --dir frontend lint",
+    "lint:fix": "concurrently -g -n root,backend,frontend \"pnpm lint:root:fix\" \"pnpm lint:backend:fix\" \"pnpm lint:frontend:fix\"",
+    "lint:root:fix": "concurrently -g -n oxlint,jactionlint \"oxlint --disable-nested-config --ignore-pattern frontend --fix\" jactionlint",
+    "lint:backend:fix": "just --justfile backend/justfile lint-fix",
+    "lint:frontend:fix": "pnpm --dir frontend lint:fix",
+    "format": "concurrently -g -n root,backend,frontend \"pnpm format:root\" \"pnpm format:backend\" \"pnpm format:frontend\"",
+    "format:root": "oxfmt --check \"!frontend/**\"",
+    "format:backend": "just --justfile backend/justfile format",
+    "format:frontend": "pnpm --dir frontend format",
+    "format:fix": "concurrently -g -n root,backend,frontend \"pnpm format:root:fix\" \"pnpm format:backend:fix\" \"pnpm format:frontend:fix\"",
+    "format:root:fix": "oxfmt \"!frontend/**\"",
+    "format:backend:fix": "just --justfile backend/justfile format-fix",
+    "format:frontend:fix": "pnpm --dir frontend format:fix",
+    "typecheck": "concurrently -g -n backend,frontend \"pnpm typecheck:backend\" \"pnpm typecheck:frontend\"",
+    "typecheck:backend": "just --justfile backend/justfile typecheck",
+    "typecheck:frontend": "pnpm --dir frontend typecheck",
+    "test": "concurrently -g -n backend,frontend \"pnpm test:backend\" \"pnpm test:frontend\"",
+    "test:backend": "just --justfile backend/justfile test",
+    "test:frontend": "pnpm --dir frontend test"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
+    "concurrently": "^10.0.7",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.3",
     "oxfmt": "^0.80.0",
     "oxlint": "^1.95.0",
-    "skills": "^1.9.1",
-    "tsrs": "7.1.0-beta.tsrs5"
+    "skills": "^1.9.1"
   }
 }

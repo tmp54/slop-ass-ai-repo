@@ -1,8 +1,10 @@
 [tools]
+jactionlint = "latest"
 just = "latest"
 node = "26"
 pnpm = "12"
 python = "3.15"
+shellcheck = "latest"
 uv = "latest"
 
 [settings]

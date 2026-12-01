@@ -186,3 +186,27 @@ AI involvement levels (use the highest that applies):
 **AI involvement:** Recommended, Claude Code (`claude-opus-5-5`). Claude chose the palette, starting from the `ui-ux-pro-max` skill's design-system search, proposed toasts with persistent inline errors and implemented both. tmp54 accepted them and shaped the rest of the UI over several rounds of feedback.
 **Evidence:** `promptlogs/session-005.md` (Prompt 1). `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build` passed. Nobody has checked the UI in a browser yet.
 **Consequences:** Feedback goes through `toast.success`, `toast.error` and `toast.info` from `vue-sonner`, and failures also stay inline. Colour in components comes from theme tokens, not raw Tailwind colours. Reopen if the evaluation shows the toasts are missed or the colours distract from the brief.
+
+## D-016 — 2026-12-01 — Root, backend and frontend each own their lint, format and CI checks
+
+**Decided by:** tmp54
+**Context:** Root and frontend tools overlapped. Root oxlint linted the whole repo, frontend included, with type information, so it needed the frontend's dependencies, and root oxfmt formatted every staged file. CI linted the frontend from the root, ran backend checks for any change outside `frontend/` and frontend checks for any change outside `backend/`, so a Markdown-only change ran both apps' tests. tmp54 asked for each part of the repo to own its tools in the pre-commit hook and in CI.
+**Options considered:**
+
+1. **Three scopes, each owning its tools**: root (everything outside `frontend/`), backend and frontend, each with its own hook config, scripts and workflow: + every file is checked by one scope's tools, run from that scope's directory with its own config; a PR runs only the checks its files can affect / − more scripts and path lists to keep up to date; a path filter that misses an input lets a PR skip a check
+2. **One root lint-staged config with directory globs and negations**: + one file / − frontend tools run from the root, and the scopes are expressed in globs that every new file type has to fit
+3. **Keep the overlap**: + no work / − root lint keeps needing the frontend's dependencies, and every PR keeps running checks it can't affect
+
+**Decision:** Option 1.
+
+- Root runs oxlint, oxfmt and jactionlint (with shellcheck for `run:` scripts) on everything outside `frontend/`. Backend runs ruff, ty and pytest; frontend runs oxlint, oxfmt, vue-tsc and vitest.
+- `frontend/lint-staged.config.js` handles frontend files, because lint-staged hands each staged file to the closest config. The root config handles the rest.
+- Type-aware linting is turned on only in `frontend/oxlint.config.ts`, and `tsrs` moved to the frontend's devDependencies.
+- The root `lint`, `format`, `typecheck` and `test` scripts (and `lint:fix`, `format:fix`) run every scope in parallel through `concurrently`, a new devDependency. Each scope also runs alone as `<script>:root|backend|frontend`.
+- One workflow per scope. On PRs each runs only for the files its scope checks; frontend also runs for `backend/openapi.json` and the root configs and dependencies its configs import. Pushes to `main` run all three. Each workflow cancels a PR's superseded runs, and every job times out after 3 minutes.
+- jactionlint and shellcheck are pinned through mise.
+
+**Why:** With one owner per file, local runs, the hook and CI check the same files with the same config, and PRs stop paying for checks they can't affect. We accept more scripts and path lists, and the risk of a path filter missing an input, because pushes to `main` still run everything. `concurrently` reports every failing scope instead of stopping at the first like `&&`, and unlike a shell exit-code chain it works on any platform. The 3-minute timeout makes a hung job fail fast instead of running for GitHub's default of 6 hours.
+**AI involvement:** Generated, Claude Code (`claude-opus-5-5`). In a grilling session, Claude looked up the facts (oxfmt can't exclude `frontend/` through its config, GitHub path filters have no brace expansion), recommended an answer to each question, and wrote the configs, workflows and docs. tmp54 asked for jactionlint and the per-scope script names, and overrode Claude four times: the root scripts cover the whole repo (Claude recommended root only), type-aware linting moved out of the root config (Claude recommended leaving it, since it cost nothing), `concurrently` instead of a POSIX `||` chain, and a 3-minute timeout instead of 10.
+**Evidence:** No prompt log. `pnpm lint`, `format`, `typecheck` and `test` passed. Errors planted in the root and backend were both reported, with exit code 1. A pre-commit dry run sent frontend files to the frontend config, and jactionlint reports nothing on the workflows. The path filters have not run on GitHub yet.
+**Consequences:** A new check goes into its scope's own script and the matching root `<script>:<scope>`. A new workflow needs `concurrency` and every job a `timeout-minutes`, or jactionlint fails it. A new file type that root oxfmt formats needs adding to `root.yml`'s path filters. The pre-commit hook needs mise's tools on `PATH`. Reopen if a path filter lets through a failure that `main` then catches, or if jobs need more than 3 minutes.

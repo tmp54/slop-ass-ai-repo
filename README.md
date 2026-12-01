@@ -6,7 +6,7 @@ A bunch of slops...
 
 ### 1. Tools
 
-[mise](https://mise.jdx.dev) pins Node 26, pnpm 12, Python 3.15, uv and just in `mise.toml`. Install mise and [activate it in your shell](https://mise.jdx.dev/getting-started.html), then from the repo root:
+[mise](https://mise.jdx.dev) pins Node 26, pnpm 12, Python 3.15, uv, just, jactionlint and shellcheck in `mise.toml`. Install mise and [activate it in your shell](https://mise.jdx.dev/getting-started.html), then from the repo root:
 
 ```bash
 mise trust      # allow this repo's mise.toml
@@ -16,7 +16,7 @@ mise install
 ### 2. Root
 
 ```bash
-pnpm install    # oxlint, oxfmt, lint-staged, tsrs, and the husky pre-commit hook
+pnpm install    # oxlint, oxfmt, lint-staged, concurrently, and the husky pre-commit hook
 ```
 
 The root and `frontend/` are separate pnpm projects (not a workspace), so each needs its own `pnpm install`.
@@ -50,13 +50,16 @@ pnpm build
 
 ## Git hooks, lint & format
 
-The pre-commit hook runs lint-staged: oxlint and oxfmt on staged files, plus ruff and `just typecheck` (ty) when backend Python is staged, and `pnpm typecheck` (vue-tsc) when frontend TypeScript/Vue is staged.
+The pre-commit hook runs lint-staged on staged files: oxlint, oxfmt and `pnpm typecheck` (vue-tsc) for `frontend/`; oxlint and oxfmt for everything else, jactionlint for GitHub workflows, plus ruff and `just typecheck` (ty) when backend Python is staged.
 The commit-msg hook runs commitlint: messages must follow [Conventional Commits](https://www.conventionalcommits.org), e.g. `feat: add restatement panel` or `fix(backend): reject empty notes`.
 
 ```bash
-pnpm lint          # oxlint, whole repo (type-aware via tsrs)
-pnpm format        # oxfmt --check, whole repo (lint:fix / format:fix to apply)
+pnpm lint          # whole repo: oxlint (root, frontend), jactionlint (workflows), ruff check (backend)
+pnpm format        # whole repo: oxfmt --check (root, frontend), ruff format --check (backend)
+pnpm typecheck     # vue-tsc (frontend), ty (backend)
+pnpm test          # vitest (frontend), pytest (backend)
+                   # lint:fix / format:fix to apply; append :root, :backend or :frontend for one scope (lint:backend:fix)
 cd backend && just check   # ruff format/lint, ty, pytest (just fix to apply; just --list for all)
 ```
 
-`pnpm lint` inside `frontend/` reuses the root config and the root's `tsrs`, so run the root `pnpm install` first.
+The root's oxlint, oxfmt and jactionlint cover everything outside `frontend/`. `frontend/` lints (type-aware via its own `tsrs`) and formats itself, with configs that import the root ones, so run the root `pnpm install` first.
