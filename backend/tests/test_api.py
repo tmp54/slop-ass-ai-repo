@@ -202,6 +202,7 @@ def test_questions_are_counted_and_answerable(client: TestClient) -> None:
     assert client.post(f'/handoffs/{hid}/questions', json={'text': 'q'}, headers=SENDER).status_code == 403
 
     assert get(client, hid)['question_count'] == 2
+    assert client.get('/handoffs', headers=SENDER).json()[0]['question_count'] == 2
 
     qid = q1.json()['id']
     answered = client.post(f'/handoffs/{hid}/questions/{qid}/answer', json={'answer': 'a'}, headers=SENDER)
