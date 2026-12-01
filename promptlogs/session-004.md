@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-01
 - **Tool and model:** Claude Code, `claude-opus-5-5`
-- **Related change:** uncommitted, on branch `frontend-types`
+- **Related change:** PR #31
 - **Led to:** D-013 (D-014 was written, then removed in Prompt 9)
 - **Background:** The frontend was styled by hand-written global CSS. Before the session, the author installed the `shadcn-vue` skill and ran `shadcn-vue init` (`reka-vega` style, `lucide` icons, Geist and Bricolage Grotesque fonts).
 - **Source:** Written by Claude at the end of the session, at the author's request.
