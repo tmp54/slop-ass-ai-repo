@@ -10,7 +10,6 @@ from typing import Any
 
 import anthropic
 from pydantic import BaseModel, Field, ValidationError
-from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.ai.github import GitHubContent, fetch_github_content
 from app.ai.interface import AIPipelineError, BriefDraft, LinkReference
@@ -20,16 +19,6 @@ from app.config import get_settings
 log = logging.getLogger(__name__)
 
 MAX_QUESTIONS = 10
-
-
-class AISettings(BaseSettings):
-    """Extra AI settings read from env / .env (kept here so config.py stays untouched)."""
-
-    model_config = SettingsConfigDict(env_file='.env', extra='ignore')
-
-    anthropic_model: str = 'claude-sonnet-5-5'
-    anthropic_timeout_seconds: float = 60.0
-    anthropic_max_tokens: int = 4096
 
 
 class ReferenceNote(BaseModel):
@@ -92,10 +81,10 @@ class Pipeline:
     ) -> None:
         self._client = client
         self._fetcher = fetcher or fetch_github_content
-        ai = AISettings()
-        self.model = model or ai.anthropic_model
-        self._timeout = ai.anthropic_timeout_seconds
-        self._max_tokens = ai.anthropic_max_tokens
+        settings = get_settings()
+        self.model = model or settings.anthropic_model
+        self._timeout = settings.anthropic_timeout_seconds
+        self._max_tokens = settings.anthropic_max_tokens
 
     # -- public API -------------------------------------------------------------------------
 
