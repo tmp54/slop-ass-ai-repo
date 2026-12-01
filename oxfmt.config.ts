@@ -10,5 +10,5 @@ export default defineConfig({
   },
   sortPackageJson: true,
   htmlWhitespaceSensitivity: 'ignore',
-  ignorePatterns: ['.agents/**', '.claude/**', 'backend/app/ai/prompts/**'],
+  ignorePatterns: ['backend/app/ai/prompts/**'],
 })

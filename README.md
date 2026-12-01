@@ -16,10 +16,13 @@ mise install
 ### 2. Root
 
 ```bash
-pnpm install    # oxlint, oxfmt, lint-staged, concurrently, and the husky pre-commit hook
+pnpm install    # oxlint, oxfmt, lint-staged, concurrently, the skills CLI, and the husky pre-commit hook
+pnpm exec skills experimental_install --agent claude-code codex   # shared AI agent skills, from skills-lock.json
 ```
 
 The root and `frontend/` are separate pnpm projects (not a workspace), so each needs its own `pnpm install`.
+
+The agent skills aren't committed, only pinned in `skills-lock.json`. Run the install again after the lock file changes. It puts them in `.agents/skills/` for Codex and links them into `.claude/skills/` for Claude Code (see `AI_GUIDELINES.md`).
 
 ### 3. Backend
 
