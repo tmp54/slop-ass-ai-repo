@@ -86,6 +86,7 @@ async function submit() {
     <textarea
       id="links"
       v-model="linksText"
+      placeholder="e.g. https://github.com/owner/repo/pull/12 or .../issues/34 (repo links aren't read)"
       :aria-invalid="submitted && !!errors.links"
       aria-describedby="links-e"
     ></textarea>
