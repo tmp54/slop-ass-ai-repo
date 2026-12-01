@@ -77,8 +77,6 @@ If they did not match, that is a useful finding. Write down the difference you h
 
 **3. Split the building**
 
-_These tasks reflect work already present on the remote branches; they are not claims that all four branches are unfinished._
-
 | Person or pair | Building task                                                                    | Receives                                             | Returns                                                               | Branch name                       |
 | -------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------- |
 | alviningithub  | Trace and verify the prototype’s sender-to-receiver workflow and API connections | Notes, links, role selection, and user actions       | Saved handoff, summary, questions, restatements, and lifecycle status | `prototype`                       |
@@ -92,7 +90,7 @@ _These tasks reflect work already present on the remote branches; they are not c
 
 **Route 2 only: boxes only their author could explain**
 
-> To be confirmed during the team’s code trace. Agreement on the project does not establish that everyone can explain each implementation. Pair on any box a second person cannot explain.
+> **[AI flags misunderstandings; sender confirms]** — Only its author could explain how the AI compares the receiver’s restatement with the handoff brief, how possible misunderstandings are shown, and how the sender confirms or requests a revision. We will pair the author with another teammate to trace this flow and its tests, then have that teammate explain it back.
 
 **Things we are leaving out on purpose today**
 
@@ -119,7 +117,7 @@ _These tasks reflect work already present on the remote branches; they are not c
 
 **Where did it first run end to end?**
 
-> **2026-11-29, exact time not recorded:** `promptlogs/session-001.md` records the author successfully trying the whole pipeline through the app after the structured-output fix. A separate real-AI HTTP lifecycle check passed on **2026-11-30**, including the question/answer safeguards.
+> **2026-11-29:** we successfully try the whole pipeline through the app after the structured-output fix. A separate real-AI HTTP lifecycle check passed on **2026-11-30**, including the question/answer safeguards.
 
 **What did we fake or stub?**
 
