@@ -29,7 +29,7 @@ Then restart the server. Behaviour:
   Failed fetches (private, deleted, rate-limited, non-GitHub links) become a gap `content not fetched: <url>`.
   Only `https://github.com/<owner>/<repo>/pull/<N>` and `.../issues/<N>` links are fetched; repo roots and other paths become a gap.
   Fetched text is passed to the model as fenced, untrusted data.
-- Model output is requested as a forced tool call and validated with Pydantic; malformed output is retried once.
+- Model output is requested as JSON through structured outputs (`output_config.format`) and validated with Pydantic; malformed output is retried once.
   Timeouts, API errors, a missing `ANTHROPIC_API_KEY`, or output still malformed after the retry raise `AIPipelineError` (HTTP 502).
 - Prompts live in `app/ai/prompts/` as versioned files (`draft_brief_v2.md`, `compare_restatement_v2.md`; older versions are kept, bump the suffix on any change).
   Items the model infers rather than reads are prefixed `(inferred)`.
