@@ -65,7 +65,7 @@ def create_handoff(db: Session, data: HandoffCreate) -> Handoff:
     handoff = Handoff(
         title=data.title,
         notes=data.notes,
-        links=[str(url) for url in data.links],
+        links=list(dict.fromkeys(str(url) for url in data.links)),  # drop repeats, keep order
         state=HandoffState.SUBMITTED,
     )
     db.add(handoff)

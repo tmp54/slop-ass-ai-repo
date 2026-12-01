@@ -32,6 +32,13 @@ def test_submit_creates_ai_drafted_handoff_with_audit_trail(client: TestClient) 
     assert all(t['created_at'].endswith('Z') for t in body['transitions'])
 
 
+def test_submit_drops_repeated_links(client: TestClient) -> None:
+    url = 'https://github.com/o/r/pull/1'
+    body = create(client, links=[url, 'https://example.com', url]).json()
+    assert body['links'] == [url, 'https://example.com/']
+    assert body['brief']['content']['gaps'].count(f'content not fetched: {url}') == 1
+
+
 # RuntimeError stands for any unexpected failure, e.g. a typo in AI_PIPELINE
 @pytest.mark.parametrize('error', [AIPipelineError('down'), RuntimeError('bug')])
 def test_ai_failure_on_submit_leaves_submitted_and_retry_works(
