@@ -1,5 +1,5 @@
 [tools]
-jactionlint = "latest"
+"github:jdx/jactionlint" = "latest"
 just = "latest"
 node = "26"
 pnpm = "12"
