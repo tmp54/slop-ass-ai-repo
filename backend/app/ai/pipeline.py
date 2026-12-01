@@ -170,7 +170,9 @@ class Pipeline:
             key = get_settings().anthropic_api_key
             if not key:
                 raise AIPipelineError('ANTHROPIC_API_KEY is not set')
-            self._client = anthropic.Anthropic(api_key=key, timeout=self._timeout)
+            # No SDK retries: with its default of 2, a 60 s timeout kept the sender waiting about 3 minutes.
+            # A failed draft shows a Retry button instead.
+            self._client = anthropic.Anthropic(api_key=key, timeout=self._timeout, max_retries=0)
         return self._client
 
     def _call_structured[T: BaseModel](self, *, system: str, user: str, model_cls: type[T]) -> T:
