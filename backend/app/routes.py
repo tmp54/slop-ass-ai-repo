@@ -97,12 +97,6 @@ def confirm(handoff_id: int, db: Db, role: Role, body: ConfirmBody | None = None
     return views.detail(services.confirm(db, handoff, role, comment), role)
 
 
-@router.post('/handoffs/{handoff_id}/complete')
-def complete(handoff_id: int, db: Db, role: Role) -> HandoffDetail:
-    handoff = services.get_handoff(db, handoff_id)
-    return views.detail(services.complete(db, handoff, role), role)
-
-
 @router.post('/handoffs/{handoff_id}/questions', status_code=201)
 def ask_question(handoff_id: int, body: TextBody, db: Db, role: Role) -> Question:
     handoff = services.get_handoff(db, handoff_id)

@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/vue-query'
 import type { InjectionKey, Ref } from 'vue'
 import { computed, inject, reactive, ref, watch } from 'vue'
+import { toast } from 'vue-sonner'
 
 import { ApiError, describeError } from '@api/client'
 import {
@@ -9,7 +10,6 @@ import {
   useAnswerQuestion,
   useApprove,
   useAskQuestion,
-  useComplete,
   useConfirm,
   useEditBrief,
   useGetHandoff,
@@ -35,8 +35,8 @@ export function useHandoff(id: Ref<number>) {
   const events = computed(() => detail.value?.available_events ?? [])
   const actions = computed(() => detail.value?.available_actions ?? [])
 
-  /** Run a mutation and put the handoff it returns in the cache. */
-  async function run(fn: () => Promise<HandoffDetail>): Promise<boolean> {
+  /** Run a mutation, put the handoff it returns in the cache and report the outcome. */
+  async function run(fn: () => Promise<HandoffDetail>, success: (d: HandoffDetail) => string): Promise<boolean> {
     busy.value = true
     error.value = null
     try {
@@ -44,9 +44,11 @@ export function useHandoff(id: Ref<number>) {
       const queryKey = getGetHandoffQueryKey(d.id)
       await queryClient.cancelQueries({ queryKey }) // a poll still in flight would overwrite d with older data
       queryClient.setQueryData(queryKey, d)
+      toast.success(success(d))
       return true
     } catch (error_) {
       error.value = error_
+      toast.error(describeError(error_)) // the inline alert keeps it after the toast is gone
       return false
     } finally {
       busy.value = false
@@ -59,7 +61,6 @@ export function useHandoff(id: Ref<number>) {
   const restateM = useRestate()
   const revisionM = useRequestRevision()
   const confirmM = useConfirm()
-  const completeM = useComplete()
   const askM = useAskQuestion()
   const answerM = useAnswerQuestion()
 
@@ -68,30 +69,64 @@ export function useHandoff(id: Ref<number>) {
     busy,
     events,
     isLoading: query.isPending,
-    loadError: computed(() => (query.error.value ? describeError(query.error.value) : null)),
+    isFetching: query.isFetching,
+    loadError: query.error,
     errorMessage: computed(() => (error.value ? describeError(error.value) : null)),
     aiUnavailable: computed(() => error.value instanceof ApiError && error.value.code === 'ai_unavailable'),
     can: (name: HandoffEvent | HandoffAction) =>
       !busy.value && [...events.value, ...actions.value].some((n) => n === name),
     refetch: () => query.refetch(),
-    redraft: () => run(() => draftM.mutateAsync({ handoffId: id.value })),
-    saveBrief: (data: BriefContent) => run(() => editM.mutateAsync({ handoffId: id.value, data })),
-    approve: () => run(() => approveM.mutateAsync({ handoffId: id.value })),
-    restate: (text: string) => run(() => restateM.mutateAsync({ handoffId: id.value, data: { text } })),
-    requestRevision: (comment: string) => run(() => revisionM.mutateAsync({ handoffId: id.value, data: { comment } })),
-    confirm: (comment: string | null) => run(() => confirmM.mutateAsync({ handoffId: id.value, data: { comment } })),
-    complete: () => run(() => completeM.mutateAsync({ handoffId: id.value })),
+    clearError: () => {
+      error.value = null
+    },
+    redraft: () =>
+      run(
+        () => draftM.mutateAsync({ handoffId: id.value }),
+        () => 'New AI draft ready for review',
+      ),
+    saveBrief: (data: BriefContent) =>
+      run(
+        () => editM.mutateAsync({ handoffId: id.value, data }),
+        (d) => `Brief saved as version ${d.brief?.version}`,
+      ),
+    approve: () =>
+      run(
+        () => approveM.mutateAsync({ handoffId: id.value }),
+        () => 'Brief approved and shared with the receiver',
+      ),
+    restate: (text: string) =>
+      run(
+        () => restateM.mutateAsync({ handoffId: id.value, data: { text } }),
+        () => 'Restatement sent to the sender',
+      ),
+    requestRevision: (comment: string) =>
+      run(
+        () => revisionM.mutateAsync({ handoffId: id.value, data: { comment } }),
+        () => 'Revision requested from the receiver',
+      ),
+    // Confirming is the sender's last decision, so the backend completes the handoff with it.
+    confirm: (comment: string | null) =>
+      run(
+        () => confirmM.mutateAsync({ handoffId: id.value, data: { comment } }),
+        () => 'Handoff completed',
+      ),
     // These return the question, not the handoff, so refetch the handoff afterwards.
     ask: (text: string) =>
-      run(async () => {
-        await askM.mutateAsync({ handoffId: id.value, data: { text } })
-        return getHandoff(id.value)
-      }),
+      run(
+        async () => {
+          await askM.mutateAsync({ handoffId: id.value, data: { text } })
+          return getHandoff(id.value)
+        },
+        () => 'Question sent to the sender',
+      ),
     answer: (questionId: number, answer: string) =>
-      run(async () => {
-        await answerM.mutateAsync({ handoffId: id.value, questionId, data: { answer } })
-        return getHandoff(id.value)
-      }),
+      run(
+        async () => {
+          await answerM.mutateAsync({ handoffId: id.value, questionId, data: { answer } })
+          return getHandoff(id.value)
+        },
+        () => 'Answer sent',
+      ),
   })
 }
 

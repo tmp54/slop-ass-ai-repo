@@ -20,7 +20,10 @@ describe('RolePickerView', () => {
       ],
     })
     const w = mount(RolePickerView, { global: { plugins: [router] } })
+    expect(w.get('[data-test=continue]').attributes('disabled')).toBeDefined()
     await w.get('[data-test=pick-receiver]').trigger('click')
+    expect(useSessionStore().role).toBeNull()
+    await w.get('form').trigger('submit')
     expect(useSessionStore().role).toBe('receiver')
   })
 })

@@ -4,7 +4,7 @@ This file provides guidance to AI coding agents when working with code in this r
 
 ## What this is
 
-A prototype AI-assisted developer handoff tool. A **sender** submits notes plus GitHub PR/issue links, an AI drafts a structured brief, and the sender edits and approves it. A **receiver** then reads it, asks questions and writes a restatement, which the AI compares against the brief. Only the sender can confirm and complete the handoff. `backend/` holds the FastAPI app and `frontend/` the Vue 3 SPA. The frontend only talks to the backend API and never touches the database.
+A prototype AI-assisted developer handoff tool. A **sender** submits notes plus GitHub PR/issue links, an AI drafts a structured brief, and the sender edits and approves it. A **receiver** then reads it, asks questions and writes a restatement, which the AI compares against the brief. Only the sender can confirm the restatement, which completes the handoff. `backend/` holds the FastAPI app and `frontend/` the Vue 3 SPA. The frontend only talks to the backend API and never touches the database.
 
 ## Commands
 
@@ -60,9 +60,9 @@ Request flow: `routes.py`, then `services.py`, then `state_machine.py`, with `vi
 - **`views.py`**: applies role-based visibility. Receivers get `brief: null` until the state reaches `sender_approved`.
 - **`schemas.py`** is the API contract. Class names become the OpenAPI schema names the frontend imports, so they use domain names with no `Out` suffix. `BriefContent`/`Reference` subclass the AI's `BriefDraft`/`LinkReference` with every field required, which keeps the AI's structured-output schema unchanged. Route function names become operation IDs and therefore hook names (`get_handoff` → `useGetHandoff`). After changing either, run `just openapi`. `tests/test_openapi.py` fails while the committed `openapi.json` is stale.
 - **`errors.py`**: every error uses one shape, `{"error": {"code", "message", "details"}}`. Raise `ApiError(status, code, msg)` or let state-machine/AI exceptions propagate; handlers map them to codes.
-- **Identity**: there's no auth. The `X-Role` header must be `sender` or `receiver`. `ai` is an internal-only actor, rejected from clients with 400. The AI actor is only allowed on `draft` and must never approve, confirm or complete.
+- **Identity**: there's no auth. The `X-Role` header must be `sender` or `receiver`. `ai` is an internal-only actor, rejected from clients with 400. The AI actor is only allowed on `draft` and must never approve or confirm.
 - **Briefs are versioned**: each draft or edit appends a `BriefVersion` (source `ai` or `sender`). The current brief is the last one.
-- **Schema**: SQLite via SQLAlchemy 2.0 with Alembic migrations. `alembic/env.py` reads `DATABASE_URL` from settings. `tests/test_migrations.py` checks that migrations create every table.
+- **Schema**: SQLite via SQLAlchemy 2.0 with Alembic migrations. `alembic/env.py` reads `DATABASE_URL` from settings. `tests/test_migrations.py` checks that migrations create every table and that data migrations rewrite existing rows correctly.
 
 ### AI pipeline (`app/ai/`)
 

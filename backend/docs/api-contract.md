@@ -49,7 +49,6 @@ Poll `GET /handoffs/{id}` every few seconds (the frontend uses 5 s). There is no
 | POST   | `/handoffs/{id}/restatements`           | receiver | `{"text": str}`            | 201 `HandoffDetail`                                                            |
 | POST   | `/handoffs/{id}/request-revision`       | sender   | `{"comment": str}`         | 200 `HandoffDetail`                                                            |
 | POST   | `/handoffs/{id}/confirm`                | sender   | `{"comment": str \| null}` | 200 `HandoffDetail`                                                            |
-| POST   | `/handoffs/{id}/complete`               | sender   | none                       | 200 `HandoffDetail`                                                            |
 | POST   | `/handoffs/{id}/questions`              | receiver | `{"text": str}`            | 201 `Question`                                                                 |
 | POST   | `/handoffs/{id}/questions/{qid}/answer` | sender   | `{"answer": str}`          | 200 `Question`                                                                 |
 
@@ -63,7 +62,7 @@ Answers are write-once: repeated submissions return 409 with code
 `already_answered`, preserving the original answer and timestamps.
 The UI labels questions Answered when `answer !== null` and Unanswered otherwise.
 Asking and answering are only allowed in `sender_approved` and
-`receiver_restated`; confirmation and completion close Q&A.
+`receiver_restated`; confirming completes the handoff and closes Q&A.
 
 ## Shapes
 

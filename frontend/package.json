@@ -27,7 +27,8 @@
     "shadcn-vue": "^2.9.0",
     "tailwindcss": "^4.3.5",
     "vue": "^3.5.46",
-    "vue-router": "^5.5.1"
+    "vue-router": "^5.5.1",
+    "vue-sonner": "^2.0.9"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.11",

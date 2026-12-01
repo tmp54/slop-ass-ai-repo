@@ -2,7 +2,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
 
-import { approve, askQuestion, complete, confirm, createHandoff, getHandoff, restate } from '@api/generated/handoff'
+import { approve, askQuestion, confirm, createHandoff, getHandoff, restate } from '@api/generated/handoff'
 import { useSessionStore } from '@stores/session'
 
 const url = import.meta.env.VITE_TEST_BACKEND_URL
@@ -20,8 +20,7 @@ describe.skipIf(!url)('live backend happy path', () => {
     expect((await restate(h.id, { text: 'I will do X' })).state).toBe('receiver_restated')
     await askQuestion(h.id, { text: 'q?' }).catch(() => undefined)
     session.setRole('sender')
-    expect((await confirm(h.id, null)).state).toBe('sender_confirmed')
-    expect((await complete(h.id)).state).toBe('completed')
+    expect((await confirm(h.id, null)).state).toBe('completed')
     await expect(approve(h.id)).rejects.toMatchObject({ status: 409, code: 'invalid_transition' })
   })
 })

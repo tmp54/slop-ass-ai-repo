@@ -22,7 +22,7 @@ describe('useHandoff', () => {
     const { handoff } = await mountWithHandoff()
     expect(handoff.can('approve')).toBe(true)
     expect(handoff.can('edit_brief')).toBe(true)
-    expect(handoff.can('complete')).toBe(false)
+    expect(handoff.can('confirm')).toBe(false)
   })
 
   it('polls the detail and stops when unmounted', async () => {

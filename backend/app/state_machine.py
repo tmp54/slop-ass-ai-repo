@@ -9,7 +9,6 @@ class HandoffState(StrEnum):
     AI_DRAFTED = 'ai_drafted'
     SENDER_APPROVED = 'sender_approved'
     RECEIVER_RESTATED = 'receiver_restated'
-    SENDER_CONFIRMED = 'sender_confirmed'
     COMPLETED = 'completed'
 
 
@@ -26,7 +25,6 @@ class HandoffEvent(StrEnum):
     RESTATE = 'restate'
     REQUEST_REVISION = 'request_revision'
     CONFIRM = 'confirm'
-    COMPLETE = 'complete'
 
 
 class HandoffAction(StrEnum):
@@ -58,7 +56,7 @@ def _rule(sources: set[HandoffState], actors: set[Actor], target: HandoffState |
 
 _QA_STATES = {HandoffState.SENDER_APPROVED, HandoffState.RECEIVER_RESTATED}
 
-# The AI actor appears only on DRAFT. It can never approve, confirm or complete.
+# The AI actor appears only on DRAFT. It can never approve or confirm.
 TRANSITIONS: dict[HandoffEvent, Rule] = {
     HandoffEvent.DRAFT: _rule(
         {HandoffState.SUBMITTED, HandoffState.AI_DRAFTED}, {Actor.AI, Actor.SENDER}, HandoffState.AI_DRAFTED
@@ -68,8 +66,8 @@ TRANSITIONS: dict[HandoffEvent, Rule] = {
     HandoffEvent.REQUEST_REVISION: _rule(
         {HandoffState.RECEIVER_RESTATED}, {Actor.SENDER}, HandoffState.SENDER_APPROVED
     ),
-    HandoffEvent.CONFIRM: _rule({HandoffState.RECEIVER_RESTATED}, {Actor.SENDER}, HandoffState.SENDER_CONFIRMED),
-    HandoffEvent.COMPLETE: _rule({HandoffState.SENDER_CONFIRMED}, {Actor.SENDER}, HandoffState.COMPLETED),
+    # Confirming is the sender's last decision, so it completes the handoff (D-014).
+    HandoffEvent.CONFIRM: _rule({HandoffState.RECEIVER_RESTATED}, {Actor.SENDER}, HandoffState.COMPLETED),
 }
 
 ACTIONS: dict[HandoffAction, Rule] = {

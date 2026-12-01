@@ -1,11 +1,20 @@
 <script setup lang="ts">
-import { TriangleAlertIcon } from '@lucide/vue'
+import {
+  ActivityIcon,
+  CircleCheckIcon,
+  ExternalLinkIcon,
+  ListTodoIcon,
+  OctagonAlertIcon,
+  PencilIcon,
+  ScaleIcon,
+  TriangleAlertIcon,
+} from '@lucide/vue'
 
 import type { BriefVersion } from '@api/generated/handoff.schemas'
 import { Alert, AlertDescription, AlertTitle } from '@components/ui/alert'
 import { Badge } from '@components/ui/badge'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@components/ui/card'
-import { formatDateTime } from '@utils/date'
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@components/ui/card'
+import { formatDateTime, formatRelative } from '@utils/date'
 
 import AiLabel from './AiLabel.vue'
 
@@ -17,59 +26,97 @@ const unfetched = (g: string) => g.toLowerCase().startsWith('content not fetched
   <Card role="region" aria-labelledby="brief-h">
     <CardHeader>
       <CardTitle>
-        <h2 id="brief-h" class="flex flex-wrap items-center gap-2">
+        <h2 id="brief-h" class="flex flex-wrap items-center gap-2 text-lg font-semibold">
           Handoff brief
           <AiLabel v-if="brief.source === 'ai'" />
-          <Badge v-else variant="outline">Edited by sender</Badge>
+          <Badge v-else variant="outline">
+            <PencilIcon data-icon="inline-start" />
+            Edited by sender
+          </Badge>
         </h2>
       </CardTitle>
-      <CardDescription>Version {{ brief.version }}, {{ formatDateTime(brief.created_at) }}</CardDescription>
+      <CardDescription>
+        Version {{ brief.version }} ·
+        <time :datetime="brief.created_at" :title="formatDateTime(brief.created_at)">
+          {{ formatRelative(brief.created_at) }}
+        </time>
+      </CardDescription>
+      <CardAction v-if="$slots.actions"><slot name="actions" /></CardAction>
     </CardHeader>
-    <CardContent class="flex flex-col gap-4">
-      <div class="flex flex-col gap-1">
-        <h3 class="font-medium">Progress</h3>
-        <p class="whitespace-pre-wrap">{{ brief.content.progress }}</p>
-      </div>
-      <div
-        v-for="[title, items] in [
-          ['Decisions', brief.content.decisions],
-          ['Remaining tasks', brief.content.remaining_tasks],
-          ['Blockers', brief.content.blockers],
-        ] as const"
-        :key="title"
-        class="flex flex-col gap-1"
+    <CardContent class="flex flex-col gap-6">
+      <Alert
+        v-if="brief.content.gaps.length"
+        role="note"
+        data-test="gaps"
+        class="border-warning/30 bg-warning/10 text-warning"
       >
-        <h3 class="font-medium">{{ title }}</h3>
-        <ul v-if="items.length" class="list-disc pl-5">
-          <li v-for="(x, i) in items" :key="i">{{ x }}</li>
-        </ul>
-        <p v-else class="text-muted-foreground">None.</p>
-      </div>
-      <div class="flex flex-col gap-1">
-        <h3 class="font-medium">References</h3>
-        <ul v-if="brief.content.references.length" class="list-disc pl-5">
-          <li v-for="r in brief.content.references" :key="r.url">
-            <a :href="r.url" target="_blank" rel="noopener noreferrer" class="underline underline-offset-4">
-              {{ r.title || r.url }}
-            </a>
-            <span v-if="r.note" class="text-muted-foreground">{{ ' - ' + r.note }}</span>
-          </li>
-        </ul>
-        <p v-else class="text-muted-foreground">None.</p>
-      </div>
-      <Alert data-test="gaps" role="note">
         <TriangleAlertIcon />
-        <AlertTitle>Gaps flagged by the AI</AlertTitle>
-        <AlertDescription>
-          <ul v-if="brief.content.gaps.length" class="list-disc pl-5">
-            <li v-for="(g, i) in brief.content.gaps" :key="i" :class="{ 'font-medium text-foreground': unfetched(g) }">
-              <span v-if="unfetched(g)">Link content could not be fetched.</span>
+        <AlertTitle>
+          {{ brief.content.gaps.length }} gap{{ brief.content.gaps.length === 1 ? '' : 's' }} flagged by the AI
+        </AlertTitle>
+        <AlertDescription class="text-foreground">
+          <ul class="flex list-disc flex-col gap-1 pl-5">
+            <li v-for="(g, i) in brief.content.gaps" :key="i" class="break-words">
+              <strong v-if="unfetched(g)" class="font-medium">Link content could not be fetched.</strong>
               {{ g }}
             </li>
           </ul>
-          <p v-else>No gaps flagged.</p>
         </AlertDescription>
       </Alert>
+      <p v-else data-test="gaps" class="flex items-center gap-2 text-sm text-success">
+        <CircleCheckIcon class="size-4" aria-hidden="true" />
+        No gaps flagged by the AI.
+      </p>
+
+      <section class="flex flex-col gap-1.5">
+        <h3 class="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+          <ActivityIcon class="size-4" aria-hidden="true" />
+          Progress
+        </h3>
+        <p class="leading-relaxed whitespace-pre-wrap">{{ brief.content.progress }}</p>
+      </section>
+
+      <section
+        v-for="s in [
+          { title: 'Decisions', icon: ScaleIcon, items: brief.content.decisions },
+          { title: 'Remaining tasks', icon: ListTodoIcon, items: brief.content.remaining_tasks },
+          { title: 'Blockers', icon: OctagonAlertIcon, items: brief.content.blockers },
+        ]"
+        :key="s.title"
+        class="flex flex-col gap-1.5"
+      >
+        <h3 class="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+          <component :is="s.icon" class="size-4" aria-hidden="true" />
+          {{ s.title }}
+          <span v-if="s.items.length" class="tabular-nums">({{ s.items.length }})</span>
+        </h3>
+        <ul v-if="s.items.length" class="flex list-disc flex-col gap-1 pl-6 leading-relaxed marker:text-primary">
+          <li v-for="(x, i) in s.items" :key="i">{{ x }}</li>
+        </ul>
+        <p v-else class="text-sm text-muted-foreground">None.</p>
+      </section>
+
+      <section class="flex flex-col gap-1.5">
+        <h3 class="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+          <ExternalLinkIcon class="size-4" aria-hidden="true" />
+          References
+        </h3>
+        <ul v-if="brief.content.references.length" class="flex flex-col gap-2">
+          <li v-for="r in brief.content.references" :key="r.url" class="flex flex-col">
+            <a
+              :href="r.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-medium break-all text-primary underline-offset-4 hover:underline"
+            >
+              {{ r.title || r.url }}
+              <span class="sr-only">(opens in a new tab)</span>
+            </a>
+            <span v-if="r.note" class="text-sm text-muted-foreground">{{ r.note }}</span>
+          </li>
+        </ul>
+        <p v-else class="text-sm text-muted-foreground">None.</p>
+      </section>
     </CardContent>
   </Card>
 </template>

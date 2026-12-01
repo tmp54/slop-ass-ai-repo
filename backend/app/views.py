@@ -8,7 +8,6 @@ from app.state_machine import Actor, HandoffState, available_actions, available_
 _RECEIVER_VISIBLE = {
     HandoffState.SENDER_APPROVED,
     HandoffState.RECEIVER_RESTATED,
-    HandoffState.SENDER_CONFIRMED,
     HandoffState.COMPLETED,
 }
 
