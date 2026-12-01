@@ -25,7 +25,7 @@ import { Input } from '@components/ui/input'
 import { Spinner } from '@components/ui/spinner'
 import { Textarea } from '@components/ui/textarea'
 import { cn } from '@utils/cn'
-import { isHttpUrl, parseLinks } from '@utils/text'
+import { isGitHubUrl, parseLinks } from '@utils/text'
 
 const LIMITS = { title: 200, notes: 20_000, links: 20 }
 
@@ -50,9 +50,9 @@ const errors = computed(() => {
   } else if (notes.value.length > LIMITS.notes) {
     e.notes = `Notes can be at most ${LIMITS.notes.toLocaleString('en')} characters.`
   }
-  const bad = links.value.filter((l) => !isHttpUrl(l))
+  const bad = links.value.filter((l) => !isGitHubUrl(l))
   if (bad.length) {
-    e.links = `${bad.length === 1 ? 'This isn’t' : 'These aren’t'} a valid http(s) URL: ${bad.join(', ')}`
+    e.links = `${bad.length === 1 ? 'This isn’t a GitHub link' : 'These aren’t GitHub links'}: ${bad.join(', ')}`
   } else if (links.value.length > LIMITS.links) {
     e.links = `Add at most ${LIMITS.links} links.`
   }
@@ -194,18 +194,19 @@ async function submit() {
                       :class="
                         cn(
                           'flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-xs',
-                          isHttpUrl(l) ? 'bg-muted' : 'border-destructive/40 bg-destructive/10 text-destructive',
+                          isGitHubUrl(l) ? 'bg-muted' : 'border-destructive/40 bg-destructive/10 text-destructive',
                         )
                       "
                     >
-                      <CircleCheckIcon v-if="isHttpUrl(l)" class="size-3 shrink-0 text-success" aria-label="Valid" />
+                      <CircleCheckIcon v-if="isGitHubUrl(l)" class="size-3 shrink-0 text-success" aria-label="Valid" />
                       <CircleXIcon v-else class="size-3 shrink-0" aria-label="Invalid" />
                       <span class="truncate">{{ l.replace(/^https?:\/\/(www\.)?/, '') }}</span>
                     </li>
                   </ul>
                   <FieldError v-if="shown.links" id="links-e">{{ shown.links }}</FieldError>
                   <FieldDescription id="links-d">
-                    One per line or separated by commas. The AI reads their content for context.
+                    Links to github.com only, one per line or separated by commas. The AI reads their content for
+                    context.
                   </FieldDescription>
                 </Field>
               </FieldGroup>

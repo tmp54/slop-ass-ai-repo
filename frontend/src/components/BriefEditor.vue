@@ -18,7 +18,7 @@ import {
 import { Input } from '@components/ui/input'
 import { Spinner } from '@components/ui/spinner'
 import { Textarea } from '@components/ui/textarea'
-import { arrayToLines, linesToArray } from '@utils/text'
+import { arrayToLines, isGitHubUrl, linesToArray } from '@utils/text'
 
 import AiLabel from './AiLabel.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
@@ -30,9 +30,16 @@ const emit = defineEmits<{ save: [BriefContent]; cancel: [] }>()
 const form = reactive({ progress: '', decisions: '', remaining: '', blockers: '', gaps: '' })
 const refs = ref<Array<{ url: string; title: string; note: string }>>([])
 const error = ref<string | null>(null)
+const tried = ref(false)
+// Shown after a save attempt. An empty URL is fine: saving drops that reference.
+const badUrl = (url: string) => tried.value && !!url.trim() && !isGitHubUrl(url.trim())
 const snapshot = ref('')
 const current = () => JSON.stringify([form, refs.value])
 const dirty = computed(() => current() !== snapshot.value)
+
+// shortcut: written inline as a static attribute, this URL breaks vue-tsc 3.3.14 in the v-for below; inline it
+// again once the vue-tsc fix is released
+const URL_PLACEHOLDER = 'https://github.com/org/repo/pull/123'
 
 const listFields = [
   { key: 'decisions', id: 'b-dec', label: 'Decisions' },
@@ -49,16 +56,17 @@ function reset() {
   form.gaps = arrayToLines(c.gaps)
   refs.value = c.references.map((r) => ({ url: r.url, title: r.title ?? '', note: r.note ?? '' }))
   error.value = null
+  tried.value = false
   snapshot.value = current()
 }
 watch(() => props.version, reset, { immediate: true })
 
 function submit() {
-  if (!form.progress.trim()) {
-    error.value = 'Progress cannot be empty.'
+  tried.value = true
+  error.value = form.progress.trim() ? null : 'Progress cannot be empty.'
+  if (error.value || refs.value.some((r) => badUrl(r.url))) {
     return
   }
-  error.value = null
   emit('save', {
     progress: form.progress.trim(),
     decisions: linesToArray(form.decisions),
@@ -119,9 +127,17 @@ function submit() {
             <FieldSet v-for="(r, i) in refs" :key="i" class="gap-3 border-t pt-4">
               <FieldLegend variant="label" class="mb-0">Reference {{ i + 1 }}</FieldLegend>
               <div class="grid gap-3 sm:grid-cols-2">
-                <Field class="sm:col-span-2">
+                <Field class="sm:col-span-2" :data-invalid="badUrl(r.url)">
                   <FieldLabel :for="`ref-${i}-url`">URL</FieldLabel>
-                  <Input :id="`ref-${i}-url`" v-model="r.url" type="url" />
+                  <Input
+                    :id="`ref-${i}-url`"
+                    v-model="r.url"
+                    type="url"
+                    :placeholder="URL_PLACEHOLDER"
+                    :aria-invalid="badUrl(r.url)"
+                    :aria-describedby="`ref-${i}-url-e`"
+                  />
+                  <FieldError v-if="badUrl(r.url)" :id="`ref-${i}-url-e`">Use a github.com link.</FieldError>
                 </Field>
                 <Field>
                   <FieldLabel :for="`ref-${i}-title`">

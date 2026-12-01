@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     cors_origins: str = 'http://localhost:5173'
     github_token: str = ''
     anthropic_api_key: str = ''
+    anthropic_model: str = 'claude-sonnet-5-5'
+    anthropic_timeout_seconds: float = 60.0
+    anthropic_max_tokens: int = 4096
     ai_pipeline: str = 'app.ai.stub:StubPipeline'
 
     @property

@@ -2,8 +2,9 @@
 
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
+from urllib.parse import urlsplit
 
-from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, PlainSerializer, field_validator
+from pydantic import AfterValidator, AnyHttpUrl, BaseModel, ConfigDict, Field, PlainSerializer
 
 from app.ai.interface import BriefDraft, LinkReference
 from app.state_machine import Actor, HandoffAction, HandoffEvent, HandoffState
@@ -48,43 +49,49 @@ class _Out(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-class HandoffCreate(BaseModel):
-    title: str = Field(min_length=1, max_length=200)
-    notes: str = Field(min_length=1, max_length=20000)
-    links: list[AnyHttpUrl] = Field(default_factory=list, max_length=20)
+def _not_blank(value: str) -> str:
+    if not value.strip():
+        raise ValueError('must not be blank')
+    return value
 
-    @field_validator('title', 'notes')
-    @classmethod
-    def _not_blank(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError('must not be blank')
-        return value
+
+NonBlank = Annotated[str, AfterValidator(_not_blank)]
+
+
+def is_github_url(url: str) -> bool:
+    """An http(s) link on github.com: the AI reads only GitHub PRs and issues, so briefs cite nothing else (D-018)."""
+    try:
+        parts = urlsplit(url)
+        return parts.scheme in ('http', 'https') and parts.hostname in ('github.com', 'www.github.com')
+    except ValueError:  # malformed, e.g. an unclosed IPv6 bracket
+        return False
+
+
+def _github(url: AnyHttpUrl) -> AnyHttpUrl:
+    if not is_github_url(str(url)):
+        raise ValueError('must be a github.com link')
+    return url
+
+
+GitHubUrl = Annotated[AnyHttpUrl, AfterValidator(_github)]
+
+
+class HandoffCreate(BaseModel):
+    title: NonBlank = Field(min_length=1, max_length=200)
+    notes: NonBlank = Field(min_length=1, max_length=20000)
+    links: list[GitHubUrl] = Field(default_factory=list, max_length=20)
 
 
 class TextBody(BaseModel):
-    text: str = Field(min_length=1, max_length=10000)
-
-    @field_validator('text')
-    @classmethod
-    def _not_blank(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError('must not be blank')
-        return value
+    text: NonBlank = Field(min_length=1, max_length=10000)
 
 
 class AnswerBody(BaseModel):
-    answer: str = Field(min_length=1, max_length=10000)
-
-    @field_validator('answer')
-    @classmethod
-    def _not_blank(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError('must not be blank')
-        return value
+    answer: NonBlank = Field(min_length=1, max_length=10000)
 
 
 class RevisionBody(BaseModel):
-    comment: str = Field(min_length=1, max_length=10000)
+    comment: NonBlank = Field(min_length=1, max_length=10000)
 
 
 class ConfirmBody(BaseModel):
@@ -140,7 +147,7 @@ class HandoffSummary(BaseModel):
 
 
 class HandoffDetail(HandoffSummary):
-    notes: str
+    notes: str | None
     links: list[str]
     brief: BriefVersion | None
     questions: list[Question]

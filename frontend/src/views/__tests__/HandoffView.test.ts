@@ -29,12 +29,13 @@ async function render(role: 'sender' | 'receiver', d: HandoffDetail | Response, 
 }
 
 describe('HandoffView', () => {
-  it('receiver sees a placeholder while brief is null', async () => {
+  it('receiver sees a placeholder and no notes before approval', async () => {
     const w = await render(
       'receiver',
-      detail({ state: 'ai_drafted', brief: null, available_events: [], available_actions: [] }),
+      detail({ state: 'ai_drafted', brief: null, notes: null, available_events: [], available_actions: [] }),
     )
     expect(w.find('[data-test=brief-pending]').exists()).toBe(true)
+    expect(w.find('#notes-h').exists()).toBe(false)
     w.unmount()
   })
 

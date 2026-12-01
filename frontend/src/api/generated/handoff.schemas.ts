@@ -158,7 +158,7 @@ export interface HandoffDetail {
   question_count: number
   created_at: string
   updated_at: string
-  notes: string
+  notes: string | null
   links: string[]
   brief: BriefVersion | null
   questions: Question[]

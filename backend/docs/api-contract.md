@@ -29,7 +29,12 @@ that role may perform the operation (see `state-machine.md`).
 | 422  | `validation_error`   | Bad body or path; `details` holds the Pydantic error list            |
 | 502  | `ai_unavailable`     | The AI pipeline raised `AIPipelineError` (nothing is written; retry) |
 
-**Visibility.** For `receiver`, `brief` in `HandoffDetail` is `null` until the state reaches `sender_approved`.
+**Visibility.** For `receiver`, `brief` and `notes` in `HandoffDetail` are `null` and `links` is `[]` until the state
+reaches `sender_approved` (D-017).
+
+**GitHub links only.** `HandoffCreate.links` and every reference URL in `PUT /handoffs/{id}/brief` must be an
+http(s) link on `github.com` or `www.github.com`; anything else gives `422 validation_error` (D-018). Briefs saved
+before this rule may still cite other links, so responses can contain them.
 
 ## Polling
 
@@ -68,7 +73,8 @@ Asking and answering are only allowed in `sender_approved` and
 
 Exact shapes are in `backend/openapi.json`. What the schema can't say:
 
-- `HandoffDetail.brief` is the latest brief version. A receiver gets `null` before approval (see Visibility).
+- `HandoffDetail.brief` is the latest brief version. A receiver gets `null` before approval, and no notes or links
+  either (see Visibility).
 - `available_events` lists the Events and `available_actions` the Actions (see `GLOSSARY.md`) the calling role
   may perform right now. The UI shows its buttons from these two lists.
 - `PUT /handoffs/{id}/brief` requires every brief-content section, even when it is an empty list.

@@ -39,10 +39,10 @@ describe('NewHandoffView', () => {
   it('flags invalid fields, focuses the first one and sends nothing', async () => {
     const { w, f } = await render()
     document.body.append(w.element) // focus() needs the element in the document
-    await w.get('#links').setValue('https://github.com/a/b/pull/1 not-a-url')
+    await w.get('#links').setValue('https://github.com/a/b/pull/1 not-a-url https://gitlab.com/a/b')
     await w.get('form').trigger('submit')
     expect(w.text()).toContain('Give the handoff a title.')
-    expect(w.text()).toContain('This isn’t a valid http(s) URL: not-a-url')
+    expect(w.text()).toContain('These aren’t GitHub links: not-a-url, https://gitlab.com/a/b')
     expect(document.activeElement?.id).toBe('title')
     expect(f).not.toHaveBeenCalled()
     w.unmount()

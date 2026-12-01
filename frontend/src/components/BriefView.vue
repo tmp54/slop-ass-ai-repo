@@ -15,6 +15,7 @@ import { Alert, AlertDescription, AlertTitle } from '@components/ui/alert'
 import { Badge } from '@components/ui/badge'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@components/ui/card'
 import { formatDateTime, formatRelative } from '@utils/date'
+import { isHttpUrl } from '@utils/text'
 
 import AiLabel from './AiLabel.vue'
 
@@ -103,7 +104,9 @@ const unfetched = (g: string) => g.toLowerCase().startsWith('content not fetched
         </h3>
         <ul v-if="brief.content.references.length" class="flex flex-col gap-2">
           <li v-for="r in brief.content.references" :key="r.url" class="flex flex-col">
+            <!-- Only http(s) becomes a link: the sender can type any text here, including javascript: -->
             <a
+              v-if="isHttpUrl(r.url)"
               :href="r.url"
               target="_blank"
               rel="noopener noreferrer"
@@ -112,6 +115,7 @@ const unfetched = (g: string) => g.toLowerCase().startsWith('content not fetched
               {{ r.title || r.url }}
               <span class="sr-only">(opens in a new tab)</span>
             </a>
+            <span v-else class="font-medium break-all">{{ r.title || r.url }}</span>
             <span v-if="r.note" class="text-sm text-muted-foreground">{{ r.note }}</span>
           </li>
         </ul>

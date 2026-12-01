@@ -210,3 +210,33 @@ AI involvement levels (use the highest that applies):
 **AI involvement:** Generated, Claude Code (`claude-opus-5-5`). In a grilling session, Claude looked up the facts (oxfmt can't exclude `frontend/` through its config, GitHub path filters have no brace expansion), recommended an answer to each question, and wrote the configs, workflows and docs. tmp54 asked for jactionlint and the per-scope script names, and overrode Claude four times: the root scripts cover the whole repo (Claude recommended root only), type-aware linting moved out of the root config (Claude recommended leaving it, since it cost nothing), `concurrently` instead of a POSIX `||` chain, and a 3-minute timeout instead of 10.
 **Evidence:** No prompt log. `pnpm lint`, `format`, `typecheck` and `test` passed. Errors planted in the root and backend were both reported, with exit code 1. A pre-commit dry run sent frontend files to the frontend config, and jactionlint reports nothing on the workflows. The path filters have not run on GitHub yet.
 **Consequences:** A new check goes into its scope's own script and the matching root `<script>:<scope>`. A new workflow needs `concurrency` and every job a `timeout-minutes`, or jactionlint fails it. A new file type that root oxfmt formats needs adding to `root.yml`'s path filters. The pre-commit hook needs mise's tools on `PATH`. Reopen if a path filter lets through a failure that `main` then catches, or if jobs need more than 3 minutes.
+
+## D-017 — 2026-12-02 — Receivers see the sender's notes and links only after approval
+
+**Decided by:** tmp54
+**Context:** Receivers got `brief: null` until the sender approved the brief, but `notes` and `links` came back in every state, and the handoff page showed them in the notes card. The New handoff form tells the sender that they review the brief "before the receiver sees anything", so a receiver could read the raw notes of a draft the sender had not reviewed yet. A code review found the mismatch.
+**Options considered:**
+
+1. **Hide notes and links from receivers until `sender_approved`**: + keeps the promise on the form; the receiver has nothing to act on before approval anyway / − `HandoffDetail.notes` becomes nullable, an API contract change
+2. **Keep them visible and change the form's wording**: + no API change / − senders lose the review step for their own words
+
+**Decision:** Option 1. For receivers, `views.detail` returns `notes: null` and `links: []` in the same states where `brief` is `null`, and the handoff page hides the notes card while `notes` is `null`. The title and progress stay visible, so a receiver still sees that a handoff is on its way.
+**Why:** The approval step exists so the sender decides what the receiver reads. Hiding the brief but not the notes it was drafted from left that step half done. A nullable field costs one `v-if` in the only client.
+**AI involvement:** Recommended, Claude Code (`claude-opus-5-5`). Claude found the mismatch in a repo audit and recommended hiding the notes; tmp54 accepted. Claude wrote the backend, test, doc and frontend changes.
+**Evidence:** `promptlogs/session-006.md` (Prompts 2 and 3). `tests/test_api.py::test_receiver_cannot_see_brief_notes_or_links_before_approval` and the `HandoffView` test for a receiver before approval.
+**Consequences:** Any new field that carries the sender's input gets the same rule in `views.detail`. Reopen if receivers need context before approval, for example to accept or decline a handoff.
+
+## D-018 — 2026-12-02 — Links and brief references must be github.com links
+
+**Decided by:** tmp54
+**Context:** A sender could submit any http(s) link with a handoff and type any text as a reference URL when editing the brief. The AI pipeline reads only GitHub PRs and issues (D-004), so any other link became a "content not fetched" gap, and a reference URL could even be a `javascript:` link (the frontend stopped rendering those as links in an earlier fix). tmp54 asked for the backend to accept only GitHub references, with matching frontend changes. The AI builds the brief's references from the submitted links, so restricting references alone would leave AI-drafted briefs that the sender could not save without deleting references.
+**Options considered:**
+
+1. **Restrict both the submitted links and the brief's reference URLs**: + the brief only cites what the AI can read; AI-drafted references always pass / − links to docs or other trackers can't be attached any more
+2. **Restrict only the brief's references, and have the AI drop non-GitHub links from them**: + any link can still go in the notes card / − two rules for what is really one list, and pipeline and stub changes
+
+**Decision:** Option 1. A link is accepted when its scheme is http or https and its host is `github.com` or `www.github.com`. `HandoffCreate.links` validates this in the schema (`GitHubUrl`). For the brief, `services.edit_brief` checks the references and returns `422 validation_error`, because `schemas.Reference` also validates stored briefs when they're read, and briefs saved before this rule may cite other links. The New handoff form and the brief editor flag non-GitHub links before sending, using `isGitHubUrl()`.
+**Why:** We accept losing non-GitHub links, because the AI could never read them and the form already asked for GitHub PR and issue links. Checking stored briefs only on write keeps old briefs readable without a data migration.
+**AI involvement:** Recommended, Claude Code (`claude-opus-5-5`). Claude recommended covering the submitted links as well as the references, and checking edits in the service rather than on `Reference`; tmp54 chose to cover both. Claude wrote the backend, frontend, tests and docs.
+**Evidence:** `promptlogs/session-006.md` (Prompts 4 and 5). `tests/test_api.py` (`test_submit_validation`, `test_edit_brief_rejects_references_outside_github`), `src/utils/__tests__/text.test.ts` and `src/components/__tests__/BriefEditor.test.ts`.
+**Consequences:** Other GitHub hosts (gist, GitHub Enterprise) and non-GitHub trackers are rejected. A sender editing an older brief must fix or remove its non-GitHub references before saving. Reopen if the AI learns to read other sources.
