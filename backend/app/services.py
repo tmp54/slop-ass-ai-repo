@@ -1,5 +1,7 @@
 """Handoff business logic. Every state change goes through `_transition`, guarded by state_machine."""
 
+import logging
+
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
@@ -9,6 +11,8 @@ from app.errors import ApiError
 from app.models import BriefVersion, Confirmation, Handoff, Question, Restatement, Transition, utcnow
 from app.schemas import HandoffCreate
 from app.state_machine import Actor, HandoffAction, HandoffEvent, HandoffState, check_action, next_state
+
+log = logging.getLogger(__name__)
 
 
 def get_handoff(db: Session, handoff_id: int) -> Handoff:
@@ -78,7 +82,10 @@ def create_handoff(db: Session, data: HandoffCreate) -> Handoff:
     db.commit()
     try:
         _draft(db, handoff, Actor.AI)
-    except ai.AIPipelineError:
+    # Any failure, not just AIPipelineError: the handoff is already saved, and a 500 would read as
+    # "backend down" in the browser, so the sender would submit it again.
+    except Exception:
+        log.exception('AI draft failed for handoff %s', handoff.id)
         db.rollback()
     return handoff
 

@@ -32,11 +32,13 @@ def test_submit_creates_ai_drafted_handoff_with_audit_trail(client: TestClient) 
     assert all(t['created_at'].endswith('Z') for t in body['transitions'])
 
 
+# RuntimeError stands for any unexpected failure, e.g. a typo in AI_PIPELINE
+@pytest.mark.parametrize('error', [AIPipelineError('down'), RuntimeError('bug')])
 def test_ai_failure_on_submit_leaves_submitted_and_retry_works(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, error: Exception
 ) -> None:
     def boom(notes: str, links: list[str]) -> Never:
-        raise AIPipelineError('down')
+        raise error
 
     monkeypatch.setattr(interface, 'draft_brief', boom)
     body = create(client).json()
