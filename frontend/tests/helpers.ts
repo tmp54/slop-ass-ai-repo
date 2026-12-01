@@ -3,11 +3,12 @@ import type { VueQueryPluginOptions } from '@tanstack/vue-query'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { vi } from 'vitest'
-import type { Component } from 'vue'
+import type { Component, Plugin } from 'vue'
 import { defineComponent, h, provide, ref } from 'vue'
 
 import type { HandoffDetail } from '@api/generated/handoff.schemas'
 import { queryClient } from '@api/query'
+import { TooltipProvider } from '@components/ui/tooltip'
 import type { Handoff } from '@composables/useHandoff'
 import { HANDOFF, useHandoff } from '@composables/useHandoff'
 
@@ -79,6 +80,15 @@ export function resetState() {
   queryClient.clear()
 }
 
+/** Mounts `component` the way App.vue renders views: with the query client and inside a TooltipProvider. */
+export function mountInApp(
+  component: Component,
+  { props = {}, plugins = [] }: { props?: Record<string, unknown>; plugins?: Array<Plugin> } = {},
+) {
+  const Host = defineComponent({ setup: () => () => h(TooltipProvider, () => h(component, props)) })
+  return mount(Host, { global: { plugins: [queryPlugin, ...plugins] } })
+}
+
 /** Let fetches resolve and vue-query (which batches with setTimeout) publish the results. */
 export async function settle() {
   await flushPromises()
@@ -92,7 +102,7 @@ export async function mountWithHandoff(child: Component | null = null, id = 1) {
     setup() {
       handoff = useHandoff(ref(id))
       provide(HANDOFF, handoff)
-      return () => (child ? h(child) : null)
+      return () => h(TooltipProvider, () => (child ? h(child) : null))
     },
   })
   const w = mount(Host, { global: { plugins: [queryPlugin] } })

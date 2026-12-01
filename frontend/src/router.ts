@@ -4,14 +4,21 @@ import { useSessionStore } from '@stores/session'
 
 export const router = createRouter({
   history: createWebHistory(),
+  // Back and forward restore the old position; any other navigation starts at the top.
+  scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
   routes: [
-    { path: '/', name: 'role', component: () => import('@views/RolePickerView.vue') },
-    { path: '/handoffs', name: 'list', component: () => import('@views/HandoffListView.vue') },
+    { path: '/', name: 'role', component: () => import('@views/RolePickerView.vue'), meta: { public: true } },
+    {
+      path: '/handoffs',
+      name: 'list',
+      component: () => import('@views/HandoffListView.vue'),
+      meta: { title: 'Handoffs' },
+    },
     {
       path: '/handoffs/new',
       name: 'new',
       component: () => import('@views/NewHandoffView.vue'),
-      meta: { role: 'sender' },
+      meta: { role: 'sender', title: 'New handoff' },
     },
     {
       path: String.raw`/handoffs/:id(\d+)`,
@@ -19,16 +26,26 @@ export const router = createRouter({
       component: () => import('@views/HandoffView.vue'),
       props: (r) => ({ id: Number(r.params.id) }),
     },
-    { path: '/:pathMatch(.*)*', redirect: '/' },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('@views/NotFoundView.vue'),
+      meta: { public: true, title: 'Page not found' },
+    },
   ],
 })
 
 router.beforeEach((to) => {
   const session = useSessionStore()
-  if (to.name !== 'role' && !session.role) {
+  if (!to.meta.public && !session.role) {
     return { name: 'role' }
   }
   if (to.meta.role && to.meta.role !== session.role) {
     return { name: 'list' }
   }
+})
+
+// HandoffView sets its own title once the handoff has loaded.
+router.afterEach((to) => {
+  document.title = typeof to.meta.title === 'string' ? `${to.meta.title} · Handoff` : 'Handoff'
 })

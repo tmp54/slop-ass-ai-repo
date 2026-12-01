@@ -6,8 +6,8 @@ This file covers AI used to build the project. Rules for the product's own AI pi
 
 We use AI coding assistants, currently Claude Code and Codex, to write code, tests and documentation and to discuss design options. A human reviews and edits everything AI produces before it is merged.
 
-- Shared AI instructions are committed: `AGENTS.md` (Claude Code reads it through `CLAUDE.md`, which imports it) and shared skills. Changes to them are reviewed like code, because they change what the AI does for everyone.
-- Shared skills live in `.agents/skills/`, with symlinks in `.claude/skills/` so Claude Code finds them. They are installed with the `skills` CLI and pinned in `skills-lock.json`. Read a third-party skill before adding or updating it: it becomes instructions the AI follows.
+- Shared AI instructions are committed: `AGENTS.md` (Claude Code reads it through `CLAUDE.md`, which imports it) and `skills-lock.json`, which pins the shared skills. Changes to them are reviewed like code, because they change what the AI does for everyone.
+- The shared skills themselves are not committed. Each developer restores them from `skills-lock.json` with `pnpm exec skills experimental_install --agent claude-code codex` (again after the lock file changes). That puts them in `.agents/skills/`, where Codex reads them, and symlinks them into `.claude/skills/` for Claude Code; both folders are gitignored. Add or update a skill with the `skills` CLI (`pnpm exec skills add <source>`, `pnpm exec skills update`) and commit only the lock file. Read a third-party skill before adding or updating it: it becomes instructions the AI follows.
 - Personal skills, plugins and settings stay out of the repo. Their output follows the same rules as any other AI output.
 - AI may read `.env` while debugging, but secrets are redacted wherever its output shows them and never go into a prompt log, PR or commit.
 - AI commits only when a human asks, and never pushes or merges on its own.

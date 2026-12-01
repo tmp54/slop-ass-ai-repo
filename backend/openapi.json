@@ -1073,111 +1073,6 @@
         }
       }
     },
-    "/handoffs/{handoff_id}/complete": {
-      "post": {
-        "summary": "Complete",
-        "operationId": "complete",
-        "parameters": [
-          {
-            "name": "handoff_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Handoff Id"
-            }
-          },
-          {
-            "name": "x-role",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Role"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HandoffDetail"
-                }
-              }
-            }
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "502": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Bad Gateway"
-          }
-        }
-      }
-    },
     "/handoffs/{handoff_id}/questions": {
       "post": {
         "summary": "Ask Question",
@@ -1734,12 +1629,12 @@
       },
       "HandoffEvent": {
         "type": "string",
-        "enum": ["submit", "draft", "approve", "restate", "request_revision", "confirm", "complete"],
+        "enum": ["submit", "draft", "approve", "restate", "request_revision", "confirm"],
         "title": "HandoffEvent"
       },
       "HandoffState": {
         "type": "string",
-        "enum": ["submitted", "ai_drafted", "sender_approved", "receiver_restated", "sender_confirmed", "completed"],
+        "enum": ["submitted", "ai_drafted", "sender_approved", "receiver_restated", "completed"],
         "title": "HandoffState"
       },
       "HandoffSummary": {

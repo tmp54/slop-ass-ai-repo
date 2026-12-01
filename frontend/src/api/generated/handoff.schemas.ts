@@ -113,7 +113,6 @@ export const HandoffState = {
   ai_drafted: 'ai_drafted',
   sender_approved: 'sender_approved',
   receiver_restated: 'receiver_restated',
-  sender_confirmed: 'sender_confirmed',
   completed: 'completed',
 } as const
 
@@ -142,7 +141,6 @@ export const HandoffEvent = {
   restate: 'restate',
   request_revision: 'request_revision',
   confirm: 'confirm',
-  complete: 'complete',
 } as const
 
 export interface Transition {

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { HandoffDetail } from '@api/generated/handoff.schemas'
 import SenderActions from '@components/SenderActions.vue'
 import { useSessionStore } from '@stores/session'
-import { detail, mountWithHandoff, resetState, stubFetch } from '@tests/helpers'
+import { detail, mountWithHandoff, resetState, settle, stubFetch } from '@tests/helpers'
 
 beforeEach(() => {
   resetState()
@@ -21,20 +21,20 @@ describe('SenderActions', () => {
     expect(w.find('[data-test=confirm]').exists()).toBe(true)
     expect(w.find('[data-test=complete]').exists()).toBe(false)
   })
-  it('offers complete as its own step after confirm', async () => {
-    const { w } = await withEvents(['complete']).mounted
-    expect(w.find('[data-test=complete]').exists()).toBe(true)
-    expect(w.find('[data-test=confirm]').exists()).toBe(false)
-  })
-  it('requires a comment for revision', async () => {
+  it('requires a comment for revision in its dialog', async () => {
     const { f, mounted } = withEvents(['confirm', 'request_revision'])
     const { w } = await mounted
     await w.get('[data-test=revise]').trigger('click')
+    await settle()
+    const form = document.body.querySelector('[data-test=revise-form]')
+    form?.dispatchEvent(new Event('submit'))
+    await settle()
     expect(f.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
-    expect(w.text()).toContain('Explain what')
+    expect(form?.textContent).toContain('Explain what the receiver should correct.')
+    w.unmount()
   })
   it('renders nothing when no events allow it', async () => {
     const { w } = await withEvents([]).mounted
-    expect(w.find('section').exists()).toBe(false)
+    expect(w.find('button').exists()).toBe(false)
   })
 })

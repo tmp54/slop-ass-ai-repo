@@ -1,2 +1,7 @@
 node_modules/
 .env
+__pycache__/
+# Agent skills, restored from skills-lock.json by `pnpm exec skills experimental_install`
+.agents/
+.claude/skills/
+.claude/settings.local.json

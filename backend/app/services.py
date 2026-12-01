@@ -115,10 +115,6 @@ def approve(db: Session, handoff: Handoff, actor: Actor) -> Handoff:
     return _simple_transition(db, handoff, HandoffEvent.APPROVE, actor)
 
 
-def complete(db: Session, handoff: Handoff, actor: Actor) -> Handoff:
-    return _simple_transition(db, handoff, HandoffEvent.COMPLETE, actor)
-
-
 def restate(db: Session, handoff: Handoff, actor: Actor, text: str) -> Handoff:
     target = next_state(HandoffState(handoff.state), HandoffEvent.RESTATE, actor)
     brief = current_brief(handoff)

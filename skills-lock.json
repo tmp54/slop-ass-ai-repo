@@ -21,6 +21,20 @@
       "sourceType": "github",
       "skillPath": "skills/productivity/grilling/SKILL.md",
       "computedHash": "485451958784497cd4c4dbea13cb5bbb579da58fac0d0e45f3bcb310fab68ac7"
+    },
+    "shadcn-vue": {
+      "source": "unovue/shadcn-vue",
+      "commit": "eba11c3b87259a46826c6372bb794ef7fcc98127",
+      "sourceType": "github",
+      "skillPath": "skills/shadcn-vue/SKILL.md",
+      "computedHash": "a5a9b576670e98117b103e966dccb833386d4a616cd7e42d338ea8fa7c3f32fe"
+    },
+    "ui-ux-pro-max": {
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "commit": "a45cc5703bdfaa7899fa09143892b563eb1c7ccc",
+      "sourceType": "github",
+      "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
+      "computedHash": "c41b23c3e265d2331b40a33813f5fd163f4a93063d934f9adbc863874a6c141d"
     }
   }
 }

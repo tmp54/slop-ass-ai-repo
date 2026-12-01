@@ -42,19 +42,26 @@ const statuses = (w: Awaited<ReturnType<typeof mountWithHandoff>>['w']) =>
   w.findAll('[data-test=question-status]').map((x) => x.text())
 
 describe('QuestionsPanel', () => {
-  it('labels both statuses and only offers an answer for unanswered questions', async () => {
+  it('labels both statuses and offers an answer only for unanswered questions, on request', async () => {
     const { w } = await withQuestions().mounted
     expect(statuses(w)).toEqual(['Answered', 'Unanswered'])
-    expect(w.find('#ans-1').exists()).toBe(false)
-    expect(w.find('#ans-2').exists()).toBe(true)
     expect(w.text()).toContain('Original')
+    expect(w.findAll('[data-test=start-answer]')).toHaveLength(1)
+    expect(w.find('textarea').exists()).toBe(false)
+    await w.get('[data-test=start-answer]').trigger('click')
+    expect(w.find('#ans-2').exists()).toBe(true)
+    await w.get('#ans-2').setValue('draft')
+    await w.get('button[type=button]').trigger('click') // Cancel
+    expect(w.find('#ans-2').exists()).toBe(false)
+    expect(w.find('[data-test=start-answer]').exists()).toBe(true)
   })
 
   it('rejects blank answers without calling the API', async () => {
     const { f, mounted } = withQuestions()
     const { w } = await mounted
+    await w.get('[data-test=start-answer]').trigger('click')
     await w.get('#ans-2').setValue('  \t ')
-    await w.get('button').trigger('click')
+    await w.get('[data-test=send-answer]').trigger('submit')
     expect(f.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
     expect(w.text()).toContain('Enter an answer.')
   })
@@ -65,8 +72,9 @@ describe('QuestionsPanel', () => {
     const sent = { ...unanswered, answer: 'Response', answered_at: '2026-01-01T02:00:00Z' }
     routes['POST /handoffs/1/questions/2/answer'] = sent
     routes['GET /handoffs/1'] = detail({ state: 'sender_approved', available_events: [], questions: [answered, sent] })
+    await w.get('[data-test=start-answer]').trigger('click')
     await w.get('#ans-2').setValue('  Response  ')
-    await w.get('button').trigger('click')
+    await w.get('[data-test=send-answer]').trigger('submit')
     await settle()
     expect(callsTo(f, 'POST /handoffs/1/questions/2/answer')[0][1]?.body).toBe(JSON.stringify({ answer: 'Response' }))
     expect(w.find('#ans-2').exists()).toBe(false)

@@ -686,58 +686,6 @@ export const useConfirm = <TError = ErrorType<ErrorBody>, TContext = unknown>(
   return useMutation(getConfirmMutationOptions(options), queryClient)
 }
 
-export const getCompleteUrl = (handoffId: number) => {
-  return `/handoffs/${handoffId}/complete`
-}
-
-/**
- * @summary Complete
- */
-export const complete = async (handoffId: number, options?: Parameters<typeof request>[1]): Promise<HandoffDetail> => {
-  return request<HandoffDetail>(getCompleteUrl(handoffId), {
-    ...options,
-    method: 'POST',
-  })
-}
-
-export const getCompleteMutationKey = () => ['complete'] as const
-
-export const getCompleteMutationOptions = <TError = ErrorType<ErrorBody>, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<Awaited<ReturnType<typeof complete>>, TError, CompleteMutationVariables, TContext>
-  request?: SecondParameter<typeof request>
-}): UseMutationOptions<Awaited<ReturnType<typeof complete>>, TError, CompleteMutationVariables, TContext> => {
-  const mutationKey = getCompleteMutationKey()
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined }
-
-  const mutationFn: MutationFunction<Awaited<ReturnType<typeof complete>>, CompleteMutationVariables> = (props) => {
-    const { handoffId } = props ?? {}
-
-    return complete(handoffId, requestOptions)
-  }
-
-  return { mutationFn, ...mutationOptions }
-}
-
-export type CompleteMutationResult = NonNullable<Awaited<ReturnType<typeof complete>>>
-
-export type CompleteMutationError = ErrorType<ErrorBody>
-export type CompleteMutationVariables = { handoffId: number }
-
-/** @summary Complete */
-export const useComplete = <TError = ErrorType<ErrorBody>, TContext = unknown>(
-  options?: {
-    mutation?: UseMutationOptions<Awaited<ReturnType<typeof complete>>, TError, CompleteMutationVariables, TContext>
-    request?: SecondParameter<typeof request>
-  },
-  queryClient?: QueryClient,
-): UseMutationReturnType<Awaited<ReturnType<typeof complete>>, TError, CompleteMutationVariables, TContext> => {
-  return useMutation(getCompleteMutationOptions(options), queryClient)
-}
-
 export const getAskQuestionUrl = (handoffId: number) => {
   return `/handoffs/${handoffId}/questions`
 }

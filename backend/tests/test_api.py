@@ -53,16 +53,13 @@ def test_full_happy_path(client: TestClient) -> None:
     restated = client.post(f'/handoffs/{hid}/restatements', json={'text': 'Next: finish X'}, headers=RECEIVER)
     assert restated.status_code == 201
     assert restated.json()['restatements'][0]['misunderstandings']
-    confirmed = client.post(f'/handoffs/{hid}/confirm', json={'comment': 'good'}, headers=SENDER).json()
-    assert confirmed['state'] == 'sender_confirmed'
-    done = client.post(f'/handoffs/{hid}/complete', headers=SENDER).json()
+    done = client.post(f'/handoffs/{hid}/confirm', json={'comment': 'good'}, headers=SENDER).json()
     assert done['state'] == 'completed'
     assert [t['to_state'] for t in done['transitions']] == [
         'submitted',
         'ai_drafted',
         'sender_approved',
         'receiver_restated',
-        'sender_confirmed',
         'completed',
     ]
     assert done['confirmations'][0]['accepted'] is True
@@ -94,14 +91,12 @@ def test_request_revision_requires_comment(client: TestClient) -> None:
 
 # (path, role, body, states in which it is invalid)
 INVALID_STATE_CALLS = [
-    ('approve', SENDER, None, ['sender_approved', 'receiver_restated', 'sender_confirmed', 'completed']),
-    ('restatements', RECEIVER, {'text': 'x'}, ['ai_drafted', 'receiver_restated', 'sender_confirmed', 'completed']),
-    ('request-revision', SENDER, {'comment': 'c'}, ['ai_drafted', 'sender_approved', 'sender_confirmed', 'completed']),
-    ('confirm', SENDER, None, ['ai_drafted', 'sender_approved', 'sender_confirmed', 'completed']),
-    ('complete', SENDER, None, ['ai_drafted', 'sender_approved', 'receiver_restated', 'completed']),
-    ('draft', SENDER, None, ['sender_approved', 'receiver_restated', 'sender_confirmed', 'completed']),
+    ('approve', SENDER, None, ['sender_approved', 'receiver_restated', 'completed']),
+    ('restatements', RECEIVER, {'text': 'x'}, ['ai_drafted', 'receiver_restated', 'completed']),
+    ('request-revision', SENDER, {'comment': 'c'}, ['ai_drafted', 'sender_approved', 'completed']),
+    ('confirm', SENDER, None, ['ai_drafted', 'sender_approved', 'completed']),
+    ('draft', SENDER, None, ['sender_approved', 'receiver_restated', 'completed']),
 ]
-STATE_ORDER = ['ai_drafted', 'sender_approved', 'receiver_restated', 'sender_confirmed', 'completed']
 
 
 @pytest.mark.parametrize('path,role,body,states', INVALID_STATE_CALLS)
@@ -126,7 +121,6 @@ def test_invalid_state_gives_409_and_changes_nothing(
         ('restatements', SENDER, {'text': 'x'}, 'sender_approved'),
         ('request-revision', RECEIVER, {'comment': 'c'}, 'receiver_restated'),
         ('confirm', RECEIVER, None, 'receiver_restated'),
-        ('complete', RECEIVER, None, 'sender_confirmed'),
         ('draft', RECEIVER, None, 'ai_drafted'),
     ],
 )
@@ -142,7 +136,7 @@ def test_wrong_role_gives_403(
 
 def test_ai_role_header_is_rejected_everywhere(client: TestClient) -> None:
     hid = create(client).json()['id']
-    for method, path in [('post', f'{hid}/approve'), ('post', f'{hid}/complete'), ('get', str(hid))]:
+    for method, path in [('post', f'{hid}/approve'), ('post', f'{hid}/confirm'), ('get', str(hid))]:
         r = getattr(client, method)(f'/handoffs/{path}', headers={'X-Role': 'ai'})
         assert r.status_code == 400 and r.json()['error']['code'] == 'invalid_role'
 
@@ -217,7 +211,7 @@ def test_questions_are_counted_and_answerable(client: TestClient) -> None:
 
 def test_questions_closed_after_confirmation(client: TestClient) -> None:
     hid = create(client).json()['id']
-    advance(client, hid, 'sender_confirmed')
+    advance(client, hid, 'completed')
     r = client.post(f'/handoffs/{hid}/questions', json={'text': 'q'}, headers=RECEIVER)
     assert r.status_code == 409
 
@@ -303,8 +297,7 @@ def test_completed_handoff_rejects_questions_and_answers(client: TestClient) -> 
     advance(client, hid, 'sender_approved')
     qid = client.post(f'/handoffs/{hid}/questions', json={'text': 'q'}, headers=RECEIVER).json()['id']
     client.post(f'/handoffs/{hid}/restatements', json={'text': 'I do X'}, headers=RECEIVER)
-    client.post(f'/handoffs/{hid}/confirm', headers=SENDER)
-    assert client.post(f'/handoffs/{hid}/complete', headers=SENDER).status_code == 200
+    assert client.post(f'/handoffs/{hid}/confirm', headers=SENDER).status_code == 200
     before = get(client, hid)
     assert client.post(f'/handoffs/{hid}/questions', json={'text': 'late'}, headers=RECEIVER).status_code == 409
     assert (
