@@ -32,6 +32,10 @@ that role may perform the operation (see `state-machine.md`).
 **Visibility.** For `receiver`, `brief` and `notes` in `HandoffDetail` are `null` and `links` is `[]` until the state
 reaches `sender_approved` (D-017).
 
+**GitHub links only.** `HandoffCreate.links` and every reference URL in `PUT /handoffs/{id}/brief` must be an
+http(s) link on `github.com` or `www.github.com`; anything else gives `422 validation_error` (D-018). Briefs saved
+before this rule may still cite other links, so responses can contain them.
+
 ## Polling
 
 Poll `GET /handoffs/{id}` every few seconds (the frontend uses 5 s). There is no push channel.

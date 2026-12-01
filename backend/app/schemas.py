@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
+from urllib.parse import urlsplit
 
 from pydantic import AfterValidator, AnyHttpUrl, BaseModel, ConfigDict, Field, PlainSerializer
 
@@ -57,10 +58,28 @@ def _not_blank(value: str) -> str:
 NonBlank = Annotated[str, AfterValidator(_not_blank)]
 
 
+def is_github_url(url: str) -> bool:
+    """An http(s) link on github.com: the AI reads only GitHub PRs and issues, so briefs cite nothing else (D-018)."""
+    try:
+        parts = urlsplit(url)
+        return parts.scheme in ('http', 'https') and parts.hostname in ('github.com', 'www.github.com')
+    except ValueError:  # malformed, e.g. an unclosed IPv6 bracket
+        return False
+
+
+def _github(url: AnyHttpUrl) -> AnyHttpUrl:
+    if not is_github_url(str(url)):
+        raise ValueError('must be a github.com link')
+    return url
+
+
+GitHubUrl = Annotated[AnyHttpUrl, AfterValidator(_github)]
+
+
 class HandoffCreate(BaseModel):
     title: NonBlank = Field(min_length=1, max_length=200)
     notes: NonBlank = Field(min_length=1, max_length=20000)
-    links: list[AnyHttpUrl] = Field(default_factory=list, max_length=20)
+    links: list[GitHubUrl] = Field(default_factory=list, max_length=20)
 
 
 class TextBody(BaseModel):

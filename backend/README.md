@@ -26,7 +26,7 @@ GITHUB_TOKEN=<read-only token, optional but avoids rate limits and allows privat
 Then restart the server. Behaviour:
 
 - `draft_brief` fetches GitHub PR/issue title, description, comments and changed file names (diffs truncated) with the token.
-  Failed fetches (private, deleted, rate-limited, non-GitHub links) become a gap `content not fetched: <url>`.
+  The API accepts only github.com links (D-018). Failed fetches (private, deleted, rate-limited, or not a PR or issue) become a gap `content not fetched: <url>`.
   Fetched text is passed to the model as fenced, untrusted data.
 - Model output is requested through structured outputs (`output_config.format`, schema from the Pydantic model; D-005) and validated with Pydantic; malformed output is retried once.
   Timeouts, API errors, a missing `ANTHROPIC_API_KEY`, or output still malformed after the retry raise `AIPipelineError` (HTTP 502).

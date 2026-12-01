@@ -225,3 +225,18 @@ AI involvement levels (use the highest that applies):
 **AI involvement:** Recommended, Claude Code (`claude-opus-5-5`). Claude found the mismatch in a repo audit and recommended hiding the notes; tmp54 accepted. Claude wrote the backend, test, doc and frontend changes.
 **Evidence:** No prompt log. `tests/test_api.py::test_receiver_cannot_see_brief_notes_or_links_before_approval` and the `HandoffView` test for a receiver before approval.
 **Consequences:** Any new field that carries the sender's input gets the same rule in `views.detail`. Reopen if receivers need context before approval, for example to accept or decline a handoff.
+
+## D-018 — 2026-12-02 — Links and brief references must be github.com links
+
+**Decided by:** tmp54
+**Context:** A sender could submit any http(s) link with a handoff and type any text as a reference URL when editing the brief. The AI pipeline reads only GitHub PRs and issues (D-004), so any other link became a "content not fetched" gap, and a reference URL could even be a `javascript:` link (the frontend stopped rendering those as links in an earlier fix). tmp54 asked for the backend to accept only GitHub references, with matching frontend changes. The AI builds the brief's references from the submitted links, so restricting references alone would leave AI-drafted briefs that the sender could not save without deleting references.
+**Options considered:**
+
+1. **Restrict both the submitted links and the brief's reference URLs**: + the brief only cites what the AI can read; AI-drafted references always pass / − links to docs or other trackers can't be attached any more
+2. **Restrict only the brief's references, and have the AI drop non-GitHub links from them**: + any link can still go in the notes card / − two rules for what is really one list, and pipeline and stub changes
+
+**Decision:** Option 1. A link is accepted when its scheme is http or https and its host is `github.com` or `www.github.com`. `HandoffCreate.links` validates this in the schema (`GitHubUrl`). For the brief, `services.edit_brief` checks the references and returns `422 validation_error`, because `schemas.Reference` also validates stored briefs when they're read, and briefs saved before this rule may cite other links. The New handoff form and the brief editor flag non-GitHub links before sending, using `isGitHubUrl()`.
+**Why:** We accept losing non-GitHub links, because the AI could never read them and the form already asked for GitHub PR and issue links. Checking stored briefs only on write keeps old briefs readable without a data migration.
+**AI involvement:** Recommended, Claude Code (`claude-opus-5-5`). Claude recommended covering the submitted links as well as the references, and checking edits in the service rather than on `Reference`; tmp54 chose to cover both. Claude wrote the backend, frontend, tests and docs.
+**Evidence:** No prompt log. `tests/test_api.py` (`test_submit_validation`, `test_edit_brief_rejects_references_outside_github`), `src/utils/__tests__/text.test.ts` and `src/components/__tests__/BriefEditor.test.ts`.
+**Consequences:** Other GitHub hosts (gist, GitHub Enterprise) and non-GitHub trackers are rejected. A sender editing an older brief must fix or remove its non-GitHub references before saving. Reopen if the AI learns to read other sources.

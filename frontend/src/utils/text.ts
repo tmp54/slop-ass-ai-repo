@@ -20,3 +20,8 @@ export function isHttpUrl(s: string): boolean {
     return false
   }
 }
+
+/** The backend accepts only these as links and brief references (D-018). */
+export function isGitHubUrl(s: string): boolean {
+  return isHttpUrl(s) && ['github.com', 'www.github.com'].includes(new URL(s).hostname)
+}

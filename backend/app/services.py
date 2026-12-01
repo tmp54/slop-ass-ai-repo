@@ -9,7 +9,7 @@ from app.ai import interface as ai
 from app.ai.interface import BriefDraft
 from app.errors import ApiError
 from app.models import BriefVersion, Confirmation, Handoff, Question, Restatement, Transition, utcnow
-from app.schemas import HandoffCreate
+from app.schemas import HandoffCreate, is_github_url
 from app.state_machine import Actor, HandoffAction, HandoffEvent, HandoffState, check_action, next_state
 
 log = logging.getLogger(__name__)
@@ -104,6 +104,9 @@ def redraft(db: Session, handoff: Handoff, actor: Actor) -> Handoff:
 
 
 def edit_brief(db: Session, handoff: Handoff, actor: Actor, content: BriefDraft) -> Handoff:
+    # Checked here, not on schemas.Reference: that model also reads stored briefs, which may predate D-018.
+    if bad := [r.url for r in content.references if not is_github_url(r.url)]:
+        raise ApiError(422, 'validation_error', f'References must be github.com links: {", ".join(bad)}')
     check_action(HandoffState(handoff.state), HandoffAction.EDIT_BRIEF, actor)
     _add_brief(db, handoff, content, source='sender')
     _touch(handoff)
