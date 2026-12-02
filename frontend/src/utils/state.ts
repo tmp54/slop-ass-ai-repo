@@ -1,5 +1,4 @@
 import type { Actor, HandoffDetail, HandoffEvent, HandoffState } from '@api/generated/handoff.schemas'
-import type { Role } from '@stores/session'
 
 export const STATE_ORDER: Array<HandoffState> = [
   'submitted',
@@ -18,7 +17,7 @@ export const STATE_LABEL: Record<HandoffState, string> = {
 }
 
 /** Who has to act next in each state; null once the handoff is complete. */
-export const TURN: Record<HandoffState, Role | null> = {
+export const TURN: Record<HandoffState, Actor | null> = {
   submitted: 'sender',
   ai_drafted: 'sender',
   sender_approved: 'receiver',
@@ -47,7 +46,7 @@ export interface NextStep {
 }
 
 /** What the viewer should do now, or what they are waiting for; null once the handoff is complete. */
-export function nextStep(role: Role, d: HandoffDetail): NextStep | null {
+export function nextStep(role: Actor, d: HandoffDetail): NextStep | null {
   if (d.state === 'completed') {
     return null
   }

@@ -7,29 +7,34 @@ import { apiError, detail, jsonResponse, resetState, stubFetch } from '@tests/he
 
 beforeEach(() => {
   resetState()
-  useSessionStore().setRole('sender')
 })
 
 describe('request (orval mutator)', () => {
-  it('sends X-Role and the JSON body to the configured base URL', async () => {
+  it('sends the bearer token and the JSON body to the configured base URL', async () => {
     vi.stubEnv('VITE_API_BASE_URL', 'http://x/')
     const f = stubFetch({ 'POST /handoffs': jsonResponse(detail(), 201) })
-    await createHandoff({ title: 't', notes: 'n', links: ['https://a.b'] })
+    await createHandoff({ receiver: 'bob', title: 't', notes: 'n', links: ['https://a.b'] })
     const [url, init] = f.mock.calls[0]
     expect(url).toBe('http://x/handoffs')
     expect(init?.method).toBe('POST')
-    expect(new Headers(init?.headers).get('X-Role')).toBe('sender')
+    expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer t')
     expect(new Headers(init?.headers).get('Content-Type')).toBe('application/json')
-    expect(init?.body).toBe(JSON.stringify({ title: 't', notes: 'n', links: ['https://a.b'] }))
+    expect(init?.body).toBe(JSON.stringify({ receiver: 'bob', title: 't', notes: 'n', links: ['https://a.b'] }))
   })
 
-  it('uses the current role on every request', async () => {
+  it('uses the current token on every request', async () => {
     const f = stubFetch({ 'GET /handoffs': [] })
     await listHandoffs()
-    useSessionStore().setRole('receiver')
+    useSessionStore().signIn({ username: 'bob', token: 't2' })
     await listHandoffs()
-    const roles = f.mock.calls.map(([, init]) => new Headers(init?.headers).get('X-Role'))
-    expect(roles).toEqual(['sender', 'receiver'])
+    const auth = f.mock.calls.map(([, init]) => new Headers(init?.headers).get('Authorization'))
+    expect(auth).toEqual(['Bearer t', 'Bearer t2'])
+  })
+
+  it('signs the user out when the backend rejects the token', async () => {
+    stubFetch({ 'GET /handoffs': apiError(401, 'unauthenticated') })
+    await expect(listHandoffs()).rejects.toMatchObject({ status: 401 })
+    expect(useSessionStore().current).toBeNull()
   })
 
   it('parses the contract error format into ApiError', async () => {
@@ -46,7 +51,7 @@ describe('request (orval mutator)', () => {
         422,
       ),
     })
-    const err = await createHandoff({ title: '', notes: '', links: [] }).catch((error: unknown) => error)
+    const err = await createHandoff({ receiver: '', title: '', notes: '', links: [] }).catch((error: unknown) => error)
     expect(err).toHaveProperty('details', [{ loc: ['body'] }])
   })
 

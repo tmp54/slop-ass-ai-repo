@@ -33,22 +33,20 @@ import { Skeleton } from '@components/ui/skeleton'
 import { Spinner } from '@components/ui/spinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@components/ui/tooltip'
 import { HANDOFF, useHandoff } from '@composables/useHandoff'
-import { useSessionStore } from '@stores/session'
 import { formatDateTime, formatRelative } from '@utils/date'
 import { ACTOR_LABEL, EVENT_LABEL, STATE_ORDER, nextStep } from '@utils/state'
 
 const props = defineProps<{ id: number }>()
 const handoff = useHandoff(toRef(props, 'id'))
 provide(HANDOFF, handoff)
-const session = useSessionStore()
 const editing = ref(false)
 const drafting = ref(false)
 const restatePanel = useTemplateRef('restatePanel')
 const questionsPanel = useTemplateRef('questionsPanel')
 
 const d = computed(() => handoff.detail)
-const isSender = computed(() => session.role === 'sender')
-const step = computed(() => (d.value && session.role ? nextStep(session.role, d.value) : null))
+const isSender = computed(() => d.value?.role === 'sender')
+const step = computed(() => (d.value ? nextStep(d.value.role, d.value) : null))
 const unanswered = computed(() => d.value?.questions.filter((q) => q.answer === null).length ?? 0)
 // The sender reviews the restatement next to the brief it restates.
 const comparing = computed(() => isSender.value && d.value?.state === 'receiver_restated' && !!d.value.brief)
@@ -80,7 +78,7 @@ watch(activity, (now, before) => {
     return
   }
   const last = d.value.transitions.at(-1)
-  if (now.transitions > before.transitions && last && last.actor !== 'ai' && last.actor !== session.role) {
+  if (now.transitions > before.transitions && last && last.actor !== 'ai' && last.actor !== d.value.role) {
     toast.info(`${ACTOR_LABEL[last.actor]} ${EVENT_LABEL[last.event]}`)
   } else if (isSender.value && now.questions > before.questions) {
     toast.info('The receiver asked a question')

@@ -31,14 +31,14 @@ export function describeError(e: unknown): string {
 /** Error type orval gives every generated hook: request() always throws ApiError. */
 export type ErrorType<_Body> = ApiError
 
-/** orval mutator: every generated call goes through here. Adds X-Role and maps the backend error shape to ApiError. */
+/** orval mutator: every generated call goes through here. Adds the bearer token and maps the backend error shape to ApiError. */
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   // Read per call so tests can point it elsewhere with vi.stubEnv.
   const baseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/$/, '')
   const headers = new Headers(init.headers)
-  const role = useSessionStore().role
-  if (role) {
-    headers.set('X-Role', role)
+  const session = useSessionStore()
+  if (session.current) {
+    headers.set('Authorization', `Bearer ${session.current.token}`)
   }
 
   let res: Response
@@ -72,8 +72,11 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
     } catch {
       /* non-JSON error body */
     }
+    if (code === 'unauthenticated') {
+      session.signOut() // the token was revoked or is unknown; the router guard sends the user to sign in
+    }
     throw new ApiError(res.status, code, message, details)
   }
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- responses are trusted to match the API contract
-  return (await res.json()) as T
+  return (res.status === 204 ? undefined : await res.json()) as T
 }

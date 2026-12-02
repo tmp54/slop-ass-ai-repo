@@ -1,20 +1,19 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import RestatementPanel from '@components/RestatementPanel.vue'
-import { useSessionStore } from '@stores/session'
 import { detail, mountWithHandoff, resetState, stubFetch } from '@tests/helpers'
 
 const at = '2026-01-01T00:00:00Z'
 
 beforeEach(() => {
   resetState()
-  useSessionStore().setRole('receiver')
 })
 
 describe('RestatementPanel', () => {
   it('shows attempts newest first with the sender’s revision comment', async () => {
     stubFetch({
       'GET /handoffs/1': detail({
+        role: 'receiver',
         state: 'sender_approved',
         available_events: ['restate'],
         restatements: [

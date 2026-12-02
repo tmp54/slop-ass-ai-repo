@@ -16,8 +16,7 @@ beforeEach(() => {
 })
 
 async function render(role: 'sender' | 'receiver', d: HandoffDetail | Response, routes: Record<string, unknown> = {}) {
-  useSessionStore().setRole(role)
-  routes['GET /handoffs/1'] = d
+  routes['GET /handoffs/1'] = d instanceof Response ? d : { ...d, role }
   stubFetch(routes)
   const router = createRouter({
     history: createMemoryHistory(),
@@ -150,12 +149,12 @@ describe('HandoffView', () => {
     w.unmount()
   })
 
-  it('shows the loading state, not the old role’s data, while switching role', async () => {
+  it('shows the loading state, not the old user’s data, while switching user', async () => {
     const routes: Record<string, unknown> = {}
     const w = await render('sender', detail(), routes)
     expect(w.find('#brief-h').exists()).toBe(true)
-    routes['GET /handoffs/1'] = detail({ brief: null, available_events: [], available_actions: [] })
-    useSessionStore().setRole('receiver')
+    routes['GET /handoffs/1'] = detail({ role: 'receiver', brief: null, available_events: [], available_actions: [] })
+    useSessionStore().signIn({ username: 'bob', token: 't2' })
     await w.vm.$nextTick()
     expect(w.find('[aria-busy=true]').exists()).toBe(true)
     expect(w.find('#brief-h').exists()).toBe(false)

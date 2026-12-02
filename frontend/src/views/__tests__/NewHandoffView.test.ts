@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
 
-import { useSessionStore } from '@stores/session'
 import { callsTo, detail, mountInApp, resetState, settle, stubFetch } from '@tests/helpers'
 import NewHandoffView from '@views/NewHandoffView.vue'
 
@@ -11,7 +10,6 @@ vi.mock('vue-sonner', () => ({ toast }))
 beforeEach(() => {
   resetState()
   vi.clearAllMocks()
-  useSessionStore().setRole('sender')
 })
 
 // Rendered through a RouterView, as in the app, so the leave guard is registered.
@@ -41,21 +39,23 @@ describe('NewHandoffView', () => {
     document.body.append(w.element) // focus() needs the element in the document
     await w.get('#links').setValue('https://github.com/a/b/pull/1 not-a-url https://gitlab.com/a/b')
     await w.get('form').trigger('submit')
+    expect(w.text()).toContain('Enter the username of the person taking over.')
     expect(w.text()).toContain('Give the handoff a title.')
     expect(w.text()).toContain('These aren’t GitHub links: not-a-url, https://gitlab.com/a/b')
-    expect(document.activeElement?.id).toBe('title')
+    expect(document.activeElement?.id).toBe('receiver')
     expect(f).not.toHaveBeenCalled()
     w.unmount()
   })
 
   it('submits trimmed values and opens the new handoff without asking to leave', async () => {
     const { w, f, router } = await render({ 'POST /handoffs': detail({ id: 7 }) })
+    await w.get('#receiver').setValue('  bob  ')
     await w.get('#title').setValue('  Payments  ')
     await w.get('#notes').setValue('Retries done')
     await w.get('form').trigger('submit')
     await settle()
     expect(callsTo(f, 'POST /handoffs')[0][1]?.body).toBe(
-      JSON.stringify({ title: 'Payments', notes: 'Retries done', links: [] }),
+      JSON.stringify({ receiver: 'bob', title: 'Payments', notes: 'Retries done', links: [] }),
     )
     expect(router.currentRoute.value.path).toBe('/handoffs/7')
     expect(toast.success).toHaveBeenCalled()
@@ -88,6 +88,7 @@ describe('NewHandoffView', () => {
 
   it('warns when the handoff was created without an AI draft', async () => {
     const { w } = await render({ 'POST /handoffs': detail({ id: 7, state: 'submitted', brief: null }) })
+    await w.get('#receiver').setValue('bob')
     await w.get('#title').setValue('T')
     await w.get('#notes').setValue('n')
     await w.get('form').trigger('submit')

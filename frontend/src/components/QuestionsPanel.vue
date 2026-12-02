@@ -10,12 +10,11 @@ import { Field, FieldError, FieldLabel } from '@components/ui/field'
 import { Spinner } from '@components/ui/spinner'
 import { Textarea } from '@components/ui/textarea'
 import { injectHandoff } from '@composables/useHandoff'
-import { useSessionStore } from '@stores/session'
 import { formatDateTime, formatRelative } from '@utils/date'
 import { scrollToTop } from '@utils/scroll'
 
 const handoff = injectHandoff()
-const session = useSessionStore()
+const isReceiver = computed(() => handoff.detail?.role === 'receiver')
 const root = useTemplateRef<HTMLElement>('root')
 defineExpose({
   /** Scrolls the panel into view and moves focus to it, so Tab continues with its first question. */
@@ -88,7 +87,7 @@ function stopAnswer(id: number) {
         </CardTitle>
         <CardDescription>
           {{
-            session.role === 'receiver'
+            isReceiver
               ? 'Ask the sender about anything in the brief that is unclear.'
               : 'Questions from the receiver about the brief.'
           }}
@@ -101,7 +100,7 @@ function stopAnswer(id: number) {
             <EmptyTitle class="text-base">No questions yet</EmptyTitle>
             <EmptyDescription>
               {{
-                session.role === 'receiver'
+                isReceiver
                   ? 'If something in the brief is unclear, ask before you restate the next steps.'
                   : handoff.can('answer_question')
                     ? 'You’ll see the receiver’s questions here as they ask them.'
@@ -183,9 +182,7 @@ function stopAnswer(id: number) {
                 Answer
               </Button>
             </template>
-            <p v-else-if="session.role === 'receiver'" class="text-sm text-muted-foreground">
-              Waiting for the sender to answer.
-            </p>
+            <p v-else-if="isReceiver" class="text-sm text-muted-foreground">Waiting for the sender to answer.</p>
           </li>
         </ul>
         <form v-if="handoff.can('ask_question') || sending === 'ask'" class="border-t pt-4" @submit.prevent="ask">

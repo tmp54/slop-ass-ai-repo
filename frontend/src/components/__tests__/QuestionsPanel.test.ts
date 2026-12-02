@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import type { HandoffDetail, Question } from '@api/generated/handoff.schemas'
 import QuestionsPanel from '@components/QuestionsPanel.vue'
-import { useSessionStore } from '@stores/session'
 import { callsTo, detail, mountWithHandoff, resetState, settle, stubFetch } from '@tests/helpers'
 
 const answered: Question = {
@@ -22,7 +21,6 @@ const unanswered: Question = {
 
 beforeEach(() => {
   resetState()
-  useSessionStore().setRole('sender')
 })
 
 function withQuestions(over: Partial<HandoffDetail> = {}) {

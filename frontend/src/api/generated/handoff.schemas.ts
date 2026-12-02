@@ -67,6 +67,20 @@ export interface Confirmation {
   created_at: string
 }
 
+export interface Credentials {
+  /**
+   * @minLength 3
+   * @maxLength 32
+   * @pattern ^[A-Za-z0-9_-]+$
+   */
+  username: string
+  /**
+   * @minLength 8
+   * @maxLength 128
+   */
+  password: string
+}
+
 export interface ErrorDetail {
   code: string
   message: string
@@ -89,6 +103,12 @@ export const HandoffAction = {
 } as const
 
 export interface HandoffCreate {
+  /**
+   * @minLength 3
+   * @maxLength 32
+   * @pattern ^[A-Za-z0-9_-]+$
+   */
+  receiver: string
   /**
    * @minLength 1
    * @maxLength 200
@@ -156,6 +176,9 @@ export interface HandoffDetail {
   title: string
   state: HandoffState
   question_count: number
+  role: Actor
+  sender: string
+  receiver: string
   created_at: string
   updated_at: string
   notes: string | null
@@ -174,6 +197,9 @@ export interface HandoffSummary {
   title: string
   state: HandoffState
   question_count: number
+  role: Actor
+  sender: string
+  receiver: string
   created_at: string
   updated_at: string
 }
@@ -184,6 +210,11 @@ export interface RevisionBody {
    * @maxLength 10000
    */
   comment: string
+}
+
+export interface Session {
+  username: string
+  token: string
 }
 
 export interface TextBody {

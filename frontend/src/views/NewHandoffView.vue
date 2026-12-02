@@ -31,15 +31,19 @@ const LIMITS = { title: 200, notes: 20_000, links: 20 }
 
 const { mutateAsync: create, isPending: busy, error, reset: resetError } = useCreateHandoff()
 const router = useRouter()
+const receiver = ref('')
 const title = ref('')
 const notes = ref('')
 const linksText = ref('')
 const submitted = ref(false)
 
 const links = computed(() => parseLinks(linksText.value))
-const hasInput = computed(() => !!(title.value || notes.value || linksText.value))
+const hasInput = computed(() => !!(receiver.value || title.value || notes.value || linksText.value))
 const errors = computed(() => {
-  const e: Partial<Record<'title' | 'notes' | 'links', string>> = {}
+  const e: Partial<Record<'receiver' | 'title' | 'notes' | 'links', string>> = {}
+  if (!receiver.value.trim()) {
+    e.receiver = 'Enter the username of the person taking over.'
+  }
   if (!title.value.trim()) {
     e.title = 'Give the handoff a title.'
   } else if (title.value.length > LIMITS.title) {
@@ -61,6 +65,7 @@ const errors = computed(() => {
 const shown = computed(() => (submitted.value ? errors.value : {}))
 
 function clear() {
+  receiver.value = ''
   title.value = ''
   notes.value = ''
   linksText.value = ''
@@ -70,16 +75,16 @@ function clear() {
 
 async function submit() {
   submitted.value = true
-  const first = (['title', 'notes', 'links'] as const).find((k) => errors.value[k])
+  const first = (['receiver', 'title', 'notes', 'links'] as const).find((k) => errors.value[k])
   if (first) {
     await nextTick()
     document.getElementById(first)?.focus()
     return
   }
   // A failure shows through `error`.
-  const d = await create({ data: { title: title.value.trim(), notes: notes.value.trim(), links: links.value } }).catch(
-    () => undefined,
-  )
+  const d = await create({
+    data: { receiver: receiver.value.trim(), title: title.value.trim(), notes: notes.value.trim(), links: links.value },
+  }).catch(() => undefined)
   if (d) {
     clear()
     await nextTick() // let the leave guard see the cleared form before navigating
@@ -124,6 +129,21 @@ async function submit() {
           <CardContent>
             <fieldset :disabled="busy" class="contents">
               <FieldGroup>
+                <Field :data-invalid="!!shown.receiver">
+                  <FieldLabel for="receiver">Receiver</FieldLabel>
+                  <Input
+                    id="receiver"
+                    v-model="receiver"
+                    autocomplete="off"
+                    placeholder="Their username"
+                    :aria-invalid="!!shown.receiver"
+                    aria-describedby="receiver-d receiver-e"
+                  />
+                  <FieldError v-if="shown.receiver" id="receiver-e">{{ shown.receiver }}</FieldError>
+                  <FieldDescription id="receiver-d">
+                    They must already have an account. Only you and they can open this handoff.
+                  </FieldDescription>
+                </Field>
                 <Field :data-invalid="!!shown.title">
                   <div class="flex items-baseline justify-between gap-2">
                     <FieldLabel for="title">Title</FieldLabel>
