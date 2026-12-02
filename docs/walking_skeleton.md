@@ -15,7 +15,7 @@
 1. This worksheet, filled in and saved in your repo as `docs/walking_skeleton.md`
 2. A link to the **merged pull request** from this session
 
-_Companion pages: `team_sessions_guide.md` (what both team sessions are for) and `merge_day_worksheet.md` (the next session)._
+_Companion pages: `team_sessions_guide.md` (what both team sessions are for) and `merge_day.md` (the next session)._
 
 **Before you start (5 minutes, everyone).** Each of you will build a piece, so make sure **everyone can clone the repo and run the project on their own machine**. You will also need **one shared screen** for connecting the pieces (Part 3b) and for the review (Part 4). API keys stay in environment variables. Never paste a key into the worksheet, the PR or a chat.
 
