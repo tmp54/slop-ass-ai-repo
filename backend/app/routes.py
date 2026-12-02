@@ -77,11 +77,11 @@ def create_handoff(body: HandoffCreate, db: Db, user: CurrentUser) -> HandoffDet
 
 @router.get('/handoffs')
 def list_handoffs(db: Db, user: CurrentUser) -> list[HandoffSummary]:
-    # selectinload: summary() counts questions, which would otherwise cost one query per handoff
+    # selectinload: summary() reads questions and both participants, which would otherwise cost queries per handoff
     handoffs = db.scalars(
         select(Handoff)
         .where(or_(Handoff.sender_id == user.id, Handoff.receiver_id == user.id))
-        .options(selectinload(Handoff.questions))
+        .options(selectinload(Handoff.questions), selectinload(Handoff.sender), selectinload(Handoff.receiver))
         .order_by(Handoff.id.desc())
     )
     return [views.summary(h, Actor.SENDER if h.sender_id == user.id else Actor.RECEIVER) for h in handoffs]
