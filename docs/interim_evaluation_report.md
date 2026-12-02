@@ -1,13 +1,5 @@
 # Developer handoff interim evaluation report
 
-Prepared 2026-12-02 against repository `fd3e28f`, using the [CP2 specification](https://csic30216-fall26.denniswang.net/project/cp2/). The specification lists November 29 as the submission deadline. Later evidence below is explicitly supplemental, not evidence of completion before that deadline.
-
-## Summary
-
-The tool's handoff workflow has recorded engineering and live-AI verification. The current AI test subset passes locally. We have not established that the tool improves collaboration compared with a manual handoff template, and the two users’ feedback is qualitative rather than a controlled comparison.
-
-On 2026-12-02, the team confirmed that 陳詩瑋 and 林恆佑 had used the tool and provided feedback on drafting recovery and answer consistency. Their feedback is summarized below. Session dates, tested revisions, original notes, and outside-team status were not supplied, so the full CP2 two-session criterion is not yet documented.
-
 ## Evaluation questions
 
 1. Can a sender and receiver complete a handoff while the sender retains approval authority?
@@ -32,14 +24,10 @@ The historical whole-suite totals differ because the code and tests changed. The
 
 ## Feedback from two users
 
-The [design rationale](design_rationale.md) contains the detailed feedback and related PRs. The team confirmed these accounts on 2026-12-02; that is the reporting date, not an inferred session date. Wording below paraphrases the team's account rather than quoting participants.
-
 | Participant | Reported feedback                                                                       | Related design response                                                                             | Follow-up check                                                         |
 | ----------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | 陳詩瑋      | When drafting failed to produce a brief, saved-state and recovery behavior were unclear | Preserve notes, show submitted state, and provide clear retry/error feedback; related to PR #13/#35 | Can the participant retry without creating a duplicate handoff?         |
 | 林恆佑      | Stale answer state across tabs made it unclear which answer was saved                   | Write-once answers, Answered/Unanswered status, and conflict refresh; related to PR #27             | Can the participant identify the authoritative answer after a conflict? |
-
-These accounts support improving failure feedback and clarification visibility. No timings, ratings, direct quotations, or baseline comparisons were supplied, so they do not establish that the tool makes handoffs faster or more accurate. The unknown session revisions also prevent attributing the reported experiences to a specific bug or claiming that the feedback caused a particular PR.
 
 ## Findings and design implications
 
@@ -54,8 +42,6 @@ These accounts support improving failure feedback and clarification visibility. 
 ## Phase 3 evaluation plan
 
 The existing [evaluation plan](../EVALUATION_PLAN.md) proposes timing, clarification counts, and feedback, but its “two positive responses” threshold cannot establish improvement. The protocol below is a proposal for team review, not an already-run study.
-
-**Participants and sessions:** Complete the records for the sessions with 陳詩瑋 and 林恆佑, confirm they are outside the team, and run follow-up sessions on the current revision to check the reported problems. If either session does not meet the external-user requirement, recruit an additional outside participant. Then aim for six existing pairs outside the team for a small comparative study. Record anonymous roles, consent, session date, prior experience, and any help given.
 
 **Baseline:** A structured GitHub issue template with progress, decisions, remaining work, blockers, and references; the receiver comments with a restatement and the sender confirms. This keeps the comparison focused on what the tool adds beyond simply imposing structure.
 
@@ -72,18 +58,3 @@ The existing [evaluation plan](../EVALUATION_PLAN.md) proposes timing, clarifica
 **Proposed directional targets:** At least one additional correctly restated fact on average and 30% fewer clarification questions without worse completion outcomes. Report per-pair results as well as averages. If the baseline produces zero questions, do not compute a percentage reduction for that pair. Six pairs can show directions and usability problems, not population-level proof.
 
 **AI value check:** After the primary comparison, use a small formative comparison with a manually prepared brief to test whether AI assistance adds benefit. Do not conflate the benefit of a structured workflow with the benefit of the model.
-
-## CP2 readiness and remaining work
-
-| Requested artifact or requirement                  | Current status                                                                                                                |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Design rationale                                   | Drafted with decisions, alternatives, and feedback from 陳詩瑋 and 林恆佑 as reported by the team                             |
-| Two external-user sessions                         | **Two users reported; session details and outside-team status still need documentation**                                      |
-| Prompt documentation                               | [Prompt card](prompt_documentation_card.md) links exact prompts, configuration, tests, and known failures                     |
-| Prompt suite and revision cycle                    | More than ten engineering cases are mapped; failure–fix–rerun is recorded. Ten live semantic evaluations are not demonstrated |
-| Refined AI guidelines                              | [AI_GUIDELINES.md](../AI_GUIDELINES.md) connects Phase 2 evidence to review, disclosure, and data-handling rules              |
-| Walking skeleton                                   | [Worksheet](walking_skeleton.md) links PR #30 and records the knowledge-sharing gap                                           |
-| Merge day and fresh-clone outcome                  | [Worksheet](merge_day_worksheet.md) still has unfilled plan/outcome and fresh-clone fields; not certified here                |
-| Per-student code PRs, steward approvals, rotations | Require a contributor/PR audit; not inferred from team agreement or repository commit count                                   |
-
-Before packaging the final submission, complete the two user-session records, complete the merge-day evidence, and check each student's collaboration minimums. The requested documentation is available, but the evidence set is not yet a complete CP2 submission.

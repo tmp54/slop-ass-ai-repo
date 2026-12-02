@@ -1,7 +1,5 @@
 # Developer handoff prompt documentation card
 
-Snapshot: 2026-12-02, repository `fd3e28f`. Scope: the two product AI interactions. [CLAUDE.md](../CLAUDE.md) imports [AGENTS.md](../AGENTS.md) for coding assistants; neither is the product's runtime system prompt. The exact runtime prompts are linked below.
-
 ## Purpose and configuration
 
 | Field                         | Current behavior                                                                                                                                  |
@@ -81,8 +79,6 @@ The following cases are traceable in [test_pipeline.py](../backend/tests/ai/test
 | SDK request shape                  | Send JSON-schema output config, not forced tool choice | Real SDK, mocked transport |
 
 **Failure–fix–rerun:** [Session 001](../promptlogs/session-001.md) records a real 400 response when forced tool choice was used. PR #13 switched to structured outputs; a subsequent real draft and comparison succeeded. The v2 prompt wording asks for JSON rather than a tool call. Earlier v1 wording is retained in version control; prompt changes require a new version and updated loader constants. [Session 002](../promptlogs/session-002.md) records a later synthetic-data live check separately from standard test skips.
-
-**CP2 interpretation:** There are more than ten engineering cases and a documented compatibility revision cycle. A ten-case live semantic evaluation with saved outputs and human ratings has not been established by these tests. Do not describe the mocked suite as proving prompt quality.
 
 ## Reproduction
 

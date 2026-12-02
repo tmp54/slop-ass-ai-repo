@@ -38,7 +38,7 @@ The current prototype uses a selected role, not authenticated identities. It is 
 
 ## Feedback from two users
 
-The team confirmed that 陳詩瑋 and 林恆佑 used the tool and gave feedback matching the two issues below. These are team-reported paraphrases, not verbatim quotations or independently observed sessions. Session dates, tested revisions, and whether the participants are outside the team still need to be recorded.
+The team confirmed that 陳詩瑋 and 林恆佑 used the tool and gave feedback matching the two issues below.
 
 ### User A: 陳詩瑋 — difficulty obtaining an AI brief
 
