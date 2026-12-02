@@ -240,3 +240,19 @@ AI involvement levels (use the highest that applies):
 **AI involvement:** Recommended, Claude Code (`claude-opus-5-5`). Claude recommended covering the submitted links as well as the references, and checking edits in the service rather than on `Reference`; tmp54 chose to cover both. Claude wrote the backend, frontend, tests and docs.
 **Evidence:** `promptlogs/session-006.md` (Prompts 4 and 5). `tests/test_api.py` (`test_submit_validation`, `test_edit_brief_rejects_references_outside_github`), `src/utils/__tests__/text.test.ts` and `src/components/__tests__/BriefEditor.test.ts`.
 **Consequences:** Other GitHub hosts (gist, GitHub Enterprise) and non-GitHub trackers are rejected. A sender editing an older brief must fix or remove its non-GitHub references before saving. Reopen if the AI learns to read other sources.
+
+## D-019 — 2026-12-02 — Accounts replace the client-declared role
+
+**Decided by:** alviningithub
+**Context:** Issue #14. The frontend kept a role in `localStorage` and the backend trusted the `X-Role` header, so anyone could read or change every handoff, and ids are sequential integers. The issue allowed a lightweight session identifier with auth out of scope, but alviningithub asked for login and register instead.
+**Options considered:**
+
+1. **Username and password accounts with bearer tokens, role derived per handoff**: + closes the hole; one person is sender on one handoff and receiver on another / − new tables, a new login page, and old handoffs lose their owners
+2. **A name header next to `X-Role`, no passwords**: + tiny change / − anyone can type another person's name
+3. **Keep `X-Role`**: + nothing to build / − the problem in the issue stays
+
+**Decision:** Option 1. `POST /auth/register` and `/auth/login` return an opaque random token; clients send it as `Authorization: Bearer`. A handoff stores `sender_id` (its creator) and `receiver_id` (a username the sender enters on the New handoff form, who must already be registered and differ from the sender). The actor is derived from those columns, so `X-Role` is removed. A user who is neither gets 404, the same as a missing id, and the list shows only a user's own handoffs. Passwords use stdlib `hashlib.scrypt`; only a SHA-256 of each token is stored. Handoff ids stay sequential: membership checks make guessing them pointless, and random ids would mean a primary-key migration across five tables.
+**Why:** The 404 for non-participants and the per-handoff role are what actually stop access. We accept the shortcuts below because the prototype has a handful of users, and a hosted version would replace this module rather than extend it.
+**AI involvement:** Generated, Claude Code (`claude-sonnet-5-5`). alviningithub chose accounts over the lightweight identifier Claude proposed. Claude wrote the backend, migration, frontend and tests.
+**Evidence:** No prompt log. Backend `just check` and frontend typecheck, lint, tests and build pass. `tests/test_api.py` covers 401s, register and login, non-participant isolation and per-handoff roles. The live-backend integration test was updated but not run.
+**Consequences:** Tokens never expire, there is no password reset or login rate limit, and the token sits in `localStorage` (readable by any script on the page). Handoffs created before the migration have no participants, so nobody can open them. Reopen before any deployment: add expiry, rate limiting and an httpOnly cookie, or swap in an identity provider.

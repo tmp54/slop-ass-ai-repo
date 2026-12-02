@@ -9,9 +9,15 @@ only what the schema can't express.
 
 ## Conventions
 
-**Role.** Every endpoint except `GET /health` requires header `X-Role: sender` or `X-Role: receiver`.
-Missing or any other value (including `ai`) gives `400 invalid_role`. The state machine decides whether
-that role may perform the operation (see `state-machine.md`).
+**Authentication.** Every endpoint except `GET /health`, `POST /auth/register` and `POST /auth/login` requires
+`Authorization: Bearer <token>`, the token returned by register or login. A missing or unknown token gives
+`401 unauthenticated`. Usernames are case-insensitive and stored lowercase. Prototype-only: tokens never expire
+and nothing limits login attempts (D-019).
+
+**Role.** There is no role header. The caller is the `sender` of the handoffs they created and the `receiver`
+of those that name them as receiver; for anyone else the handoff does not exist (`404 not_found`, the same as a
+missing id). `HandoffSummary.role` tells a client which part the caller plays. The state machine decides
+whether that role may perform the operation (see `state-machine.md`).
 
 **Errors.** All errors use one shape:
 
@@ -19,15 +25,18 @@ that role may perform the operation (see `state-machine.md`).
 { "error": { "code": "invalid_transition", "message": "human readable", "details": null } }
 ```
 
-| HTTP | code                 | When                                                                 |
-| ---- | -------------------- | -------------------------------------------------------------------- |
-| 400  | `invalid_role`       | `X-Role` missing or invalid                                          |
-| 403  | `forbidden_role`     | Role may never perform this operation                                |
-| 404  | `not_found`          | Unknown handoff / question                                           |
-| 409  | `invalid_transition` | Handoff is in the wrong state for this operation                     |
-| 409  | `already_answered`   | Question already has an answer; the original is preserved            |
-| 422  | `validation_error`   | Bad body or path; `details` holds the Pydantic error list            |
-| 502  | `ai_unavailable`     | The AI pipeline raised `AIPipelineError` (nothing is written; retry) |
+| HTTP | code                  | When                                                                 |
+| ---- | --------------------- | -------------------------------------------------------------------- |
+| 401  | `unauthenticated`     | Missing, unknown or revoked bearer token                             |
+| 401  | `invalid_credentials` | Login with a wrong username or password                              |
+| 409  | `username_taken`      | Register with a username that exists                                 |
+| 422  | `unknown_receiver`    | The named receiver has no account                                    |
+| 403  | `forbidden_role`      | Role may never perform this operation                                |
+| 404  | `not_found`           | Unknown handoff / question, or a handoff the caller is not part of   |
+| 409  | `invalid_transition`  | Handoff is in the wrong state for this operation                     |
+| 409  | `already_answered`    | Question already has an answer; the original is preserved            |
+| 422  | `validation_error`    | Bad body or path; `details` holds the Pydantic error list            |
+| 502  | `ai_unavailable`      | The AI pipeline raised `AIPipelineError` (nothing is written; retry) |
 
 **Visibility.** For `receiver`, `brief` and `notes` in `HandoffDetail` are `null` and `links` is `[]` until the state
 reaches `sender_approved` (D-017).
