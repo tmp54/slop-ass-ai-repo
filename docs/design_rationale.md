@@ -67,9 +67,3 @@ Sources: [PR #13](https://github.com/tmp54/slop-ass-ai-repo/pull/13), [session 0
 **Follow-up:** Ask 林恆佑 to repeat the two-tab task and identify the authoritative answer, including what to do if it needs correction.
 
 Sources: [PR #27](https://github.com/tmp54/slop-ass-ai-repo/pull/27), [session 002](../promptlogs/session-002.md), [D-009](../DECISIONS.md).
-
-## What shaped the design and what remains unresolved
-
-Current design inputs include implementation failures, code review, the team's walkthrough, the two users' reported feedback, and explicit design trade-offs. The team reported that large PRs complicated merging and agreed to smaller, focused PRs. It also identified the AI-comparison-and-sender-confirmation step as understandable only to its author; a second teammate should trace that code and explain it back.
-
-The [interim report](interim_evaluation_report.md) separates engineering evidence from user evidence. Before claiming the two-session CP2 criterion is met, record each session date and tested revision, confirm that both participants are outside the team, and retain the original session notes. Link subsequent design decisions to those records. Passing tests do not substitute for observed user outcomes.
