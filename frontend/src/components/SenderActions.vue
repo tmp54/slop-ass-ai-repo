@@ -1,74 +1,119 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { CheckCheckIcon, InfoIcon, UndoDotIcon } from '@lucide/vue'
+import { reactive } from 'vue'
 
-import { useHandoffStore } from '../stores/handoff'
+import { Button } from '@components/ui/button'
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@components/ui/dialog'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@components/ui/field'
+import { Spinner } from '@components/ui/spinner'
+import { Textarea } from '@components/ui/textarea'
+import { injectHandoff } from '@composables/useHandoff'
 
-const store = useHandoffStore()
-const revision = ref('')
-const confirmComment = ref('')
-const revErr = ref<string | null>(null)
+/** The sender's decision on a restatement: two buttons, each opening its own dialog. */
+const handoff = injectHandoff()
 
-async function requestRevision() {
-  if (!revision.value.trim()) {
-    revErr.value = 'Explain what the receiver should correct.'
+const DECISIONS = [
+  {
+    kind: 'confirm',
+    event: 'confirm',
+    trigger: 'Confirm and complete',
+    icon: CheckCheckIcon,
+    variant: 'default',
+    title: 'Confirm and complete the handoff?',
+    description: 'You accept the receiver’s restatement as matching your brief.',
+    label: 'Comment for the receiver',
+    optional: true,
+    hint: null,
+  },
+  {
+    kind: 'revise',
+    event: 'request_revision',
+    trigger: 'Request revision',
+    icon: UndoDotIcon,
+    variant: 'outline',
+    title: 'Request a revision',
+    description: 'The receiver restates the next steps again, with your comment in mind.',
+    label: 'What should the receiver correct?',
+    optional: false,
+    hint: 'Point to the part of the brief they misread.',
+  },
+] as const
+type Kind = (typeof DECISIONS)[number]['kind']
+
+const open = reactive<Record<Kind, boolean>>({ confirm: false, revise: false })
+const comment = reactive<Record<Kind, string>>({ confirm: '', revise: '' })
+const err = reactive<Record<Kind, string | null>>({ confirm: null, revise: null })
+const sending = reactive<Record<Kind, boolean>>({ confirm: false, revise: false })
+
+async function decide(kind: Kind) {
+  const c = comment[kind].trim()
+  if (kind === 'revise' && !c) {
+    err.revise = 'Explain what the receiver should correct.'
     return
   }
-  revErr.value = null
-  if (await store.requestRevision(revision.value.trim())) {
-    revision.value = ''
+  err[kind] = null
+  sending[kind] = true
+  if (await (kind === 'revise' ? handoff.requestRevision(c) : handoff.confirm(c || null))) {
+    comment[kind] = ''
+    open[kind] = false
   }
-}
-async function confirm() {
-  if (await store.confirm(confirmComment.value.trim() || null)) {
-    confirmComment.value = ''
-  }
+  sending[kind] = false
 }
 </script>
 
 <template>
-  <section
-    v-if="store.can('request_revision') || store.can('confirm') || store.can('complete')"
-    class="card"
-    aria-labelledby="sa-h"
-  >
-    <h2 id="sa-h">Your decision</h2>
-    <template v-if="store.events.includes('request_revision') || store.events.includes('confirm')">
-      <p>Review the receiver's restatement above. Confirm it if it is correct, or request a revision.</p>
-      <label for="conf-c">Confirmation comment <span class="hint">(optional)</span></label>
-      <textarea id="conf-c" v-model="confirmComment"></textarea>
-      <div class="row">
-        <button type="button" class="primary" :disabled="!store.can('confirm')" data-test="confirm" @click="confirm">
-          Confirm restatement
-        </button>
-      </div>
-      <label for="rev-c">Revision request <span class="hint">(required)</span></label>
-      <textarea id="rev-c" v-model="revision"></textarea>
-      <p v-if="revErr" class="field-error" role="alert">{{ revErr }}</p>
-      <div class="row">
-        <button
-          type="button"
-          class="danger"
-          :disabled="!store.can('request_revision')"
-          data-test="revise"
-          @click="requestRevision"
-        >
-          Request revision
-        </button>
-      </div>
-    </template>
-    <template v-if="store.events.includes('complete')">
-      <p>The restatement is confirmed. Completing is a separate final step.</p>
-      <div class="row">
-        <button
-          type="button"
-          class="primary"
-          :disabled="!store.can('complete')"
-          data-test="complete"
-          @click="store.complete()"
-        >
-          Complete handoff
-        </button>
-      </div>
-    </template>
-  </section>
+  <template v-if="handoff.events.includes('confirm') || handoff.events.includes('request_revision')">
+    <Dialog v-for="d in DECISIONS" :key="d.kind" v-model:open="open[d.kind]">
+      <DialogTrigger as-child>
+        <Button :variant="d.variant" :disabled="!handoff.can(d.event)" :data-test="d.kind">
+          <component :is="d.icon" data-icon="inline-start" />
+          {{ d.trigger }}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <form class="flex flex-col gap-6" :data-test="`${d.kind}-form`" @submit.prevent="decide(d.kind)">
+          <DialogHeader>
+            <DialogTitle>{{ d.title }}</DialogTitle>
+            <DialogDescription>{{ d.description }}</DialogDescription>
+          </DialogHeader>
+          <Field :data-invalid="!!err[d.kind]">
+            <FieldLabel :for="`${d.kind}-c`">
+              {{ d.label }}
+              <span v-if="d.optional" class="font-normal text-muted-foreground">(optional)</span>
+            </FieldLabel>
+            <Textarea
+              :id="`${d.kind}-c`"
+              v-model="comment[d.kind]"
+              :aria-invalid="!!err[d.kind]"
+              :aria-describedby="d.hint ? `${d.kind}-d ${d.kind}-e` : `${d.kind}-e`"
+            />
+            <FieldError v-if="err[d.kind]" :id="`${d.kind}-e`">{{ err[d.kind] }}</FieldError>
+            <FieldDescription v-if="d.hint" :id="`${d.kind}-d`">{{ d.hint }}</FieldDescription>
+          </Field>
+          <p v-if="d.kind === 'confirm'" class="flex items-start gap-2 text-sm" data-test="finalize-note">
+            <InfoIcon class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+            Confirming also completes the handoff. After that, the brief, restatement and questions are read-only.
+          </p>
+          <DialogFooter>
+            <DialogClose as-child>
+              <Button type="button" variant="outline">Cancel</Button>
+            </DialogClose>
+            <Button type="submit" :disabled="handoff.busy">
+              <Spinner v-if="sending[d.kind]" data-icon="inline-start" />
+              {{ d.trigger }}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  </template>
 </template>

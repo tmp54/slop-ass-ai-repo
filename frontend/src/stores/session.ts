@@ -1,7 +1,10 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
-import type { Role } from '../api/types'
+import type { Actor } from '@api/generated/handoff.schemas'
+import { queryClient } from '@api/query'
+
+export type Role = Exclude<Actor, 'ai'>
 
 const KEY = 'handoff.role'
 
@@ -18,6 +21,9 @@ export const useSessionStore = defineStore('session', () => {
   const role = ref<Role | null>(load())
   function setRole(r: Role) {
     role.value = r
+    // Responses are role-specific (receivers get brief: null until approval), so drop them and refetch as the
+    // new role. The views show their loading state meanwhile instead of the old role's data.
+    void queryClient.resetQueries()
     try {
       localStorage.setItem(KEY, r)
     } catch {
@@ -26,6 +32,7 @@ export const useSessionStore = defineStore('session', () => {
   }
   function clear() {
     role.value = null
+    queryClient.clear()
     try {
       localStorage.removeItem(KEY)
     } catch {

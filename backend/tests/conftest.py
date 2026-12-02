@@ -56,8 +56,7 @@ def advance(client: TestClient, hid: int, target: str) -> None:
             'receiver_restated',
             lambda: client.post(f'/handoffs/{hid}/restatements', json={'text': 'I do X'}, headers=RECEIVER),
         ),
-        ('sender_confirmed', lambda: client.post(f'/handoffs/{hid}/confirm', headers=SENDER)),
-        ('completed', lambda: client.post(f'/handoffs/{hid}/complete', headers=SENDER)),
+        ('completed', lambda: client.post(f'/handoffs/{hid}/confirm', headers=SENDER)),
     ]
     for state, call in steps:
         response = call()

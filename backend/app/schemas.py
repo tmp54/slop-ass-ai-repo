@@ -1,17 +1,41 @@
-"""Pydantic request and response models (the API contract; see docs/api-contract.md)."""
+"""Pydantic request and response models. Class names become the OpenAPI schema names the frontend uses."""
 
 from datetime import UTC, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
+from urllib.parse import urlsplit
 
-from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, PlainSerializer, field_validator
+from pydantic import AfterValidator, AnyHttpUrl, BaseModel, ConfigDict, Field, PlainSerializer
 
 from app.ai.interface import BriefDraft, LinkReference
-from app.state_machine import Actor, State
+from app.state_machine import Actor, HandoffAction, HandoffEvent, HandoffState
 
-__all__ = ['BriefContent', 'Reference']
 
-BriefContent = BriefDraft
-Reference = LinkReference
+class Reference(LinkReference):
+    """A link cited in the brief. Fields are redeclared without defaults so the API requires them."""
+
+    title: str | None
+    note: str | None
+
+
+class BriefContent(BriefDraft):
+    """The six sections of a brief. API-side name for the AI's `BriefDraft`, with every field required."""
+
+    decisions: list[str]
+    remaining_tasks: list[str]
+    blockers: list[str]
+    # list is invariant, so ty flags the narrower item type; Pydantic validates the override correctly.
+    references: list[Reference]  # ty: ignore[incompatible-attribute-override]
+    gaps: list[str]
+
+
+class ErrorDetail(BaseModel):
+    code: str
+    message: str
+    details: Any
+
+
+class ErrorBody(BaseModel):
+    error: ErrorDetail
 
 
 def _to_utc_z(value: datetime) -> str:
@@ -25,50 +49,63 @@ class _Out(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-class HandoffCreate(BaseModel):
-    title: str = Field(min_length=1, max_length=200)
-    notes: str = Field(min_length=1, max_length=20000)
-    links: list[AnyHttpUrl] = Field(default_factory=list, max_length=20)
+def _not_blank(value: str) -> str:
+    if not value.strip():
+        raise ValueError('must not be blank')
+    return value
 
-    @field_validator('title', 'notes')
-    @classmethod
-    def _not_blank(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError('must not be blank')
-        return value
+
+NonBlank = Annotated[str, AfterValidator(_not_blank)]
+
+
+def is_github_url(url: str) -> bool:
+    """An http(s) link on github.com: the AI reads only GitHub PRs and issues, so briefs cite nothing else (D-018)."""
+    try:
+        parts = urlsplit(url)
+        return parts.scheme in ('http', 'https') and parts.hostname in ('github.com', 'www.github.com')
+    except ValueError:  # malformed, e.g. an unclosed IPv6 bracket
+        return False
+
+
+def _github(url: AnyHttpUrl) -> AnyHttpUrl:
+    if not is_github_url(str(url)):
+        raise ValueError('must be a github.com link')
+    return url
+
+
+GitHubUrl = Annotated[AnyHttpUrl, AfterValidator(_github)]
+
+
+class HandoffCreate(BaseModel):
+    title: NonBlank = Field(min_length=1, max_length=200)
+    notes: NonBlank = Field(min_length=1, max_length=20000)
+    links: list[GitHubUrl] = Field(default_factory=list, max_length=20)
 
 
 class TextBody(BaseModel):
-    text: str = Field(min_length=1, max_length=10000)
-
-    @field_validator('text')
-    @classmethod
-    def _not_blank(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError('must not be blank')
-        return value
+    text: NonBlank = Field(min_length=1, max_length=10000)
 
 
 class AnswerBody(BaseModel):
-    answer: str = Field(min_length=1, max_length=10000)
+    answer: NonBlank = Field(min_length=1, max_length=10000)
 
 
 class RevisionBody(BaseModel):
-    comment: str = Field(min_length=1, max_length=10000)
+    comment: NonBlank = Field(min_length=1, max_length=10000)
 
 
 class ConfirmBody(BaseModel):
     comment: str | None = Field(default=None, max_length=10000)
 
 
-class BriefVersionOut(_Out):
+class BriefVersion(_Out):
     version: int
     source: Literal['ai', 'sender']
     created_at: UtcDatetime
     content: BriefContent
 
 
-class QuestionOut(_Out):
+class Question(_Out):
     id: int
     text: str
     answer: str | None
@@ -76,7 +113,7 @@ class QuestionOut(_Out):
     answered_at: UtcDatetime | None
 
 
-class RestatementOut(_Out):
+class Restatement(_Out):
     id: int
     brief_version: int
     text: str
@@ -84,7 +121,7 @@ class RestatementOut(_Out):
     created_at: UtcDatetime
 
 
-class ConfirmationOut(_Out):
+class Confirmation(_Out):
     id: int
     restatement_id: int
     accepted: bool
@@ -92,10 +129,10 @@ class ConfirmationOut(_Out):
     created_at: UtcDatetime
 
 
-class TransitionOut(_Out):
-    event: str
-    from_state: str | None
-    to_state: str
+class Transition(_Out):
+    event: HandoffEvent
+    from_state: HandoffState | None
+    to_state: HandoffState
     actor: Actor
     created_at: UtcDatetime
 
@@ -103,29 +140,19 @@ class TransitionOut(_Out):
 class HandoffSummary(BaseModel):
     id: int
     title: str
-    state: State
+    state: HandoffState
     question_count: int
     created_at: UtcDatetime
     updated_at: UtcDatetime
 
 
 class HandoffDetail(HandoffSummary):
-    notes: str
+    notes: str | None
     links: list[str]
-    brief: BriefVersionOut | None
-    questions: list[QuestionOut]
-    restatements: list[RestatementOut]
-    confirmations: list[ConfirmationOut]
-    transitions: list[TransitionOut]
-    available_events: list[str]
-
-
-class Status(BaseModel):
-    id: int
-    state: State
-    updated_at: UtcDatetime
-    brief_version: int | None
-    question_count: int
-    unanswered_question_count: int
-    restatement_count: int
-    available_events: list[str]
+    brief: BriefVersion | None
+    questions: list[Question]
+    restatements: list[Restatement]
+    confirmations: list[Confirmation]
+    transitions: list[Transition]
+    available_events: list[HandoffEvent]
+    available_actions: list[HandoffAction]

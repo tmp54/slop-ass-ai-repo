@@ -1,13 +1,42 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { CircleCheckIcon, HourglassIcon, SparklesIcon, UndoDotIcon } from '@lucide/vue'
+import { computed, ref, useTemplateRef } from 'vue'
 
-import { useHandoffStore } from '../stores/handoff'
-import { fmtTime } from '../utils'
-import AiLabel from './AiLabel.vue'
+import { Alert, AlertDescription, AlertTitle } from '@components/ui/alert'
+import { Badge } from '@components/ui/badge'
+import { Button } from '@components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@components/ui/card'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@components/ui/field'
+import { Spinner } from '@components/ui/spinner'
+import { Textarea } from '@components/ui/textarea'
+import { injectHandoff } from '@composables/useHandoff'
+import { cn } from '@utils/cn'
+import { formatDateTime, formatRelative } from '@utils/date'
+import { scrollToTop } from '@utils/scroll'
 
-const store = useHandoffStore()
+const handoff = injectHandoff()
+const root = useTemplateRef<HTMLElement>('root')
+defineExpose({
+  /** Scrolls the panel into view and puts the cursor in the restatement field. */
+  reveal() {
+    if (root.value) {
+      scrollToTop(root.value)
+      root.value.querySelector('textarea')?.focus({ preventScroll: true })
+    }
+  },
+})
 const text = ref('')
 const err = ref<string | null>(null)
+const sending = ref(false)
+
+// Newest first: the attempt that matters now is on top.
+const attempts = computed(() =>
+  (handoff.detail?.restatements ?? []).toReversed().map((r, i, all) => ({
+    ...r,
+    n: all.length - i,
+    response: handoff.detail?.confirmations.find((c) => c.restatement_id === r.id) ?? null,
+  })),
+)
 
 async function submit() {
   if (!text.value.trim()) {
@@ -15,34 +44,113 @@ async function submit() {
     return
   }
   err.value = null
-  if (await store.restate(text.value.trim())) {
+  sending.value = true
+  if (await handoff.restate(text.value.trim())) {
     text.value = ''
   }
+  sending.value = false
 }
 </script>
 
 <template>
-  <section class="card" aria-labelledby="r-h">
-    <h2 id="r-h">Receiver restatements</h2>
-    <p v-if="!store.detail?.restatements.length" class="meta">No restatement yet.</p>
-    <article v-for="r in store.detail?.restatements" :key="r.id" style="margin-bottom: 1rem" data-test="restatement">
-      <p class="meta">Based on brief v{{ r.brief_version }}, {{ fmtTime(r.created_at) }}</p>
-      <p style="white-space: pre-wrap">{{ r.text }}</p>
-      <div class="ai-box">
-        <p style="margin: 0"><AiLabel /> Possible misunderstandings (may be inaccurate; the sender decides)</p>
-        <ul v-if="r.misunderstandings.length" class="plain">
-          <li v-for="(m, i) in r.misunderstandings" :key="i">{{ m }}</li>
-        </ul>
-        <p v-else class="meta" style="margin: 0">None detected.</p>
-      </div>
-    </article>
-    <form v-if="store.can('restate')" @submit.prevent="submit">
-      <label for="restate">Restate the next steps in your own words</label>
-      <textarea id="restate" v-model="text"></textarea>
-      <p v-if="err" class="field-error" role="alert">{{ err }}</p>
-      <div class="row">
-        <button type="submit" class="primary" :disabled="store.busy" data-test="restate">Submit restatement</button>
-      </div>
-    </form>
+  <section ref="root" aria-labelledby="r-h" class="scroll-mt-20">
+    <Card class="h-full">
+      <CardHeader>
+        <CardTitle>
+          <h2 id="r-h" class="text-lg font-semibold">Restatement</h2>
+        </CardTitle>
+        <CardDescription>
+          The receiver’s own words for the next steps. The AI compares them with the brief to catch misunderstandings.
+        </CardDescription>
+      </CardHeader>
+      <CardContent class="flex flex-col divide-y">
+        <form v-if="handoff.can('restate') || sending" class="pb-6" @submit.prevent="submit">
+          <Field :data-invalid="!!err">
+            <FieldLabel for="restate-text">
+              {{ attempts.length ? 'Write a revised restatement' : 'Restate the next steps in your own words' }}
+            </FieldLabel>
+            <Textarea
+              id="restate-text"
+              v-model="text"
+              class="min-h-32"
+              placeholder="First I will…, then…"
+              :aria-invalid="!!err"
+              aria-describedby="restate-d restate-e"
+            />
+            <FieldError v-if="err" id="restate-e">{{ err }}</FieldError>
+            <FieldDescription id="restate-d">
+              Explain what you will do and why. The sender sees it next to the AI’s check.
+            </FieldDescription>
+            <Button type="submit" class="self-start" :disabled="handoff.busy" data-test="restate">
+              <Spinner v-if="sending" data-icon="inline-start" />
+              {{ sending ? 'Checking with AI…' : 'Submit restatement' }}
+            </Button>
+          </Field>
+        </form>
+
+        <article
+          v-for="(r, i) in attempts"
+          :key="r.id"
+          :class="cn('flex flex-col gap-4 py-6 first:pt-0 last:pb-0', i > 0 && 'text-muted-foreground')"
+          data-test="restatement"
+        >
+          <header class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <Badge v-if="attempts.length > 1" :variant="i === 0 ? 'secondary' : 'outline'">
+              {{ i === 0 ? 'Latest' : `Attempt ${r.n}` }}
+            </Badge>
+            <span>
+              Based on brief v{{ r.brief_version }} ·
+              <time :datetime="r.created_at" :title="formatDateTime(r.created_at)">
+                {{ formatRelative(r.created_at) }}
+              </time>
+            </span>
+          </header>
+          <p class="leading-relaxed whitespace-pre-wrap">{{ r.text }}</p>
+
+          <Alert role="note" class="border-ai/20 bg-ai/5 text-ai">
+            <SparklesIcon />
+            <AlertTitle>
+              {{
+                r.misunderstandings.length
+                  ? `The AI found ${r.misunderstandings.length} possible misunderstanding${r.misunderstandings.length === 1 ? '' : 's'}`
+                  : 'The AI found no misunderstandings'
+              }}
+            </AlertTitle>
+            <AlertDescription v-if="r.misunderstandings.length">
+              <ul class="flex list-disc flex-col gap-1 pl-5">
+                <li v-for="(m, j) in r.misunderstandings" :key="j">{{ m }}</li>
+              </ul>
+            </AlertDescription>
+          </Alert>
+
+          <Alert
+            v-if="r.response"
+            :class="
+              r.response.accepted
+                ? 'border-success/30 bg-success/10 text-success'
+                : 'border-warning/30 bg-warning/10 text-warning'
+            "
+            data-test="response"
+          >
+            <!-- Colour goes on the Alert: it forces its icon to currentColor, so the icon matches the title. -->
+            <CircleCheckIcon v-if="r.response.accepted" />
+            <UndoDotIcon v-else />
+            <AlertTitle>
+              {{ r.response.accepted ? 'Confirmed by the sender' : 'Sender requested a revision' }}
+            </AlertTitle>
+            <AlertDescription v-if="r.response.comment" class="whitespace-pre-wrap text-foreground">
+              {{ r.response.comment }}
+            </AlertDescription>
+          </Alert>
+          <p
+            v-else-if="i === 0 && handoff.detail?.state === 'receiver_restated' && !handoff.events.includes('confirm')"
+            class="flex items-center gap-1.5 text-sm text-muted-foreground"
+          >
+            <HourglassIcon class="size-3.5" aria-hidden="true" />
+            Waiting for the sender’s review.
+          </p>
+        </article>
+      </CardContent>
+    </Card>
   </section>
 </template>

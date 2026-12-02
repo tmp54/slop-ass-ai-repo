@@ -4,7 +4,11 @@ export default defineConfig({
   printWidth: 120,
   semi: false,
   singleQuote: true,
-  sortImports: true,
+  // The frontend's tsconfig path aliases, which would otherwise sort as npm scopes
+  sortImports: {
+    internalPattern: ['@api/', '@components/', '@composables/', '@stores/', '@tests/', '@utils/', '@views/'],
+  },
   sortPackageJson: true,
-  ignorePatterns: ['.agents/**', '.claude/**', 'backend/app/ai/prompts/**'],
+  htmlWhitespaceSensitivity: 'ignore',
+  ignorePatterns: ['backend/app/ai/prompts/**'],
 })

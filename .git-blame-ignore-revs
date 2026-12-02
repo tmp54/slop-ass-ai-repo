@@ -1,2 +1,5 @@
 # style: format codebase with oxfmt and ruff
 e314f34a6c591eaaccbd615b3f6ee98811358b77
+
+# style: format Vue templates with htmlWhitespaceSensitivity ignore
+798ff83a822cf2e7f6150345b351097db932a1aa

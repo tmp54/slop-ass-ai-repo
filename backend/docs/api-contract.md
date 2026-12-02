@@ -1,7 +1,11 @@
 # API contract
 
-Base URL (local): `http://localhost:8000`. Interactive docs and the OpenAPI spec (source of truth for
-exact schemas): `/docs`, `/openapi.json`. JSON everywhere. Timestamps are UTC ISO-8601 with `Z`.
+Base URL (local): `http://localhost:8000`. JSON everywhere. Timestamps are UTC ISO-8601 with `Z`.
+
+The committed `backend/openapi.json` is the source of truth for every request and response shape (also served
+at `/openapi.json`, browsable at `/docs`). The frontend client in `frontend/src/api/generated/` is generated
+from it. To change a shape, edit `app/schemas.py`, then run `just openapi` in `backend/`. This page covers
+only what the schema can't express.
 
 ## Conventions
 
@@ -21,15 +25,20 @@ that role may perform the operation (see `state-machine.md`).
 | 403  | `forbidden_role`     | Role may never perform this operation                                |
 | 404  | `not_found`          | Unknown handoff / question                                           |
 | 409  | `invalid_transition` | Handoff is in the wrong state for this operation                     |
+| 409  | `already_answered`   | Question already has an answer; the original is preserved            |
 | 422  | `validation_error`   | Bad body or path; `details` holds the Pydantic error list            |
 | 502  | `ai_unavailable`     | The AI pipeline raised `AIPipelineError` (nothing is written; retry) |
 
-**Visibility.** For `receiver`, `brief` in `HandoffDetail` is `null` until the state reaches `sender_approved`.
+**Visibility.** For `receiver`, `brief` and `notes` in `HandoffDetail` are `null` and `links` is `[]` until the state
+reaches `sender_approved` (D-017).
+
+**GitHub links only.** `HandoffCreate.links` and every reference URL in `PUT /handoffs/{id}/brief` must be an
+http(s) link on `github.com` or `www.github.com`; anything else gives `422 validation_error` (D-018). Briefs saved
+before this rule may still cite other links, so responses can contain them.
 
 ## Polling
 
-`GET /handoffs/{id}/status` is cheap (no brief, no history). Poll it every few seconds and refetch
-`GET /handoffs/{id}` when `state`, `brief_version`, `question_count` or `updated_at` changes.
+Poll `GET /handoffs/{id}` every few seconds (the frontend uses 5 s). There is no push channel.
 
 ## Endpoints
 
@@ -39,50 +48,37 @@ that role may perform the operation (see `state-machine.md`).
 | POST   | `/handoffs`                             | sender   | `HandoffCreate`            | 201 `HandoffDetail`                                                            |
 | GET    | `/handoffs`                             | any      |                            | 200 `HandoffSummary[]` (newest first)                                          |
 | GET    | `/handoffs/{id}`                        | any      |                            | 200 `HandoffDetail`                                                            |
-| GET    | `/handoffs/{id}/status`                 | any      |                            | 200 `Status`                                                                   |
 | POST   | `/handoffs/{id}/draft`                  | sender   | none                       | 200 `HandoffDetail` (redraft or retry; new AI brief version)                   |
 | PUT    | `/handoffs/{id}/brief`                  | sender   | `BriefContent`             | 200 `HandoffDetail` (new brief version, source `sender`; only in `ai_drafted`) |
 | POST   | `/handoffs/{id}/approve`                | sender   | none                       | 200 `HandoffDetail`                                                            |
 | POST   | `/handoffs/{id}/restatements`           | receiver | `{"text": str}`            | 201 `HandoffDetail`                                                            |
 | POST   | `/handoffs/{id}/request-revision`       | sender   | `{"comment": str}`         | 200 `HandoffDetail`                                                            |
 | POST   | `/handoffs/{id}/confirm`                | sender   | `{"comment": str \| null}` | 200 `HandoffDetail`                                                            |
-| POST   | `/handoffs/{id}/complete`               | sender   | none                       | 200 `HandoffDetail`                                                            |
 | POST   | `/handoffs/{id}/questions`              | receiver | `{"text": str}`            | 201 `Question`                                                                 |
 | POST   | `/handoffs/{id}/questions/{qid}/answer` | sender   | `{"answer": str}`          | 200 `Question`                                                                 |
 
 `POST /handoffs` runs `submit` then immediately `draft` (actor `ai`) synchronously. If the AI pipeline
 fails, the handoff stays in `submitted` and the response is still 201; call `POST /handoffs/{id}/draft` to retry.
 
+### Questions and answers
+
+Question answers must contain non-whitespace text (422 otherwise).
+Answers are write-once: repeated submissions return 409 with code
+`already_answered`, preserving the original answer and timestamps.
+The UI labels questions Answered when `answer !== null` and Unanswered otherwise.
+Asking and answering are only allowed in `sender_approved` and
+`receiver_restated`; confirming completes the handoff and closes Q&A.
+
 ## Shapes
 
-```text
-HandoffCreate   { title: str(1-200), notes: str(1-20000), links: str[] (http/https URLs, max 20, default []) }
+Exact shapes are in `backend/openapi.json`. What the schema can't say:
 
-BriefContent    { progress: str, decisions: str[], remaining_tasks: str[], blockers: str[],
-                  references: Reference[], gaps: str[] }
-Reference       { url: str, title: str|null, note: str|null }
-BriefVersion    { version: int (1..), source: "ai"|"sender", created_at, content: BriefContent }
-
-Question        { id, text, answer: str|null, created_at, answered_at: str|null }
-Restatement     { id, brief_version: int, text, misunderstandings: str[], created_at }
-Confirmation    { id, restatement_id, accepted: bool, comment: str|null, created_at }
-Transition      { event, from_state: str|null, to_state, actor: "sender"|"receiver"|"ai", created_at }
-
-HandoffSummary  { id, title, state, question_count, created_at, updated_at }
-
-HandoffDetail   { id, title, notes, links: str[], state, question_count, created_at, updated_at,
-                  brief: BriefVersion|null,            // latest version; null for receiver before approval
-                  questions: Question[], restatements: Restatement[],
-                  confirmations: Confirmation[], transitions: Transition[],
-                  available_events: str[] }            // events the calling role may trigger now
-
-Status          { id, state, updated_at, brief_version: int|null, question_count,
-                  unanswered_question_count, restatement_count, available_events: str[] }
-```
-
-`state` is one of `submitted`, `ai_drafted`, `sender_approved`, `receiver_restated`, `sender_confirmed`, `completed`.
-`available_events` values: `draft`, `approve`, `restate`, `request_revision`, `confirm`, `complete`, plus the
-actions `edit_brief`, `ask_question`, `answer_question`. The `misunderstandings` list is shown to both roles.
+- `HandoffDetail.brief` is the latest brief version. A receiver gets `null` before approval, and no notes or links
+  either (see Visibility).
+- `available_events` lists the Events and `available_actions` the Actions (see `GLOSSARY.md`) the calling role
+  may perform right now. The UI shows its buttons from these two lists.
+- `PUT /handoffs/{id}/brief` requires every brief-content section, even when it is an empty list.
+- The `misunderstandings` list is shown to both roles.
 
 ## AI pipeline interface (`backend/app/ai/interface.py`)
 
@@ -95,7 +91,7 @@ class LinkReference(BaseModel):
     note: str | None = None
 
 
-class BriefDraft(BaseModel):  # identical to the API's BriefContent
+class BriefDraft(BaseModel):  # the API's BriefContent subclasses this with every field required
     progress: str
     decisions: list[str] = []
     remaining_tasks: list[str] = []

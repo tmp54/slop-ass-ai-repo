@@ -13,6 +13,7 @@ from app.ai.github import GitHubContent, fetch_github_content, parse_link
 from app.ai.interface import AIPipelineError, BriefDraft, LinkReference
 from app.ai.pipeline import Pipeline
 from app.ai.prompts import COMPARE_RESTATEMENT_VERSION, DRAFT_BRIEF_VERSION, load_prompt
+from app.config import get_settings
 
 SAMPLES = json.loads((Path(__file__).parent / 'samples.json').read_text())
 
@@ -131,7 +132,8 @@ def test_api_timeout_raises_pipeline_error() -> None:
 
 
 def test_missing_api_key_raises(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr('app.ai.pipeline.get_settings', lambda: SimpleNamespace(github_token='', anthropic_api_key=''))
+    monkeypatch.setenv('ANTHROPIC_API_KEY', '')  # environment beats .env; the autouse fixture clears the cache after
+    get_settings.cache_clear()
     with pytest.raises(AIPipelineError, match='ANTHROPIC_API_KEY'):
         Pipeline(fetcher=make_fetcher({})).draft_brief('n', [])
 

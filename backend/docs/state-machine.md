@@ -16,8 +16,7 @@ Each applied transition is stored in the `transitions` table with event, from/to
 | 2   | `ai_drafted`        | AI produced a structured brief. Sender may edit it or request a redraft.           |
 | 3   | `sender_approved`   | Sender approved the brief. Receiver can now see it, ask questions, and restate.    |
 | 4   | `receiver_restated` | Receiver wrote a restatement. AI listed possible misunderstandings for the sender. |
-| 5   | `sender_confirmed`  | Sender confirmed the restatement is correct.                                       |
-| 6   | `completed`         | Sender finalised the handoff. Terminal.                                            |
+| 5   | `completed`         | Sender confirmed the restatement, which completes the handoff. Terminal.           |
 
 ## Actors
 
@@ -33,8 +32,7 @@ can never be sent by a client: `X-Role: ai` is rejected with 400).
 | `approve`          | `ai_drafted`              | `sender_approved`   | sender         |                                                                                                                               |
 | `restate`          | `sender_approved`         | `receiver_restated` | receiver       | Stores restatement, runs AI comparison.                                                                                       |
 | `request_revision` | `receiver_restated`       | `sender_approved`   | sender         | Sender found misunderstandings; comment required. Receiver restates again.                                                    |
-| `confirm`          | `receiver_restated`       | `sender_confirmed`  | sender         |                                                                                                                               |
-| `complete`         | `sender_confirmed`        | `completed`         | sender         | Only a sender can complete. The AI actor is rejected for every event except `draft`.                                          |
+| `confirm`          | `receiver_restated`       | `completed`         | sender         | Accepts the restatement and completes the handoff (D-014). The AI actor is rejected for every event except `draft`.           |
 
 Non-transition actions (no state change, same guards):
 
@@ -46,6 +44,9 @@ Non-transition actions (no state change, same guards):
 
 Asking a question increments the handoff's `question_count` (evaluation metric).
 
+`HandoffDetail` tells the calling role what it may do right now: `available_events` from the first table and
+`available_actions` from the second (`available_events()` / `available_actions()` in `state_machine.py`).
+
 ## Diagram
 
 ```mermaid
@@ -56,13 +57,12 @@ stateDiagram-v2
     ai_drafted --> sender_approved: approve (sender)
     sender_approved --> receiver_restated: restate (receiver)
     receiver_restated --> sender_approved: request_revision (sender)
-    receiver_restated --> sender_confirmed: confirm (sender)
-    sender_confirmed --> completed: complete (sender)
+    receiver_restated --> completed: confirm (sender)
     completed --> [*]
 ```
 
 ## Evaluation data
 
 - Every transition row has a timestamp, so time-to-understand = `restate` time minus `approve` time (latest pair),
-  and total handoff time = `complete` minus `submit`.
-- `question_count` is returned by the status and detail endpoints.
+  and total handoff time = `confirm` minus `submit`.
+- `question_count` is returned by the list and detail endpoints.
