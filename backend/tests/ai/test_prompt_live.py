@@ -16,7 +16,6 @@ from typing import Any
 
 import pytest
 
-from app.ai.pipeline import AISettings
 from app.ai.prompts import COMPARE_RESTATEMENT_VERSION, DRAFT_BRIEF_VERSION
 from app.config import get_settings
 from tests.ai.prompt_checks import load_cases, run_case, run_checks
@@ -50,7 +49,7 @@ def record() -> Iterator[list[dict[str, Any]]]:
     path.parent.mkdir(parents=True, exist_ok=True)
     run = {
         'time': now.isoformat(),
-        'model': AISettings().anthropic_model,
+        'model': get_settings().anthropic_model,
         'prompts': [DRAFT_BRIEF_VERSION, COMPARE_RESTATEMENT_VERSION],
         'passed': sum(not r['failures'] for r in rows),
         'total': len(rows),
