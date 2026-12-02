@@ -33,22 +33,21 @@ import { Skeleton } from '@components/ui/skeleton'
 import { Spinner } from '@components/ui/spinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@components/ui/tooltip'
 import { HANDOFF, useHandoff } from '@composables/useHandoff'
-import { useSessionStore } from '@stores/session'
 import { formatDateTime, formatRelative } from '@utils/date'
-import { ACTOR_LABEL, EVENT_LABEL, STATE_ORDER, nextStep } from '@utils/state'
+import { EVENT_LABEL, STATE_ORDER, actorName, nextStep } from '@utils/state'
+import { handle } from '@utils/text'
 
 const props = defineProps<{ id: number }>()
 const handoff = useHandoff(toRef(props, 'id'))
 provide(HANDOFF, handoff)
-const session = useSessionStore()
 const editing = ref(false)
 const drafting = ref(false)
 const restatePanel = useTemplateRef('restatePanel')
 const questionsPanel = useTemplateRef('questionsPanel')
 
 const d = computed(() => handoff.detail)
-const isSender = computed(() => session.role === 'sender')
-const step = computed(() => (d.value && session.role ? nextStep(session.role, d.value) : null))
+const isSender = computed(() => d.value?.role === 'sender')
+const step = computed(() => (d.value ? nextStep(d.value.role, d.value) : null))
 const unanswered = computed(() => d.value?.questions.filter((q) => q.answer === null).length ?? 0)
 // The sender reviews the restatement next to the brief it restates.
 const comparing = computed(() => isSender.value && d.value?.state === 'receiver_restated' && !!d.value.brief)
@@ -80,12 +79,12 @@ watch(activity, (now, before) => {
     return
   }
   const last = d.value.transitions.at(-1)
-  if (now.transitions > before.transitions && last && last.actor !== 'ai' && last.actor !== session.role) {
-    toast.info(`${ACTOR_LABEL[last.actor]} ${EVENT_LABEL[last.event]}`)
+  if (now.transitions > before.transitions && last && last.actor !== 'ai' && last.actor !== d.value.role) {
+    toast.info(`${actorName(last.actor, d.value)} ${EVENT_LABEL[last.event]}`)
   } else if (isSender.value && now.questions > before.questions) {
-    toast.info('The receiver asked a question')
+    toast.info(`${handle(d.value.receiver)} asked a question`)
   } else if (!isSender.value && now.answered > before.answered) {
-    toast.info('The sender answered your question')
+    toast.info(`${handle(d.value.sender)} answered your question`)
   }
 })
 
@@ -166,7 +165,11 @@ async function save(c: BriefContent) {
           </Tooltip>
         </div>
       </div>
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+        <span data-test="participants">
+          {{ d.role === 'sender' ? `To ${handle(d.receiver)}` : `From ${handle(d.sender)}` }}
+        </span>
+        <span aria-hidden="true">·</span>
         <span>
           Created
           <time :datetime="d.created_at" :title="formatDateTime(d.created_at)">{{ formatRelative(d.created_at) }}</time>
@@ -199,7 +202,7 @@ async function save(c: BriefContent) {
       <template v-else-if="isSender && d.state === 'ai_drafted'">
         <ConfirmDialog
           title="Approve and share the brief?"
-          description="The receiver will be able to read it, and you won’t be able to edit it any more."
+          :description="`${handle(d.receiver)} will be able to read it, and you won’t be able to edit it any more.`"
           action="Approve and share"
           @confirm="handoff.approve()"
         >
@@ -256,7 +259,7 @@ async function save(c: BriefContent) {
 
     <!-- Grid rows stretch, so the brief and the restatement end level with each other. -->
     <div v-if="comparing && d.brief" class="grid gap-6 lg:grid-cols-2" data-test="compare">
-      <BriefView :brief="d.brief" />
+      <BriefView :brief="d.brief" :sender="actorName('sender', d)" />
       <RestatementPanel />
     </div>
 
@@ -293,7 +296,7 @@ async function save(c: BriefContent) {
             @save="save"
             @cancel="editing = false"
           />
-          <BriefView v-else-if="d.brief" :brief="d.brief" />
+          <BriefView v-else-if="d.brief" :brief="d.brief" :sender="actorName('sender', d)" />
           <Empty v-else-if="isSender" class="rounded-xl border bg-card" data-test="draft-missing">
             <EmptyHeader>
               <EmptyMedia variant="icon" class="bg-warning/10 text-warning"><FileClockIcon /></EmptyMedia>
@@ -308,7 +311,7 @@ async function save(c: BriefContent) {
               <EmptyMedia variant="icon"><LockIcon /></EmptyMedia>
               <EmptyTitle>The brief isn’t shared yet</EmptyTitle>
               <EmptyDescription>
-                The sender is still reviewing the AI draft. It appears here as soon as they approve it.
+                {{ handle(d.sender) }} is still reviewing the AI draft. It appears here as soon as they approve it.
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -318,8 +321,8 @@ async function save(c: BriefContent) {
       </div>
 
       <aside class="flex flex-col gap-6" aria-label="Handoff details">
-        <NotesCard v-if="d.notes !== null" :notes="d.notes" :links="d.links" />
-        <HistoryList :transitions="d.transitions" />
+        <NotesCard v-if="d.notes !== null" :notes="d.notes" :links="d.links" :sender="actorName('sender', d)" />
+        <HistoryList :handoff="d" />
       </aside>
     </div>
   </div>

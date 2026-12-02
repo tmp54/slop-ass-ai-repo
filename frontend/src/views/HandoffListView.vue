@@ -13,16 +13,15 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@components/ui/item'
 import { Skeleton } from '@components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@components/ui/tooltip'
-import { useSessionStore } from '@stores/session'
 import { cn } from '@utils/cn'
 import { formatDateTime, formatRelative } from '@utils/date'
 import { STATE_ORDER, TURN } from '@utils/state'
+import { handle } from '@utils/text'
 
 // Refetches on every mount, so a handoff created a moment ago is already listed.
 const { data: items, error, isPending, isFetching, refetch } = useListHandoffs()
-const session = useSessionStore()
 
-const mine = (h: HandoffSummary) => TURN[h.state] === session.role
+const mine = (h: HandoffSummary) => TURN[h.state] === h.role
 const groups = computed(() => {
   const all = items.value ?? []
   return [
@@ -39,11 +38,7 @@ const groups = computed(() => {
       <div class="flex min-w-0 grow flex-col gap-1">
         <h1 class="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">Handoffs</h1>
         <p class="text-muted-foreground">
-          {{
-            session.role === 'sender'
-              ? 'Hand work over, review the AI brief and confirm the receiver understood it.'
-              : 'Pick up work: read the brief, ask questions and restate the next steps.'
-          }}
+          Hand work over and review the AI brief, or pick work up by asking questions and restating the next steps.
         </p>
       </div>
       <div class="flex gap-2">
@@ -55,7 +50,7 @@ const groups = computed(() => {
           </TooltipTrigger>
           <TooltipContent>Refresh</TooltipContent>
         </Tooltip>
-        <Button v-if="session.role === 'sender'" as-child>
+        <Button as-child>
           <RouterLink to="/handoffs/new" data-test="new-link">
             <PlusIcon data-icon="inline-start" />
             New handoff
@@ -90,21 +85,18 @@ const groups = computed(() => {
           <EmptyMedia variant="icon" class="bg-accent text-primary"><InboxIcon /></EmptyMedia>
           <EmptyTitle>No handoffs yet</EmptyTitle>
           <EmptyDescription>
-            {{
-              session.role === 'sender'
-                ? 'Write up where your work stands and the AI turns it into a brief for the person taking over.'
-                : 'When a sender hands work over to you, it shows up here.'
-            }}
+            Write up where your work stands and the AI turns it into a brief for the person taking over. Handoffs sent
+            to you show up here too.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
-          <Button v-if="session.role === 'sender'" as-child>
+          <Button as-child>
             <RouterLink to="/handoffs/new">
               <PlusIcon data-icon="inline-start" />
               Create your first handoff
             </RouterLink>
           </Button>
-          <Button v-else variant="outline" :disabled="isFetching" @click="refetch()">
+          <Button variant="outline" :disabled="isFetching" @click="refetch()">
             <RefreshCwIcon data-icon="inline-start" />
             Check again
           </Button>
@@ -127,12 +119,18 @@ const groups = computed(() => {
               <RouterLink :to="`/handoffs/${h.id}`">
                 <ItemContent class="min-w-0">
                   <ItemTitle class="text-base font-semibold">{{ h.title }}</ItemTitle>
-                  <ItemDescription class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <ItemDescription class="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span class="tabular-nums">#{{ h.id }}</span>
-                    <span v-if="h.question_count" class="flex items-center gap-1">
-                      <MessageCircleQuestionIcon class="size-3.5" aria-hidden="true" />
-                      {{ h.question_count }} question{{ h.question_count === 1 ? '' : 's' }}
-                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>{{ h.role === 'sender' ? `To ${handle(h.receiver)}` : `From ${handle(h.sender)}` }}</span>
+                    <template v-if="h.question_count">
+                      <span aria-hidden="true">·</span>
+                      <span class="flex items-center gap-1">
+                        <MessageCircleQuestionIcon class="size-3.5" aria-hidden="true" />
+                        {{ h.question_count }} question{{ h.question_count === 1 ? '' : 's' }}
+                      </span>
+                    </template>
+                    <span aria-hidden="true">·</span>
                     <span>
                       Updated
                       <time :datetime="h.updated_at" :title="formatDateTime(h.updated_at)">

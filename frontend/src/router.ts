@@ -7,7 +7,12 @@ export const router = createRouter({
   // Back and forward restore the old position; any other navigation starts at the top.
   scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
   routes: [
-    { path: '/', name: 'role', component: () => import('@views/RolePickerView.vue'), meta: { public: true } },
+    {
+      path: '/',
+      name: 'login',
+      component: () => import('@views/LoginView.vue'),
+      meta: { public: true, title: 'Sign in' },
+    },
     {
       path: '/handoffs',
       name: 'list',
@@ -18,7 +23,7 @@ export const router = createRouter({
       path: '/handoffs/new',
       name: 'new',
       component: () => import('@views/NewHandoffView.vue'),
-      meta: { role: 'sender', title: 'New handoff' },
+      meta: { title: 'New handoff' },
     },
     {
       path: String.raw`/handoffs/:id(\d+)`,
@@ -36,11 +41,11 @@ export const router = createRouter({
 })
 
 router.beforeEach((to) => {
-  const session = useSessionStore()
-  if (!to.meta.public && !session.role) {
-    return { name: 'role' }
+  const signedIn = !!useSessionStore().current
+  if (!to.meta.public && !signedIn) {
+    return { name: 'login' }
   }
-  if (to.meta.role && to.meta.role !== session.role) {
+  if (to.name === 'login' && signedIn) {
     return { name: 'list' }
   }
 })
