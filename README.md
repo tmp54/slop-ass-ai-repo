@@ -66,3 +66,10 @@ cd backend && just check   # ruff format/lint, ty, pytest (just fix to apply; ju
 ```
 
 The root's oxlint, oxfmt and jactionlint cover everything outside `frontend/`. `frontend/` lints (type-aware via its own `tsrs`) and formats itself, with configs that import the root ones, so run the root `pnpm install` first.
+
+## CP2 documentation
+
+- [Design rationale](docs/design_rationale.md)
+- [Prompt documentation card](docs/prompt_documentation_card.md)
+- [AI usage guidelines](AI_GUIDELINES.md)
+- [Interim evaluation report](docs/interim_evaluation_report.md)

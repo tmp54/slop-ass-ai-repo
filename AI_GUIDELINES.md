@@ -61,3 +61,32 @@ When team members disagree about AI-generated output, we evaluate it using tests
 If disagreement remains after review, the code steward makes the final decision. The current steward is named in the latest steward entry in `DECISIONS.md`.
 
 When the team goes against an AI recommendation on a significant decision, the entry's **AI involvement** says so and why.
+
+## Phase 2 lessons and Phase 3 working rules
+
+Updated 2026-12-02 for [CP2](https://csic30216-fall26.denniswang.net/project/cp2/). These additions refine the existing rules; historical prompt logs and accepted decisions remain unchanged.
+
+| Evidence from our work                                                                                                                                     | Rule we will apply                                                                                                                                                                    | What a reviewer checks                                                                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Mocked tests passed while the real model rejected forced tool choice; [session 001](promptlogs/session-001.md), D-005                                      | Distinguish mocked tests, real SDK contract tests, live model calls, and browser/user trials. A passing layer does not stand in for another                                           | PR verification names the command, revision, model/prompt version where relevant, result, and skipped layers            |
+| PR #27's description reported live success while the earlier log only described skipped live checks; [session 002](promptlogs/session-002.md)              | Append a dated evidence entry after later verification and link it from the PR. Preserve earlier results with their original scope; never convert an earlier skip into a claimed pass | Log and PR agree about what ran, on which revision, with which input                                                    |
+| The team identified large PRs as a merge problem and the AI-comparison step as understood only by its author; [walking skeleton](docs/walking_skeleton.md) | Keep each PR focused on one reviewable behavior, with its tests and docs. Have a non-author explain the affected flow before approval; pair first if they cannot                      | A substantive review comment explains a concern, design choice, or check; an unexplained approval alone is insufficient |
+| D-009 records a human choice of orval/vue-query over the AI's smaller types-only recommendation                                                            | Humans own architecture and scope. Record the alternative, accepted cost, decision owner, and why an AI recommendation was overridden                                                 | Significant choices have a decision record linked to the relevant prompt log                                            |
+
+### Evidence and user research
+
+- Label constructed personas, simulated walkthroughs, sample quotations and synthetic inputs at their point of use. They may guide a study but never count as recruited participants, observed sessions, or measured outcomes.
+- For external-user sessions, record date, anonymous participant role, task, observation, and design implication. Obtain permission before recording or publishing identifiable material.
+- Keep engineering reliability separate from collaboration effectiveness. Tests do not demonstrate faster understanding, fewer questions, or user preference without measured sessions.
+- Record counts from the tested revision. Do not carry an old test total forward as a current result.
+- The author completes their own understanding/review checklist. AI may draft the checklist but cannot attest that the human read every line.
+
+### Prompt and data handling
+
+- The [prompt card](docs/prompt_documentation_card.md) describes runtime prompts; `CLAUDE.md`/`AGENTS.md` describe coding-assistant instructions. Update the card when the runtime prompt version, configuration, or failure handling changes.
+- Keep exact versioned runtime prompts and reproducible test inputs. Log summaries should link to these artifacts rather than reconstruct or invent model outputs.
+- Use synthetic or explicitly approved material for external-model checks. Review what notes, source snippets, and GitHub content will leave the machine; API credentials do not by themselves establish that all project data may be sent.
+- Never save API keys, private tokens, or personal home paths in public evidence. Use portable commands and redact sensitive output before sharing.
+- Review a failed case before changing the prompt. Record the original failure, the specific fix, the rerun, and what remains untested. Do not silently replace a failing example with an easier one.
+
+Phase 3 will compare the tool against a manual handoff template using observed task outcomes. Positive feedback alone is insufficient; the proposed protocol and current evidence limits are in the [interim evaluation report](docs/interim_evaluation_report.md).
