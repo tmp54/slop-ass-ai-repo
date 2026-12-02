@@ -120,6 +120,7 @@ const groups = computed(() => {
                   <ItemTitle class="text-base font-semibold">{{ h.title }}</ItemTitle>
                   <ItemDescription class="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span class="tabular-nums">#{{ h.id }}</span>
+                    <span>{{ h.role === 'sender' ? `To ${h.receiver}` : `From ${h.sender}` }}</span>
                     <span v-if="h.question_count" class="flex items-center gap-1">
                       <MessageCircleQuestionIcon class="size-3.5" aria-hidden="true" />
                       {{ h.question_count }} question{{ h.question_count === 1 ? '' : 's' }}

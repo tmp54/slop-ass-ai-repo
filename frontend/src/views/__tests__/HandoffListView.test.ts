@@ -52,6 +52,15 @@ describe('HandoffListView', () => {
     expect(w2.get('section').text()).toContain('H2')
   })
 
+  it('shows who is on the other side of each handoff', async () => {
+    const { w } = await render('sender', [summary(1, 'ai_drafted')])
+    expect(w.get('section').text()).toContain('To bob')
+    w.unmount()
+    resetState()
+    const { w: w2 } = await render('receiver', [summary(1, 'ai_drafted')])
+    expect(w2.get('section').text()).toContain('From alice')
+  })
+
   it('shows a role-aware empty state', async () => {
     const { w } = await render('sender', [])
     expect(w.get('[data-test=empty]').text()).toContain('Create your first handoff')
