@@ -103,6 +103,7 @@ AI involvement levels (use the highest that applies):
 - PR #10 (AI guidelines): [comment](https://github.com/tmp54/slop-ass-ai-repo/pull/10#issuecomment-7258616943). Asked whether the new Title / Context / Decision / Status / Consequence rule should be applied to the older DECISIONS entries, because the guideline and the log contradict each other.
 - PR #11 (eval plan): [review comment](https://github.com/tmp54/slop-ass-ai-repo/pull/11#pullrequestreview-6103954046). The success definition should name the metrics we log (time to understand, clarification-question count) and the branch should be rebased after #10 so the diff shows only the eval plan. These two should be addressed before merge; the rest are suggestions.
 - Both are comments, not approvals yet. An approval will be recorded here once the author answers.
+
 ## D-007 — 2026-11-29 — Preserve the first answer to each question
 
 **Title:** Make question answers write-once

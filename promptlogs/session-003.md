@@ -39,6 +39,7 @@
 - Not verified: the author has not yet read the seven new cases and their checks.
 - Each case ran once, with one model. Variance is not measured.
 - Not covered: repeated or contradictory receiver questions, because the pipeline has no AI step over questions.
+
 # session-003: Generate the frontend API client from the OpenAPI spec
 
 - **Date:** 2026-11-30

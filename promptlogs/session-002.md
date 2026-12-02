@@ -44,6 +44,7 @@
 - Re-run: **10 of 10 passed.** Results file: `backend/tests/ai/results/20261129T162625Z_draft_brief_v2_compare_restatement_v2.json`.
 - This fix changed the test, not the prompt. It does not show that the prompt improved; it shows that our first expectation was wrong.
 - Not verified: each case ran once per version (no repeat runs for variance), only `claude-sonnet-5-5` was tried, and the author's review of the cases is still pending. Not covered by any case yet: very long PR descriptions, injection inside GitHub comments, repeated or contradictory receiver questions.
+
 # 2026-11-29 — Question and answer consistency
 
 Tool/model: Codex (GPT-6).
