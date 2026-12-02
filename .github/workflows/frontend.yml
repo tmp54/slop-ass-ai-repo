@@ -4,9 +4,23 @@ on:
   push:
     branches: [main]
   pull_request:
-    # Skip only backend-only PRs; root config and lockfile changes still run this,
-    # and so does the spec, because the generated client must be regenerated from it
-    paths: ['**', '!backend/**', backend/openapi.json]
+    # The spec runs this because the generated client must be regenerated from it;
+    # the root oxlint/oxfmt configs and deps because the frontend's configs import them
+    paths:
+      - frontend/**
+      - backend/openapi.json
+      - oxlint.config.ts
+      - oxfmt.config.ts
+      - package.json
+      - pnpm-lock.yaml
+      - mise.toml
+      - mise.lock
+      - .github/workflows/frontend.yml
+
+# A new push cancels the same PR's older runs; every push to main runs to completion
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -14,28 +28,28 @@ permissions:
 jobs:
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { check: lint, dir: . }
-          - { check: format, dir: frontend }
-          - { check: typecheck, dir: frontend }
-          - { check: test, dir: frontend }
+        check: [lint, format, typecheck, test]
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Installs the tool versions pinned in mise.toml / mise.lock
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
-      # Root oxlint is type-aware, so it needs the frontend deps installed too
+      # The frontend's oxlint/oxfmt configs import the root ones, which import oxlint/oxfmt from the root deps
       - run: pnpm install --frozen-lockfile
+        working-directory: .
       - run: pnpm install --frozen-lockfile
-        working-directory: frontend
       - run: pnpm ${{ matrix.check }}
-        working-directory: ${{ matrix.dir }}
 
   build:
     needs: frontend
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     defaults:
       run:
         working-directory: frontend

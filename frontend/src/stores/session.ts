@@ -21,7 +21,9 @@ export const useSessionStore = defineStore('session', () => {
   const role = ref<Role | null>(load())
   function setRole(r: Role) {
     role.value = r
-    queryClient.clear() // cached responses are role-specific: receivers get brief: null until approval
+    // Responses are role-specific (receivers get brief: null until approval), so drop them and refetch as the
+    // new role. The views show their loading state meanwhile instead of the old role's data.
+    void queryClient.resetQueries()
     try {
       localStorage.setItem(KEY, r)
     } catch {

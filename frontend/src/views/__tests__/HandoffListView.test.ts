@@ -1,0 +1,87 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
+
+import type { HandoffState } from '@api/generated/handoff.schemas'
+import { useSessionStore } from '@stores/session'
+import { apiError, mountInApp, resetState, settle, stubFetch } from '@tests/helpers'
+import HandoffListView from '@views/HandoffListView.vue'
+
+const summary = (id: number, state: HandoffState) => ({
+  id,
+  title: `H${id}`,
+  state,
+  question_count: 0,
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-01-01T00:00:00Z',
+})
+
+beforeEach(() => {
+  resetState()
+})
+
+async function render(role: 'sender' | 'receiver', list: unknown) {
+  useSessionStore().setRole(role)
+  const routes: Record<string, unknown> = { 'GET /handoffs': list }
+  const f = stubFetch(routes)
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/:p(.*)*', component: { template: '<i/>' } }],
+  })
+  const w = mountInApp(HandoffListView, { plugins: [router] })
+  await settle()
+  return { w, routes, f }
+}
+
+const headings = (w: Awaited<ReturnType<typeof render>>['w']) => w.findAll('section h2').map((h) => h.text())
+
+describe('HandoffListView', () => {
+  it('groups handoffs by whose turn it is for the current role', async () => {
+    const list = [summary(1, 'ai_drafted'), summary(2, 'sender_approved'), summary(3, 'completed')]
+    const { w } = await render('sender', list)
+    expect(headings(w)).toEqual(['Your turn (1)', 'Waiting on the other side (1)', 'Completed (1)'])
+    const [mine, , done] = w.findAll('section')
+    expect(mine.find('[role=img]').attributes('aria-label')).toBe('Step 2 of 5')
+    expect(done.find('[role=img]').exists()).toBe(false) // a completed handoff shows only its badge
+    w.unmount()
+    resetState()
+    const { w: w2 } = await render('receiver', list)
+    expect(headings(w2)[0]).toBe('Your turn (1)')
+    expect(w2.get('section').text()).toContain('H2')
+  })
+
+  it('shows a role-aware empty state', async () => {
+    const { w } = await render('sender', [])
+    expect(w.get('[data-test=empty]').text()).toContain('Create your first handoff')
+    w.unmount()
+    resetState()
+    const { w: w2 } = await render('receiver', [])
+    expect(w2.get('[data-test=empty]').text()).toContain('When a sender hands work over to you')
+  })
+
+  it('shows an offline error with retry, then the list once the backend answers', async () => {
+    useSessionStore().setRole('sender')
+    const routes: Record<string, unknown> = {}
+    stubFetch(routes).mockRejectedValueOnce(new TypeError('Failed to fetch')) // fetch itself rejects when offline
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/:p(.*)*', component: { template: '<i/>' } }],
+    })
+    const w = mountInApp(HandoffListView, { plugins: [router] })
+    await settle()
+    expect(w.get('[data-test=error-state]').text()).toContain('Can’t reach the server')
+    routes['GET /handoffs'] = [summary(1, 'ai_drafted')]
+    await w.get('[data-test=retry]').trigger('click')
+    await settle()
+    expect(w.find('[data-test=error-state]').exists()).toBe(false)
+    expect(w.text()).toContain('H1')
+  })
+
+  it('keeps the old list and warns when a refresh fails', async () => {
+    const { w, routes } = await render('sender', [summary(1, 'ai_drafted')])
+    routes['GET /handoffs'] = apiError(500, 'internal', 'boom')
+    await w.get('[aria-label="Refresh list"]').trigger('click')
+    await settle()
+    expect(w.get('[data-test=error]').text()).toContain('Couldn’t refresh the list')
+    expect(w.text()).toContain('H1')
+  })
+})

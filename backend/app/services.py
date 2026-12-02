@@ -1,5 +1,7 @@
 """Handoff business logic. Every state change goes through `_transition`, guarded by state_machine."""
 
+import logging
+
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
@@ -7,8 +9,10 @@ from app.ai import interface as ai
 from app.ai.interface import BriefDraft
 from app.errors import ApiError
 from app.models import BriefVersion, Confirmation, Handoff, Question, Restatement, Transition, utcnow
-from app.schemas import HandoffCreate
+from app.schemas import HandoffCreate, is_github_url
 from app.state_machine import Actor, HandoffAction, HandoffEvent, HandoffState, check_action, next_state
+
+log = logging.getLogger(__name__)
 
 
 def get_handoff(db: Session, handoff_id: int) -> Handoff:
@@ -61,7 +65,7 @@ def create_handoff(db: Session, data: HandoffCreate) -> Handoff:
     handoff = Handoff(
         title=data.title,
         notes=data.notes,
-        links=[str(url) for url in data.links],
+        links=list(dict.fromkeys(str(url) for url in data.links)),  # drop repeats, keep order
         state=HandoffState.SUBMITTED,
     )
     db.add(handoff)
@@ -78,7 +82,10 @@ def create_handoff(db: Session, data: HandoffCreate) -> Handoff:
     db.commit()
     try:
         _draft(db, handoff, Actor.AI)
-    except ai.AIPipelineError:
+    # Any failure, not just AIPipelineError: the handoff is already saved, and a 500 would read as
+    # "backend down" in the browser, so the sender would submit it again.
+    except Exception:
+        log.exception('AI draft failed for handoff %s', handoff.id)
         db.rollback()
     return handoff
 
@@ -97,6 +104,9 @@ def redraft(db: Session, handoff: Handoff, actor: Actor) -> Handoff:
 
 
 def edit_brief(db: Session, handoff: Handoff, actor: Actor, content: BriefDraft) -> Handoff:
+    # Checked here, not on schemas.Reference: that model also reads stored briefs, which may predate D-018.
+    if bad := [r.url for r in content.references if not is_github_url(r.url)]:
+        raise ApiError(422, 'validation_error', f'References must be github.com links: {", ".join(bad)}')
     check_action(HandoffState(handoff.state), HandoffAction.EDIT_BRIEF, actor)
     _add_brief(db, handoff, content, source='sender')
     _touch(handoff)
@@ -113,10 +123,6 @@ def _simple_transition(db: Session, handoff: Handoff, event: HandoffEvent, actor
 
 def approve(db: Session, handoff: Handoff, actor: Actor) -> Handoff:
     return _simple_transition(db, handoff, HandoffEvent.APPROVE, actor)
-
-
-def complete(db: Session, handoff: Handoff, actor: Actor) -> Handoff:
-    return _simple_transition(db, handoff, HandoffEvent.COMPLETE, actor)
 
 
 def restate(db: Session, handoff: Handoff, actor: Actor, text: str) -> Handoff:

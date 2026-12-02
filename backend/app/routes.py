@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app import services, views
 from app.db import get_db
@@ -51,7 +51,8 @@ def create_handoff(body: HandoffCreate, db: Db, role: Role) -> HandoffDetail:
 
 @router.get('/handoffs')
 def list_handoffs(db: Db, role: Role) -> list[HandoffSummary]:
-    handoffs = db.scalars(select(Handoff).order_by(Handoff.id.desc()))
+    # selectinload: summary() counts questions, which would otherwise cost one query per handoff
+    handoffs = db.scalars(select(Handoff).options(selectinload(Handoff.questions)).order_by(Handoff.id.desc()))
     return [views.summary(h) for h in handoffs]
 
 
@@ -95,12 +96,6 @@ def confirm(handoff_id: int, db: Db, role: Role, body: ConfirmBody | None = None
     handoff = services.get_handoff(db, handoff_id)
     comment = body.comment if body else None
     return views.detail(services.confirm(db, handoff, role, comment), role)
-
-
-@router.post('/handoffs/{handoff_id}/complete')
-def complete(handoff_id: int, db: Db, role: Role) -> HandoffDetail:
-    handoff = services.get_handoff(db, handoff_id)
-    return views.detail(services.complete(db, handoff, role), role)
 
 
 @router.post('/handoffs/{handoff_id}/questions', status_code=201)

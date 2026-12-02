@@ -13,8 +13,7 @@ VALID = [
     (HandoffState.AI_DRAFTED, HandoffEvent.APPROVE, Actor.SENDER, HandoffState.SENDER_APPROVED),
     (HandoffState.SENDER_APPROVED, HandoffEvent.RESTATE, Actor.RECEIVER, HandoffState.RECEIVER_RESTATED),
     (HandoffState.RECEIVER_RESTATED, HandoffEvent.REQUEST_REVISION, Actor.SENDER, HandoffState.SENDER_APPROVED),
-    (HandoffState.RECEIVER_RESTATED, HandoffEvent.CONFIRM, Actor.SENDER, HandoffState.SENDER_CONFIRMED),
-    (HandoffState.SENDER_CONFIRMED, HandoffEvent.COMPLETE, Actor.SENDER, HandoffState.COMPLETED),
+    (HandoffState.RECEIVER_RESTATED, HandoffEvent.CONFIRM, Actor.SENDER, HandoffState.COMPLETED),
 ]
 TRANSITION_EVENTS = [e for e in HandoffEvent if e != HandoffEvent.SUBMIT]
 
@@ -56,7 +55,7 @@ def test_completed_is_terminal() -> None:
 def test_only_sender_can_reach_completed() -> None:
     for actor in (Actor.AI, Actor.RECEIVER):
         with pytest.raises(sm.ForbiddenActor):
-            sm.next_state(HandoffState.SENDER_CONFIRMED, HandoffEvent.COMPLETE, actor)
+            sm.next_state(HandoffState.RECEIVER_RESTATED, HandoffEvent.CONFIRM, actor)
 
 
 def test_actions() -> None:
@@ -64,7 +63,7 @@ def test_actions() -> None:
     sm.check_action(HandoffState.SENDER_APPROVED, HandoffAction.ASK_QUESTION, Actor.RECEIVER)
     sm.check_action(HandoffState.RECEIVER_RESTATED, HandoffAction.ANSWER_QUESTION, Actor.SENDER)
     with pytest.raises(sm.InvalidTransition):
-        sm.check_action(HandoffState.SENDER_CONFIRMED, HandoffAction.ASK_QUESTION, Actor.RECEIVER)
+        sm.check_action(HandoffState.COMPLETED, HandoffAction.ASK_QUESTION, Actor.RECEIVER)
     with pytest.raises(sm.ForbiddenActor):
         sm.check_action(HandoffState.AI_DRAFTED, HandoffAction.EDIT_BRIEF, Actor.RECEIVER)
 

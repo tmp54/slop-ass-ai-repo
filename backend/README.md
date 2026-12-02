@@ -26,11 +26,12 @@ GITHUB_TOKEN=<read-only token, optional but avoids rate limits and allows privat
 Then restart the server. Behaviour:
 
 - `draft_brief` fetches GitHub PR/issue title, description, comments and changed file names (diffs truncated) with the token.
-  Failed fetches (private, deleted, rate-limited, non-GitHub links) become a gap `content not fetched: <url>`.
+  The API accepts only github.com links (D-018). Failed fetches (private, deleted, rate-limited, or not a PR or issue) become a gap `content not fetched: <url>`.
   Only `https://github.com/<owner>/<repo>/pull/<N>` and `.../issues/<N>` links are fetched; repo roots and other paths become a gap.
   Fetched text is passed to the model as fenced, untrusted data.
-- Model output is requested as JSON through structured outputs (`output_config.format`) and validated with Pydantic; malformed output is retried once.
+- Model output is requested through structured outputs (`output_config.format`, schema from the Pydantic model; D-005) and validated with Pydantic; malformed output is retried once.
   Timeouts, API errors, a missing `ANTHROPIC_API_KEY`, or output still malformed after the retry raise `AIPipelineError` (HTTP 502).
+  The SDK's own retries are off, so `ANTHROPIC_TIMEOUT_SECONDS` (default 60) is the longest one model call waits.
 - Prompts live in `app/ai/prompts/` as versioned files (`draft_brief_v2.md`, `compare_restatement_v2.md`; older versions are kept, bump the suffix on any change).
   Items the model infers rather than reads are prefixed `(inferred)`.
 - Tests mock the LLM and GitHub: `uv run pytest tests/ai`. Evaluation samples with expected brief fields are in `tests/ai/samples.json`.

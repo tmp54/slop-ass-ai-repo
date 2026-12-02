@@ -113,7 +113,6 @@ export const HandoffState = {
   ai_drafted: 'ai_drafted',
   sender_approved: 'sender_approved',
   receiver_restated: 'receiver_restated',
-  sender_confirmed: 'sender_confirmed',
   completed: 'completed',
 } as const
 
@@ -142,7 +141,6 @@ export const HandoffEvent = {
   restate: 'restate',
   request_revision: 'request_revision',
   confirm: 'confirm',
-  complete: 'complete',
 } as const
 
 export interface Transition {
@@ -160,7 +158,7 @@ export interface HandoffDetail {
   question_count: number
   created_at: string
   updated_at: string
-  notes: string
+  notes: string | null
   links: string[]
   brief: BriefVersion | null
   questions: Question[]

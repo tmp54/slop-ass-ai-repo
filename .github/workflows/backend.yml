@@ -4,8 +4,13 @@ on:
   push:
     branches: [main]
   pull_request:
-    # Skip only frontend-only PRs; root config and lockfile changes still run this
-    paths-ignore: [frontend/**]
+    # All of backend/, not just *.py: tests also read openapi.json, prompts and samples, and pyproject.toml configures ruff/ty
+    paths: [backend/**, mise.toml, mise.lock, .github/workflows/backend.yml]
+
+# A new push cancels the same PR's older runs; every push to main runs to completion
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -13,6 +18,7 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     strategy:
       fail-fast: false
       matrix:

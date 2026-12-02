@@ -133,3 +133,110 @@ AI involvement levels (use the highest that applies):
 ## D-012 — 2026-11-30 — Walking-skeleton scope
 
 **Decision:** Focus on integrating and verifying the existing sender-to-receiver handoff workflow; defer authentication, notifications, deployment, and answer versioning so the session stays focused on one complete path.
+
+## D-013 — 2026-12-01 — shadcn-vue and Tailwind CSS for the frontend UI
+
+**Decided by:** tmp54
+**Context:** The frontend was styled by about 240 lines of hand-written global CSS in `src/style.css` (`.card`, `.badge`, `.alert`, `button.primary`, …) on native elements. Every new control had to be styled by hand, there were no shared primitives such as dialogs or menus, and there was no dark mode.
+**Options considered:**
+
+1. **shadcn-vue** (Reka UI primitives, Tailwind CSS v4, components copied into the repo by its CLI): + accessible primitives, theme tokens, dark mode, and component source we can read and change / − adds Tailwind and several dependencies (`reka-ui`, `class-variance-authority`, `cn`, `@vueuse/core`, `@lucide/vue`, `tw-animate-css`); every view is rewritten; the copied components are ours to keep up to date
+2. **A packaged component library** (e.g. PrimeVue, Naive UI): + no copied source; updates are a version bump / − customised only through the library's theming API; its own design language
+3. **Keep the hand-written CSS**: + no new dependencies / − the problems in Context remain
+
+**Decision:** Adopt shadcn-vue with the `reka-vega` style, `lucide` icons and the `neutral` base colour, with Tailwind v4 through `@tailwindcss/vite`. All views and components are rebuilt from shadcn-vue components, and the hand-written CSS is replaced by Tailwind utilities and the theme tokens in `src/style.css`.
+
+- Components are added with the CLI (`pnpm dlx shadcn-vue@latest add`) into `frontend/src/components/ui/`, which is committed. From then on they are our code: oxlint and oxfmt check them like the rest of the frontend.
+- `components.json` points the CLI at the repo's path aliases (`@components/ui`, `@utils/cn`, `@utils`) instead of shadcn's default `@/`. `src/lib/` became `src/utils/` with an `@utils` alias, and the old `src/utils.ts` is split by concern into `cn.ts`, `state.ts`, `text.ts` and `date.ts`.
+- oxfmt sorts Tailwind classes (`sortTailwindcss`) in templates and in `cn()`/`cva()` calls. `frontend/oxfmt.config.ts` extends the root config with `src/style.css` as the stylesheet, so classes from our theme tokens sort by the theme instead of as unknown classes. Nothing lints the classes themselves.
+
+**Why:** Components copied as source give accessible primitives without locking the look to a library's theme, and the tokens in one CSS file keep styling consistent. We accept the extra dependencies and the one-time rewrite. Linting and formatting `components/ui/` means our copies no longer match the registry: `shadcn-vue diff` lists every component, and updates become manual merges. We accept that, because consistent checks across all the code matter more to us than a clean diff against upstream.
+**AI involvement:** Generated, Claude Code (`claude-opus-5-5`). tmp54 chose shadcn-vue and ran `shadcn-vue init`. tmp54 also set up oxfmt's class sorting. Claude rewrote the views and components, and recommended the house aliases, which tmp54 accepted. Claude also recommended leaving `components/ui/` out of lint and format to keep it identical to the registry. tmp54 first kept that, then overrode it for the reason under **Why**. It also fixed two gaps left by `init`: `@tailwindcss/vite` was installed but not registered in `vite.config.ts`, and `--font-sans` named `Geist Variable` while Google Fonts serves `Geist`.
+**Evidence:** `promptlogs/session-004.md`. `pnpm typecheck`, `pnpm test`, `pnpm format` and `pnpm build` passed after the rewrite.
+**Consequences:** New UI comes from `shadcn-vue add` before any custom markup (see `AGENTS.md`). After `add`, run `pnpm format:fix` and fix any lint findings. To update a component, read `shadcn-vue diff <component>`, which also shows formatting differences, and merge by hand. `add --overwrite` throws away our formatting and lint fixes. The registry's components import `cn` from the `cn` package directly, so `src/utils/cn.ts` only serves app code and third-party registry items that import the utils alias. shadcn has no warning or AI colour, so AI output and gaps are marked with `Badge`/`Alert` and icons instead of the old purple and amber boxes. The fonts load from Google Fonts at runtime, and offline the app falls back to the system sans-serif. Reopen if the copied components fall far behind upstream, or if the evaluation shows readers missing the AI gaps now that they are less prominent.
+
+## D-014 — 2026-12-01 — Confirming the restatement completes the handoff
+
+**Decided by:** tmp54
+**Context:** Completing was a separate sender step after confirming (`receiver_restated` → `sender_confirmed` → `completed`). Nothing could happen in `sender_confirmed` except `complete`: no questions, answers or edits, and `complete` only wrote an audit row, while `confirm` already stored the sender's verdict and comment. tmp54 asked for completion to follow confirmation in the UI, which the frontend first did by calling `confirm` and then `complete`. That took two requests, needed UI for a failure between them, and wrote two transitions milliseconds apart.
+**Options considered:**
+
+1. **Remove `sender_confirmed` and the `complete` event from the backend; `confirm` goes straight to `completed`**: + one request and no half-finished state; less code in both apps / − a data migration rewrites existing audit rows and drops the `complete` rows' timestamps; `POST /handoffs/{id}/complete` disappears from the API
+2. **Keep the backend and chain both calls in the frontend**: + no migration / − two requests, a recovery path in the UI, and a transition pair that measures nothing
+3. **Keep completing as a separate step in the UI**: + an explicit final sign-off / − a step in which the sender has nothing to decide
+
+**Decision:** Option 1. `HandoffState.SENDER_CONFIRMED`, `HandoffEvent.COMPLETE`, `services.complete()` and the `/complete` route are removed, and `confirm` leads to `completed`. Migration `e20f6d291cca` points every confirm transition at `completed`, deletes the `complete` transitions and moves handoffs left in `sender_confirmed` to `completed`. Its downgrade splits each completing confirm back into a confirm and a complete at the confirm's time.
+**Why:** The state carried no data or behaviour of its own, and keeping it cost both apps code that only papered over it. We accept losing the completion timestamps of handoffs completed before this change, because the prototype has no deployment yet (D-003) and the time between confirm and complete was never an evaluation metric.
+**AI involvement:** Recommended, Claude Code (`claude-opus-5-5`). Claude traced every use of the state, found it had none of its own, and recommended removing it from the backend; tmp54 accepted. Claude wrote the backend, migration, tests, docs and frontend changes.
+**Evidence:** `promptlogs/session-005.md` (Prompts 9 and 10). `tests/test_migrations.py` checks the migration both ways. `just check` passed, and in `frontend/`, `pnpm typecheck`, `pnpm lint` and `pnpm test`.
+**Consequences:** Total handoff time is the `confirm` timestamp minus `submit` (`docs/state-machine.md`). The UI shows five steps. Reopen if completing needs its own action, for example merging the PRs or a second reviewer signing off.
+
+## D-015 — 2026-12-01 — Toast notifications and colour tokens for feedback, AI output and gaps
+
+**Decided by:** tmp54
+**Context:** tmp54 asked for a redesign in which every UI state is designed, including success and error notifications. The shadcn-vue components from D-013 had no toast, and the theme had no colour for success, warnings or AI output, so D-013 marked AI output and gaps with neutral `Badge`/`Alert` styling and left open whether readers would miss the gaps.
+**Options considered:**
+
+1. **vue-sonner through shadcn-vue's `sonner` component, and `success`, `warning` and `ai` tokens in `src/style.css`**: + toasts from the same CLI that follow the theme; one token per meaning, used for text, borders and tinted backgrounds, with dark values beside the light ones / − a new runtime dependency; three more tokens to keep readable in both modes
+2. **Inline alerts only**: + no dependency / − a result shown at the top of a long page goes unseen by someone acting at the bottom, and changes the other role makes while the page polls have nowhere to appear
+3. **A hand-written toast component**: + no dependency / − stacking, timing, focus and screen-reader announcements to build and maintain ourselves
+
+**Decision:** Option 1. Every action shows a success toast. A failure shows an error toast and also an inline alert that stays until dismissed. An info toast says when the other role moves the handoff on or asks or answers a question. The toaster follows the colour mode. Gaps sit in an amber `Alert` at the top of the brief, and AI labels and the AI check use the violet `ai` colour.
+**Why:** A toast is the one kind of feedback that reaches the user wherever they are on the page, and keeping errors inline as well means a failure is never shown only in something that disappears. We accept vue-sonner because shadcn-vue maintains the wrapper we copied. Coloured gaps settle D-013's open question by making gaps prominent again before the evaluation rather than after it.
+**AI involvement:** Recommended, Claude Code (`claude-opus-5-5`). Claude chose the palette, starting from the `ui-ux-pro-max` skill's design-system search, proposed toasts with persistent inline errors and implemented both. tmp54 accepted them and shaped the rest of the UI over several rounds of feedback.
+**Evidence:** `promptlogs/session-005.md` (Prompt 1). `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build` passed. Nobody has checked the UI in a browser yet.
+**Consequences:** Feedback goes through `toast.success`, `toast.error` and `toast.info` from `vue-sonner`, and failures also stay inline. Colour in components comes from theme tokens, not raw Tailwind colours. Reopen if the evaluation shows the toasts are missed or the colours distract from the brief.
+
+## D-016 — 2026-12-01 — Root, backend and frontend each own their lint, format and CI checks
+
+**Decided by:** tmp54
+**Context:** Root and frontend tools overlapped. Root oxlint linted the whole repo, frontend included, with type information, so it needed the frontend's dependencies, and root oxfmt formatted every staged file. CI linted the frontend from the root, ran backend checks for any change outside `frontend/` and frontend checks for any change outside `backend/`, so a Markdown-only change ran both apps' tests. tmp54 asked for each part of the repo to own its tools in the pre-commit hook and in CI.
+**Options considered:**
+
+1. **Three scopes, each owning its tools**: root (everything outside `frontend/`), backend and frontend, each with its own hook config, scripts and workflow: + every file is checked by one scope's tools, run from that scope's directory with its own config; a PR runs only the checks its files can affect / − more scripts and path lists to keep up to date; a path filter that misses an input lets a PR skip a check
+2. **One root lint-staged config with directory globs and negations**: + one file / − frontend tools run from the root, and the scopes are expressed in globs that every new file type has to fit
+3. **Keep the overlap**: + no work / − root lint keeps needing the frontend's dependencies, and every PR keeps running checks it can't affect
+
+**Decision:** Option 1.
+
+- Root runs oxlint, oxfmt and jactionlint (with shellcheck for `run:` scripts) on everything outside `frontend/`. Backend runs ruff, ty and pytest; frontend runs oxlint, oxfmt, vue-tsc and vitest.
+- `frontend/lint-staged.config.js` handles frontend files, because lint-staged hands each staged file to the closest config. The root config handles the rest.
+- Type-aware linting is turned on only in `frontend/oxlint.config.ts`, and `tsrs` moved to the frontend's devDependencies.
+- The root `lint`, `format`, `typecheck` and `test` scripts (and `lint:fix`, `format:fix`) run every scope in parallel through `concurrently`, a new devDependency. Each scope also runs alone as `<script>:root|backend|frontend`.
+- One workflow per scope. On PRs each runs only for the files its scope checks; frontend also runs for `backend/openapi.json` and the root configs and dependencies its configs import. Pushes to `main` run all three. Each workflow cancels a PR's superseded runs, and every job times out after 3 minutes.
+- jactionlint and shellcheck are pinned through mise.
+
+**Why:** With one owner per file, local runs, the hook and CI check the same files with the same config, and PRs stop paying for checks they can't affect. We accept more scripts and path lists, and the risk of a path filter missing an input, because pushes to `main` still run everything. `concurrently` reports every failing scope instead of stopping at the first like `&&`, and unlike a shell exit-code chain it works on any platform. The 3-minute timeout makes a hung job fail fast instead of running for GitHub's default of 6 hours.
+**AI involvement:** Generated, Claude Code (`claude-opus-5-5`). In a grilling session, Claude looked up the facts (oxfmt can't exclude `frontend/` through its config, GitHub path filters have no brace expansion), recommended an answer to each question, and wrote the configs, workflows and docs. tmp54 asked for jactionlint and the per-scope script names, and overrode Claude four times: the root scripts cover the whole repo (Claude recommended root only), type-aware linting moved out of the root config (Claude recommended leaving it, since it cost nothing), `concurrently` instead of a POSIX `||` chain, and a 3-minute timeout instead of 10.
+**Evidence:** No prompt log. `pnpm lint`, `format`, `typecheck` and `test` passed. Errors planted in the root and backend were both reported, with exit code 1. A pre-commit dry run sent frontend files to the frontend config, and jactionlint reports nothing on the workflows. The path filters have not run on GitHub yet.
+**Consequences:** A new check goes into its scope's own script and the matching root `<script>:<scope>`. A new workflow needs `concurrency` and every job a `timeout-minutes`, or jactionlint fails it. A new file type that root oxfmt formats needs adding to `root.yml`'s path filters. The pre-commit hook needs mise's tools on `PATH`. Reopen if a path filter lets through a failure that `main` then catches, or if jobs need more than 3 minutes.
+
+## D-017 — 2026-12-02 — Receivers see the sender's notes and links only after approval
+
+**Decided by:** tmp54
+**Context:** Receivers got `brief: null` until the sender approved the brief, but `notes` and `links` came back in every state, and the handoff page showed them in the notes card. The New handoff form tells the sender that they review the brief "before the receiver sees anything", so a receiver could read the raw notes of a draft the sender had not reviewed yet. A code review found the mismatch.
+**Options considered:**
+
+1. **Hide notes and links from receivers until `sender_approved`**: + keeps the promise on the form; the receiver has nothing to act on before approval anyway / − `HandoffDetail.notes` becomes nullable, an API contract change
+2. **Keep them visible and change the form's wording**: + no API change / − senders lose the review step for their own words
+
+**Decision:** Option 1. For receivers, `views.detail` returns `notes: null` and `links: []` in the same states where `brief` is `null`, and the handoff page hides the notes card while `notes` is `null`. The title and progress stay visible, so a receiver still sees that a handoff is on its way.
+**Why:** The approval step exists so the sender decides what the receiver reads. Hiding the brief but not the notes it was drafted from left that step half done. A nullable field costs one `v-if` in the only client.
+**AI involvement:** Recommended, Claude Code (`claude-opus-5-5`). Claude found the mismatch in a repo audit and recommended hiding the notes; tmp54 accepted. Claude wrote the backend, test, doc and frontend changes.
+**Evidence:** `promptlogs/session-006.md` (Prompts 2 and 3). `tests/test_api.py::test_receiver_cannot_see_brief_notes_or_links_before_approval` and the `HandoffView` test for a receiver before approval.
+**Consequences:** Any new field that carries the sender's input gets the same rule in `views.detail`. Reopen if receivers need context before approval, for example to accept or decline a handoff.
+
+## D-018 — 2026-12-02 — Links and brief references must be github.com links
+
+**Decided by:** tmp54
+**Context:** A sender could submit any http(s) link with a handoff and type any text as a reference URL when editing the brief. The AI pipeline reads only GitHub PRs and issues (D-004), so any other link became a "content not fetched" gap, and a reference URL could even be a `javascript:` link (the frontend stopped rendering those as links in an earlier fix). tmp54 asked for the backend to accept only GitHub references, with matching frontend changes. The AI builds the brief's references from the submitted links, so restricting references alone would leave AI-drafted briefs that the sender could not save without deleting references.
+**Options considered:**
+
+1. **Restrict both the submitted links and the brief's reference URLs**: + the brief only cites what the AI can read; AI-drafted references always pass / − links to docs or other trackers can't be attached any more
+2. **Restrict only the brief's references, and have the AI drop non-GitHub links from them**: + any link can still go in the notes card / − two rules for what is really one list, and pipeline and stub changes
+
+**Decision:** Option 1. A link is accepted when its scheme is http or https and its host is `github.com` or `www.github.com`. `HandoffCreate.links` validates this in the schema (`GitHubUrl`). For the brief, `services.edit_brief` checks the references and returns `422 validation_error`, because `schemas.Reference` also validates stored briefs when they're read, and briefs saved before this rule may cite other links. The New handoff form and the brief editor flag non-GitHub links before sending, using `isGitHubUrl()`.
+**Why:** We accept losing non-GitHub links, because the AI could never read them and the form already asked for GitHub PR and issue links. Checking stored briefs only on write keeps old briefs readable without a data migration.
+**AI involvement:** Recommended, Claude Code (`claude-opus-5-5`). Claude recommended covering the submitted links as well as the references, and checking edits in the service rather than on `Reference`; tmp54 chose to cover both. Claude wrote the backend, frontend, tests and docs.
+**Evidence:** `promptlogs/session-006.md` (Prompts 4 and 5). `tests/test_api.py` (`test_submit_validation`, `test_edit_brief_rejects_references_outside_github`), `src/utils/__tests__/text.test.ts` and `src/components/__tests__/BriefEditor.test.ts`.
+**Consequences:** Other GitHub hosts (gist, GitHub Enterprise) and non-GitHub trackers are rejected. A sender editing an older brief must fix or remove its non-GitHub references before saving. Reopen if the AI learns to read other sources.

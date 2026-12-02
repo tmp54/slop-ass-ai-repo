@@ -4,18 +4,37 @@ on:
   push:
     branches: [main]
   pull_request:
-    # frontend/ has its own format check in frontend.yml
-    paths-ignore: [frontend/**]
+    # Everything root oxlint/oxfmt check (frontend/ has its own in frontend.yml). Path filters have no brace expansion.
+    paths:
+      - '**/*.md'
+      - '**/*.yml'
+      - '**/*.yaml'
+      - '**/*.json'
+      - '**/*.toml'
+      - '**/*.js'
+      - '**/*.ts'
+      - mise.lock # jactionlint/shellcheck bumps
+      - '!frontend/**'
+
+# A new push cancels the same PR's older runs; every push to main runs to completion
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
-  format:
+  root:
     runs-on: ubuntu-latest
+    timeout-minutes: 3
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [lint, format]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Installs the tool versions pinned in mise.toml / mise.lock
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec oxfmt --check '!frontend/**'
+      - run: pnpm ${{ matrix.check }}:root

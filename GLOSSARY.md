@@ -9,7 +9,7 @@ The six sections a brief is made of: progress, decisions, remaining tasks, block
 _Avoid_: brief draft, draft (draft is the **Event** where the AI writes a brief)
 
 **Event**:
-Something a participant does that moves a handoff from one state to the next, such as draft, approve, restate or complete.
+Something a participant does that moves a handoff from one state to the next, such as draft, approve, restate or confirm.
 _Avoid_: action, operation
 
 **Action**:
