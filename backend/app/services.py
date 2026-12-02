@@ -2,24 +2,27 @@
 
 import logging
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.ai import interface as ai
 from app.ai.interface import BriefDraft
 from app.errors import ApiError
-from app.models import BriefVersion, Confirmation, Handoff, Question, Restatement, Transition, utcnow
+from app.models import BriefVersion, Confirmation, Handoff, Question, Restatement, Transition, User, utcnow
 from app.schemas import HandoffCreate, is_github_url
 from app.state_machine import Actor, HandoffAction, HandoffEvent, HandoffState, check_action, next_state
 
 log = logging.getLogger(__name__)
 
 
-def get_handoff(db: Session, handoff_id: int) -> Handoff:
+def get_handoff(db: Session, handoff_id: int, user: User) -> tuple[Handoff, Actor]:
+    """The handoff and the user's part in it. Non-participants get the same 404 as a missing id."""
     handoff = db.get(Handoff, handoff_id)
-    if handoff is None:
-        raise ApiError(404, 'not_found', f'Handoff {handoff_id} not found')
-    return handoff
+    if handoff is not None and user.id == handoff.sender_id:
+        return handoff, Actor.SENDER
+    if handoff is not None and user.id == handoff.receiver_id:
+        return handoff, Actor.RECEIVER
+    raise ApiError(404, 'not_found', f'Handoff {handoff_id} not found')
 
 
 def _transition(db: Session, handoff: Handoff, event: HandoffEvent, actor: Actor, target: HandoffState) -> None:
@@ -60,9 +63,16 @@ def current_brief(handoff: Handoff) -> BriefVersion | None:
     return handoff.briefs[-1] if handoff.briefs else None
 
 
-def create_handoff(db: Session, data: HandoffCreate) -> Handoff:
+def create_handoff(db: Session, sender: User, data: HandoffCreate) -> Handoff:
     """Submit, then draft with the AI. If drafting fails the handoff stays `submitted` for a retry."""
+    receiver = db.scalar(select(User).where(User.username == data.receiver.lower()))
+    if receiver is None:
+        raise ApiError(422, 'unknown_receiver', f'No user named {data.receiver}')
+    if receiver.id == sender.id:
+        raise ApiError(422, 'validation_error', 'You cannot hand off to yourself')
     handoff = Handoff(
+        sender_id=sender.id,
+        receiver_id=receiver.id,
         title=data.title,
         notes=data.notes,
         links=list(dict.fromkeys(str(url) for url in data.links)),  # drop repeats, keep order

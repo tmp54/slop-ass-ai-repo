@@ -76,7 +76,24 @@ def _github(url: AnyHttpUrl) -> AnyHttpUrl:
 GitHubUrl = Annotated[AnyHttpUrl, AfterValidator(_github)]
 
 
+Username = Annotated[str, Field(min_length=3, max_length=32, pattern=r'^[A-Za-z0-9_-]+$')]
+
+
+class Credentials(BaseModel):
+    username: Username
+    password: str = Field(min_length=8, max_length=128)
+
+
+class User(_Out):
+    username: str
+
+
+class Session(User):
+    token: str
+
+
 class HandoffCreate(BaseModel):
+    receiver: Username
     title: NonBlank = Field(min_length=1, max_length=200)
     notes: NonBlank = Field(min_length=1, max_length=20000)
     links: list[GitHubUrl] = Field(default_factory=list, max_length=20)
@@ -142,6 +159,9 @@ class HandoffSummary(BaseModel):
     title: str
     state: HandoffState
     question_count: int
+    role: Actor  # the caller's part in this handoff
+    sender: str
+    receiver: str
     created_at: UtcDatetime
     updated_at: UtcDatetime
 

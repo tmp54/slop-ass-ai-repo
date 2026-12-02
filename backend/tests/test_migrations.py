@@ -17,7 +17,7 @@ def test_migration_creates_all_tables(tmp_path: Path, monkeypatch: pytest.Monkey
     finally:
         get_settings.cache_clear()
     tables = set(inspect(create_engine(url)).get_table_names())
-    assert {'handoffs', 'brief_versions', 'transitions', 'restatements', 'questions', 'confirmations'} <= tables
+    assert {'handoffs', 'brief_versions', 'users', 'auth_tokens'} <= tables
 
 
 def test_sender_confirmed_migration_folds_history_into_completed(

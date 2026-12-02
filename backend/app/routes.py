@@ -1,17 +1,19 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header
-from sqlalchemy import select
+from sqlalchemy import or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
-from app import services, views
+from app import auth, services, views
 from app.db import get_db
 from app.errors import ApiError
-from app.models import Handoff
+from app.models import Handoff, User
 from app.schemas import (
     AnswerBody,
     BriefContent,
     ConfirmBody,
+    Credentials,
     ErrorBody,
     HandoffCreate,
     HandoffDetail,
@@ -20,21 +22,23 @@ from app.schemas import (
     RevisionBody,
     TextBody,
 )
+from app.schemas import (
+    Session as SessionOut,
+)
 from app.state_machine import Actor
 
 # Documents the shape errors.py returns; also replaces FastAPI's default 422 schema, which is wrong here.
-router = APIRouter(responses={status: {'model': ErrorBody} for status in (400, 403, 404, 409, 422, 502)})
-
-
-def get_role(x_role: Annotated[str | None, Header()] = None) -> Actor:
-    """Client-declared role (no real auth). `ai` is internal-only and rejected here."""
-    if x_role not in (Actor.SENDER, Actor.RECEIVER):
-        raise ApiError(400, 'invalid_role', "Header X-Role must be 'sender' or 'receiver'")
-    return Actor(x_role)
-
+router = APIRouter(responses={status: {'model': ErrorBody} for status in (400, 401, 403, 404, 409, 422, 502)})
 
 Db = Annotated[Session, Depends(get_db)]
-Role = Annotated[Actor, Depends(get_role)]
+CurrentUser = Annotated[User, Depends(auth.get_user)]
+
+
+def get_access(handoff_id: int, db: Db, user: CurrentUser) -> tuple[Handoff, Actor]:
+    return services.get_handoff(db, handoff_id, user)
+
+
+Access = Annotated[tuple[Handoff, Actor], Depends(get_access)]
 
 
 @router.get('/health')
@@ -42,69 +46,96 @@ def health() -> dict[str, str]:
     return {'status': 'ok'}
 
 
+@router.post('/auth/register', status_code=201)
+def register(body: Credentials, db: Db) -> SessionOut:
+    user = User(username=body.username.lower(), password_hash=auth.hash_password(body.password))
+    db.add(user)
+    try:
+        db.commit()
+    except IntegrityError:
+        raise ApiError(409, 'username_taken', 'That username is taken') from None
+    return SessionOut(username=user.username, token=auth.issue_token(db, user))
+
+
+@router.post('/auth/login')
+def login(body: Credentials, db: Db) -> SessionOut:
+    user = db.scalar(select(User).where(User.username == body.username.lower()))
+    if user is None or not auth.verify_password(body.password, user.password_hash):
+        raise ApiError(401, 'invalid_credentials', 'Wrong username or password')
+    return SessionOut(username=user.username, token=auth.issue_token(db, user))
+
+
+@router.post('/auth/logout', status_code=204)
+def logout(db: Db, _user: CurrentUser, authorization: Annotated[str | None, Header()] = None) -> None:
+    auth.revoke_token(db, authorization)
+
+
 @router.post('/handoffs', status_code=201)
-def create_handoff(body: HandoffCreate, db: Db, role: Role) -> HandoffDetail:
-    if role != Actor.SENDER:
-        raise ApiError(403, 'forbidden_role', 'Only a sender may submit a handoff')
-    return views.detail(services.create_handoff(db, body), role)
+def create_handoff(body: HandoffCreate, db: Db, user: CurrentUser) -> HandoffDetail:
+    return views.detail(services.create_handoff(db, user, body), Actor.SENDER)
 
 
 @router.get('/handoffs')
-def list_handoffs(db: Db, role: Role) -> list[HandoffSummary]:
+def list_handoffs(db: Db, user: CurrentUser) -> list[HandoffSummary]:
     # selectinload: summary() counts questions, which would otherwise cost one query per handoff
-    handoffs = db.scalars(select(Handoff).options(selectinload(Handoff.questions)).order_by(Handoff.id.desc()))
-    return [views.summary(h) for h in handoffs]
+    handoffs = db.scalars(
+        select(Handoff)
+        .where(or_(Handoff.sender_id == user.id, Handoff.receiver_id == user.id))
+        .options(selectinload(Handoff.questions))
+        .order_by(Handoff.id.desc())
+    )
+    return [views.summary(h, Actor.SENDER if h.sender_id == user.id else Actor.RECEIVER) for h in handoffs]
 
 
 @router.get('/handoffs/{handoff_id}')
-def get_handoff(handoff_id: int, db: Db, role: Role) -> HandoffDetail:
-    return views.detail(services.get_handoff(db, handoff_id), role)
+def get_handoff(access: Access) -> HandoffDetail:
+    return views.detail(*access)
 
 
 @router.post('/handoffs/{handoff_id}/draft')
-def redraft(handoff_id: int, db: Db, role: Role) -> HandoffDetail:
-    handoff = services.get_handoff(db, handoff_id)
+def redraft(db: Db, access: Access) -> HandoffDetail:
+    handoff, role = access
     return views.detail(services.redraft(db, handoff, role), role)
 
 
 @router.put('/handoffs/{handoff_id}/brief')
-def edit_brief(handoff_id: int, body: BriefContent, db: Db, role: Role) -> HandoffDetail:
-    handoff = services.get_handoff(db, handoff_id)
+def edit_brief(body: BriefContent, db: Db, access: Access) -> HandoffDetail:
+    handoff, role = access
     return views.detail(services.edit_brief(db, handoff, role, body), role)
 
 
 @router.post('/handoffs/{handoff_id}/approve')
-def approve(handoff_id: int, db: Db, role: Role) -> HandoffDetail:
-    handoff = services.get_handoff(db, handoff_id)
+def approve(db: Db, access: Access) -> HandoffDetail:
+    handoff, role = access
     return views.detail(services.approve(db, handoff, role), role)
 
 
 @router.post('/handoffs/{handoff_id}/restatements', status_code=201)
-def restate(handoff_id: int, body: TextBody, db: Db, role: Role) -> HandoffDetail:
-    handoff = services.get_handoff(db, handoff_id)
+def restate(body: TextBody, db: Db, access: Access) -> HandoffDetail:
+    handoff, role = access
     return views.detail(services.restate(db, handoff, role, body.text), role)
 
 
 @router.post('/handoffs/{handoff_id}/request-revision')
-def request_revision(handoff_id: int, body: RevisionBody, db: Db, role: Role) -> HandoffDetail:
-    handoff = services.get_handoff(db, handoff_id)
+def request_revision(body: RevisionBody, db: Db, access: Access) -> HandoffDetail:
+    handoff, role = access
     return views.detail(services.request_revision(db, handoff, role, body.comment), role)
 
 
 @router.post('/handoffs/{handoff_id}/confirm')
-def confirm(handoff_id: int, db: Db, role: Role, body: ConfirmBody | None = None) -> HandoffDetail:
-    handoff = services.get_handoff(db, handoff_id)
+def confirm(db: Db, access: Access, body: ConfirmBody | None = None) -> HandoffDetail:
+    handoff, role = access
     comment = body.comment if body else None
     return views.detail(services.confirm(db, handoff, role, comment), role)
 
 
 @router.post('/handoffs/{handoff_id}/questions', status_code=201)
-def ask_question(handoff_id: int, body: TextBody, db: Db, role: Role) -> Question:
-    handoff = services.get_handoff(db, handoff_id)
+def ask_question(body: TextBody, db: Db, access: Access) -> Question:
+    handoff, role = access
     return Question.model_validate(services.ask_question(db, handoff, role, body.text))
 
 
 @router.post('/handoffs/{handoff_id}/questions/{question_id}/answer')
-def answer_question(handoff_id: int, question_id: int, body: AnswerBody, db: Db, role: Role) -> Question:
-    handoff = services.get_handoff(db, handoff_id)
+def answer_question(question_id: int, body: AnswerBody, db: Db, access: Access) -> Question:
+    handoff, role = access
     return Question.model_validate(services.answer_question(db, handoff, role, question_id, body.answer))
