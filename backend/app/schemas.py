@@ -1,10 +1,12 @@
 """Pydantic request and response models. Class names become the OpenAPI schema names the frontend uses."""
 
+import re
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
 from pydantic import AfterValidator, AnyHttpUrl, BaseModel, ConfigDict, Field, PlainSerializer
+from pydantic_core import PydanticCustomError
 
 from app.ai.interface import BriefDraft, LinkReference
 from app.state_machine import Actor, HandoffAction, HandoffEvent, HandoffState
@@ -76,12 +78,43 @@ def _github(url: AnyHttpUrl) -> AnyHttpUrl:
 GitHubUrl = Annotated[AnyHttpUrl, AfterValidator(_github)]
 
 
-Username = Annotated[str, Field(min_length=3, max_length=32, pattern=r'^[A-Za-z0-9_-]+$')]
+_USERNAME = re.compile(r'[A-Za-z0-9_-]{3,32}')
+
+
+# The account rules are checked in validators rather than Field constraints so `details[].msg` is a sentence the
+# sign-in form shows as-is (LoginView repeats the rules and messages). The schema still documents the constraints.
+def _username(value: str) -> str:
+    if not _USERNAME.fullmatch(value):
+        raise PydanticCustomError('username', 'Use 3–32 letters, digits, “_” or “-”.')
+    return value
+
+
+def _password(value: str) -> str:
+    if len(value) < 8:
+        raise PydanticCustomError('password', 'Use at least 8 characters.')
+    if len(value) > 128:
+        raise PydanticCustomError('password', 'Use at most 128 characters.')
+    return value
+
+
+Username = Annotated[
+    str,
+    AfterValidator(_username),
+    Field(json_schema_extra={'minLength': 3, 'maxLength': 32, 'pattern': '^[A-Za-z0-9_-]+$'}),
+]
+Password = Annotated[str, AfterValidator(_password), Field(json_schema_extra={'minLength': 8, 'maxLength': 128})]
 
 
 class Credentials(BaseModel):
     username: Username
-    password: str = Field(min_length=8, max_length=128)
+    password: Password
+
+
+class LoginBody(BaseModel):
+    """Any strings: a sign-in that breaks the account rules just fails like a wrong password (no 422 hints)."""
+
+    username: str
+    password: str
 
 
 class User(_Out):

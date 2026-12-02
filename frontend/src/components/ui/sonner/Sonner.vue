@@ -10,6 +10,7 @@ const delegatedProps = reactiveOmit(props, 'class', 'toastOptions')
 </script>
 
 <template>
+  <!-- richColors draws from the theme tokens, mixed like the alerts' bg-*/10 and border-*/30, not sonner's palette. -->
   <Sonner
     :class="cn('toaster group', props.class)"
     :style="{
@@ -22,6 +23,18 @@ const delegatedProps = reactiveOmit(props, 'class', 'toastOptions')
       '--gray4': 'var(--border)',
       '--gray5': 'var(--border)',
       '--gray12': 'var(--popover-foreground)',
+      '--success-bg': 'color-mix(in oklab, var(--success) 10%, var(--popover))',
+      '--success-border': 'color-mix(in oklab, var(--success) 30%, var(--popover))',
+      '--success-text': 'var(--success)',
+      '--info-bg': 'color-mix(in oklab, var(--primary) 10%, var(--popover))',
+      '--info-border': 'color-mix(in oklab, var(--primary) 30%, var(--popover))',
+      '--info-text': 'var(--primary)',
+      '--warning-bg': 'color-mix(in oklab, var(--warning) 10%, var(--popover))',
+      '--warning-border': 'color-mix(in oklab, var(--warning) 30%, var(--popover))',
+      '--warning-text': 'var(--warning)',
+      '--error-bg': 'color-mix(in oklab, var(--destructive) 10%, var(--popover))',
+      '--error-border': 'color-mix(in oklab, var(--destructive) 30%, var(--popover))',
+      '--error-text': 'var(--destructive)',
     }"
     :toast-options="
       props.toastOptions ?? {

@@ -16,6 +16,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@components/ui/tooltip'
 import { cn } from '@utils/cn'
 import { formatDateTime, formatRelative } from '@utils/date'
 import { STATE_ORDER, TURN } from '@utils/state'
+import { handle } from '@utils/text'
 
 // Refetches on every mount, so a handoff created a moment ago is already listed.
 const { data: items, error, isPending, isFetching, refetch } = useListHandoffs()
@@ -118,12 +119,18 @@ const groups = computed(() => {
               <RouterLink :to="`/handoffs/${h.id}`">
                 <ItemContent class="min-w-0">
                   <ItemTitle class="text-base font-semibold">{{ h.title }}</ItemTitle>
-                  <ItemDescription class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <ItemDescription class="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span class="tabular-nums">#{{ h.id }}</span>
-                    <span v-if="h.question_count" class="flex items-center gap-1">
-                      <MessageCircleQuestionIcon class="size-3.5" aria-hidden="true" />
-                      {{ h.question_count }} question{{ h.question_count === 1 ? '' : 's' }}
-                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>{{ h.role === 'sender' ? `To ${handle(h.receiver)}` : `From ${handle(h.sender)}` }}</span>
+                    <template v-if="h.question_count">
+                      <span aria-hidden="true">·</span>
+                      <span class="flex items-center gap-1">
+                        <MessageCircleQuestionIcon class="size-3.5" aria-hidden="true" />
+                        {{ h.question_count }} question{{ h.question_count === 1 ? '' : 's' }}
+                      </span>
+                    </template>
+                    <span aria-hidden="true">·</span>
                     <span>
                       Updated
                       <time :datetime="h.updated_at" :title="formatDateTime(h.updated_at)">

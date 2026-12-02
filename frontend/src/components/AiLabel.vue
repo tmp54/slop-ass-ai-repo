@@ -6,7 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@components/ui/tooltip'
 
 withDefaults(defineProps<{ text?: string; hint?: string }>(), {
   text: 'AI-generated',
-  hint: 'Written by AI and may contain mistakes. The sender reviews and edits it.',
+  hint: 'Written by AI and may contain mistakes. You review and edit it.', // the sender's view
 })
 </script>
 

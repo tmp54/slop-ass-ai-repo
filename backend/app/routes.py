@@ -18,12 +18,16 @@ from app.schemas import (
     HandoffCreate,
     HandoffDetail,
     HandoffSummary,
+    LoginBody,
     Question,
     RevisionBody,
     TextBody,
 )
 from app.schemas import (
     Session as SessionOut,
+)
+from app.schemas import (
+    User as UserOut,
 )
 from app.state_machine import Actor
 
@@ -53,14 +57,16 @@ def register(body: Credentials, db: Db) -> SessionOut:
     try:
         db.commit()
     except IntegrityError:
-        raise ApiError(409, 'username_taken', 'That username is taken') from None
+        # Generic on purpose: the public sign-up form must not confirm that a username is registered.
+        message = 'Could not create the account. Try another username, or sign in if you already have one.'
+        raise ApiError(400, 'registration_failed', message) from None
     return SessionOut(username=user.username, token=auth.issue_token(db, user))
 
 
 @router.post('/auth/login')
-def login(body: Credentials, db: Db) -> SessionOut:
-    user = db.scalar(select(User).where(User.username == body.username.lower()))
-    if user is None or not auth.verify_password(body.password, user.password_hash):
+def login(body: LoginBody, db: Db) -> SessionOut:
+    user = auth.authenticate(db, body.username, body.password)
+    if user is None:
         raise ApiError(401, 'invalid_credentials', 'Wrong username or password')
     return SessionOut(username=user.username, token=auth.issue_token(db, user))
 
@@ -70,6 +76,14 @@ def logout(db: Db, _user: CurrentUser, authorization: Annotated[str | None, Head
     auth.revoke_token(db, authorization)
 
 
+@router.get('/users')
+def list_users(db: Db, user: CurrentUser) -> list[UserOut]:
+    """Everyone the caller can hand off to: every account but their own, for the receiver picker."""
+    # shortcut: returns every account and the client filters; add a search term and a limit past a few hundred users
+    users = db.scalars(select(User).where(User.id != user.id).order_by(User.username))
+    return [UserOut.model_validate(u) for u in users]
+
+
 @router.post('/handoffs', status_code=201)
 def create_handoff(body: HandoffCreate, db: Db, user: CurrentUser) -> HandoffDetail:
     return views.detail(services.create_handoff(db, user, body), Actor.SENDER)
@@ -77,11 +91,11 @@ def create_handoff(body: HandoffCreate, db: Db, user: CurrentUser) -> HandoffDet
 
 @router.get('/handoffs')
 def list_handoffs(db: Db, user: CurrentUser) -> list[HandoffSummary]:
-    # selectinload: summary() counts questions, which would otherwise cost one query per handoff
+    # selectinload: summary() reads questions and both participants, which would otherwise cost queries per handoff
     handoffs = db.scalars(
         select(Handoff)
         .where(or_(Handoff.sender_id == user.id, Handoff.receiver_id == user.id))
-        .options(selectinload(Handoff.questions))
+        .options(selectinload(Handoff.questions), selectinload(Handoff.sender), selectinload(Handoff.receiver))
         .order_by(Handoff.id.desc())
     )
     return [views.summary(h, Actor.SENDER if h.sender_id == user.id else Actor.RECEIVER) for h in handoffs]

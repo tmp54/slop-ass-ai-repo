@@ -2,7 +2,7 @@
 import { ArrowRightLeftIcon, LogOutIcon } from '@lucide/vue'
 import { useColorMode } from '@vueuse/core'
 import { watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { NavigationFailureType, isNavigationFailure, useRouter } from 'vue-router'
 
 import { useLogout } from '@api/generated/handoff'
 import ModeToggle from '@components/ModeToggle.vue'
@@ -11,6 +11,7 @@ import { Separator } from '@components/ui/separator'
 import { Toaster } from '@components/ui/sonner'
 import { TooltipProvider } from '@components/ui/tooltip'
 import { useSessionStore } from '@stores/session'
+import { handle } from '@utils/text'
 
 import 'vue-sonner/style.css'
 
@@ -30,6 +31,10 @@ watch(
 )
 
 async function signOut() {
+  // Leave the page first, so its unsaved-changes guard can still cancel the sign-out.
+  if (isNavigationFailure(await router.push('/handoffs'), NavigationFailureType.aborted)) {
+    return
+  }
   await logout().catch(() => undefined) // the token is dropped locally either way
   session.signOut()
 }
@@ -58,7 +63,7 @@ async function signOut() {
         <div class="flex items-center gap-2">
           <template v-if="session.current">
             <span class="text-sm text-muted-foreground max-sm:sr-only" data-test="username">
-              {{ session.current.username }}
+              {{ handle(session.current.username) }}
             </span>
             <Button size="sm" variant="outline" data-test="sign-out" @click="signOut">
               <LogOutIcon data-icon="inline-start" />
@@ -76,15 +81,8 @@ async function signOut() {
     <Toaster
       :theme="mode === 'dark' ? 'dark' : 'light'"
       close-button
-      :toast-options="{
-        classes: {
-          toast: 'rounded-xl',
-          success: '[&_[data-icon]]:text-success',
-          error: '[&_[data-icon]]:text-destructive',
-          warning: '[&_[data-icon]]:text-warning',
-          info: '[&_[data-icon]]:text-primary',
-        },
-      }"
+      rich-colors
+      :toast-options="{ classes: { toast: 'rounded-xl' } }"
     />
   </TooltipProvider>
 </template>

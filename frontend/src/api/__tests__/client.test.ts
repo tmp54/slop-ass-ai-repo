@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiError, describeError } from '@api/client'
+import { ApiError, describeError, fieldErrors } from '@api/client'
 import { approve, createHandoff, listHandoffs } from '@api/generated/handoff'
 import { useSessionStore } from '@stores/session'
 import { apiError, detail, jsonResponse, resetState, stubFetch } from '@tests/helpers'
 
+const { toast } = vi.hoisted(() => ({ toast: { info: vi.fn() } }))
+vi.mock('vue-sonner', () => ({ toast }))
+
 beforeEach(() => {
   resetState()
+  vi.clearAllMocks()
 })
 
 describe('request (orval mutator)', () => {
@@ -31,10 +35,25 @@ describe('request (orval mutator)', () => {
     expect(auth).toEqual(['Bearer t', 'Bearer t2'])
   })
 
-  it('signs the user out when the backend rejects the token', async () => {
+  it('signs the user out and says so when the backend rejects the token', async () => {
     stubFetch({ 'GET /handoffs': apiError(401, 'unauthenticated') })
     await expect(listHandoffs()).rejects.toMatchObject({ status: 401 })
     expect(useSessionStore().current).toBeNull()
+    expect(toast.info).toHaveBeenCalledWith('You were signed out', expect.anything())
+  })
+
+  it('keeps a newer session when a reply sent with an older token comes back rejected', async () => {
+    const reply = Promise.withResolvers<Response>()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reply.promise),
+    )
+    const pending = listHandoffs().catch(() => undefined)
+    useSessionStore().signIn({ username: 'bob', token: 't2' })
+    reply.resolve(apiError(401, 'unauthenticated'))
+    await pending
+    expect(useSessionStore().current?.username).toBe('bob')
+    expect(toast.info).not.toHaveBeenCalled()
   })
 
   it('parses the contract error format into ApiError', async () => {
@@ -78,6 +97,24 @@ describe('request (orval mutator)', () => {
     controller.abort()
     const err = await listHandoffs({ signal: controller.signal }).catch((error: unknown) => error)
     expect(err).not.toBeInstanceOf(ApiError)
+  })
+})
+
+describe('fieldErrors', () => {
+  it('keys the first message per field by the end of its loc, ignoring malformed details', () => {
+    const details = [
+      { loc: ['body', 'username'], msg: 'first' },
+      { loc: ['body', 'username'], msg: 'second' },
+      { loc: ['body', 'password'], msg: 'short' },
+      { loc: 'body', msg: 'no list' },
+      'junk',
+    ]
+    expect(fieldErrors(new ApiError(422, 'validation_error', 'x', details))).toEqual({
+      username: 'first',
+      password: 'short',
+    })
+    expect(fieldErrors(new ApiError(409, 'username_taken', 'x', details))).toEqual({})
+    expect(fieldErrors(null)).toEqual({})
   })
 })
 

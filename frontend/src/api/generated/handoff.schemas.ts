@@ -204,6 +204,14 @@ export interface HandoffSummary {
   updated_at: string
 }
 
+/**
+ * Any strings: a sign-in that breaks the account rules just fails like a wrong password (no 422 hints).
+ */
+export interface LoginBody {
+  username: string
+  password: string
+}
+
 export interface RevisionBody {
   /**
    * @minLength 1
@@ -223,6 +231,10 @@ export interface TextBody {
    * @maxLength 10000
    */
   text: string
+}
+
+export interface User {
+  username: string
 }
 
 export type Health200 = { [key: string]: string }

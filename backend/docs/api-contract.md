@@ -14,6 +14,12 @@ only what the schema can't express.
 `401 unauthenticated`. Usernames are case-insensitive and stored lowercase. Prototype-only: tokens never expire
 and nothing limits login attempts (D-019).
 
+**No account lookups for the public.** The two public auth endpoints never confirm that a username is registered
+(D-020). Every failed login gets the same `401 invalid_credentials`, whether the account is missing, the password
+is wrong, or the input breaks the account rules, and a password check runs even without an account, so the
+response time does not give it away either. A register that hits an existing username gets a generic
+`400 registration_failed`. Only signed-in users can list usernames (`GET /users`).
+
 **Role.** There is no role header. The caller is the `sender` of the handoffs they created and the `receiver`
 of those that name them as receiver; for anyone else the handoff does not exist (`404 not_found`, the same as a
 missing id). `HandoffSummary.role` tells a client which part the caller plays. The state machine decides
@@ -28,15 +34,20 @@ whether that role may perform the operation (see `state-machine.md`).
 | HTTP | code                  | When                                                                 |
 | ---- | --------------------- | -------------------------------------------------------------------- |
 | 401  | `unauthenticated`     | Missing, unknown or revoked bearer token                             |
-| 401  | `invalid_credentials` | Login with a wrong username or password                              |
-| 409  | `username_taken`      | Register with a username that exists                                 |
+| 401  | `invalid_credentials` | Any failed login (see above)                                         |
+| 400  | `registration_failed` | Register with a username that exists; worded generically on purpose  |
 | 422  | `unknown_receiver`    | The named receiver has no account                                    |
 | 403  | `forbidden_role`      | Role may never perform this operation                                |
 | 404  | `not_found`           | Unknown handoff / question, or a handoff the caller is not part of   |
 | 409  | `invalid_transition`  | Handoff is in the wrong state for this operation                     |
 | 409  | `already_answered`    | Question already has an answer; the original is preserved            |
-| 422  | `validation_error`    | Bad body or path; `details` holds the Pydantic error list            |
+| 422  | `validation_error`    | Bad body or path; `details` holds the Pydantic error list (below)    |
 | 502  | `ai_unavailable`      | The AI pipeline raised `AIPipelineError` (nothing is written; retry) |
+
+**Validation details.** Each `details` entry has `type`, `loc` (e.g. `["body", "username"]`) and `msg`. The
+rejected value (Pydantic's `input`) is left out, so a refused password is never sent back. For `username`
+(register and `HandoffCreate.receiver`) and `password` (register), `msg` is a sentence meant for people, such as
+`Use at least 8 characters.`; the register form shows it next to the field. Login checks no rules (see above).
 
 **Visibility.** For `receiver`, `brief` and `notes` in `HandoffDetail` are `null` and `links` is `[]` until the state
 reaches `sender_approved` (D-017).
@@ -54,6 +65,10 @@ Poll `GET /handoffs/{id}` every few seconds (the frontend uses 5 s). There is no
 | Method | Path                                    | Role     | Body                       | Success                                                                        |
 | ------ | --------------------------------------- | -------- | -------------------------- | ------------------------------------------------------------------------------ |
 | GET    | `/health`                               | none     |                            | 200 `{"status":"ok"}`                                                          |
+| POST   | `/auth/register`                        | none     | `Credentials`              | 201 `Session`                                                                  |
+| POST   | `/auth/login`                           | none     | `LoginBody`                | 200 `Session`                                                                  |
+| POST   | `/auth/logout`                          | any      | none                       | 204 (revokes the token sent)                                                   |
+| GET    | `/users`                                | any      |                            | 200 `User[]`: every account but the caller's, by username (D-020)              |
 | POST   | `/handoffs`                             | sender   | `HandoffCreate`            | 201 `HandoffDetail`                                                            |
 | GET    | `/handoffs`                             | any      |                            | 200 `HandoffSummary[]` (newest first)                                          |
 | GET    | `/handoffs/{id}`                        | any      |                            | 200 `HandoffDetail`                                                            |

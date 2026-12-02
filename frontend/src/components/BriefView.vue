@@ -9,6 +9,7 @@ import {
   ScaleIcon,
   TriangleAlertIcon,
 } from '@lucide/vue'
+import { computed } from 'vue'
 
 import type { BriefVersion } from '@api/generated/handoff.schemas'
 import { Alert, AlertDescription, AlertTitle } from '@components/ui/alert'
@@ -19,8 +20,15 @@ import { isHttpUrl } from '@utils/text'
 
 import AiLabel from './AiLabel.vue'
 
-defineProps<{ brief: BriefVersion }>()
+/** `sender` is the sender as the viewer sees them: `you` or their `@username`. */
+const props = defineProps<{ brief: BriefVersion; sender: string }>()
 const unfetched = (g: string) => g.toLowerCase().startsWith('content not fetched')
+// The sender gets AiLabel's own hint; the receiver only sees the brief once the sender has approved it.
+const aiHint = computed(() =>
+  props.sender === 'you'
+    ? undefined
+    : `Written by AI and may contain mistakes. ${props.sender} reviewed it before sharing it with you.`,
+)
 </script>
 
 <template>
@@ -29,10 +37,10 @@ const unfetched = (g: string) => g.toLowerCase().startsWith('content not fetched
       <CardTitle>
         <h2 id="brief-h" class="flex flex-wrap items-center gap-2 text-lg font-semibold">
           Handoff brief
-          <AiLabel v-if="brief.source === 'ai'" />
+          <AiLabel v-if="brief.source === 'ai'" :hint="aiHint" />
           <Badge v-else variant="outline">
             <PencilIcon data-icon="inline-start" />
-            Edited by sender
+            Edited by {{ sender }}
           </Badge>
         </h2>
       </CardTitle>

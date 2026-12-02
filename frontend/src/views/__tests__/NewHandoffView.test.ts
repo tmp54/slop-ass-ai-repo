@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
 
-import { callsTo, detail, mountInApp, resetState, settle, stubFetch } from '@tests/helpers'
+import { apiError, callsTo, detail, mountInApp, resetState, settle, stubFetch } from '@tests/helpers'
 import NewHandoffView from '@views/NewHandoffView.vue'
+
+const PEOPLE = { 'GET /users': [{ username: 'bob' }, { username: 'carol' }] }
 
 const { toast } = vi.hoisted(() => ({ toast: { success: vi.fn(), warning: vi.fn() } }))
 vi.mock('vue-sonner', () => ({ toast }))
@@ -10,11 +12,12 @@ vi.mock('vue-sonner', () => ({ toast }))
 beforeEach(() => {
   resetState()
   vi.clearAllMocks()
+  HTMLElement.prototype.scrollIntoView = vi.fn() // jsdom has no layout; the combobox scrolls its highlighted option
 })
 
 // Rendered through a RouterView, as in the app, so the leave guard is registered.
 async function render(routes: Record<string, unknown> = {}) {
-  const f = stubFetch(routes)
+  const f = stubFetch({ ...PEOPLE, ...routes })
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -33,23 +36,57 @@ const dialogButton = (text: string) =>
     (b) => b.textContent?.trim() === text,
   )
 
+const options = () => [...document.body.querySelectorAll<HTMLElement>('[role=option]')]
+
+/** Types the start of a username into the receiver combobox and picks the matching person. */
+async function pickReceiver(w: Awaited<ReturnType<typeof render>>['w'], name: string) {
+  await w.get('#receiver').setValue(name.slice(0, 2))
+  await settle()
+  options()
+    .find((o) => o.textContent?.trim() === `@${name}`)
+    ?.click()
+  await settle()
+}
+
 describe('NewHandoffView', () => {
   it('flags invalid fields, focuses the first one and sends nothing', async () => {
     const { w, f } = await render()
     document.body.append(w.element) // focus() needs the element in the document
     await w.get('#links').setValue('https://github.com/a/b/pull/1 not-a-url https://gitlab.com/a/b')
     await w.get('form').trigger('submit')
-    expect(w.text()).toContain('Enter the username of the person taking over.')
+    expect(w.text()).toContain('Choose the person taking over.')
     expect(w.text()).toContain('Give the handoff a title.')
     expect(w.text()).toContain('These aren’t GitHub links: not-a-url, https://gitlab.com/a/b')
     expect(document.activeElement?.id).toBe('receiver')
-    expect(f).not.toHaveBeenCalled()
+    expect(callsTo(f, 'POST /handoffs')).toHaveLength(0)
+    w.unmount()
+  })
+
+  it('offers the people whose username matches what was typed', async () => {
+    const { w } = await render()
+    await w.get('#receiver').setValue('ca')
+    await settle()
+    expect(options().map((o) => o.textContent?.trim())).toEqual(['@carol'])
+    w.unmount()
+  })
+
+  it('shows on the receiver field when their account is gone by the time of submit', async () => {
+    const { w } = await render({ 'POST /handoffs': apiError(422, 'unknown_receiver', 'No account named @bob') })
+    document.body.append(w.element)
+    await pickReceiver(w, 'bob')
+    await w.get('#title').setValue('T')
+    await w.get('#notes').setValue('n')
+    await w.get('form').trigger('submit')
+    await settle()
+    expect(w.get('#receiver-e').text()).toBe('No account named @bob')
+    expect(w.find('[data-test=error]').exists()).toBe(false) // not repeated in the form's alert
+    expect(document.activeElement?.id).toBe('receiver')
     w.unmount()
   })
 
   it('submits trimmed values and opens the new handoff without asking to leave', async () => {
     const { w, f, router } = await render({ 'POST /handoffs': detail({ id: 7 }) })
-    await w.get('#receiver').setValue('  bob  ')
+    await pickReceiver(w, 'bob')
     await w.get('#title').setValue('  Payments  ')
     await w.get('#notes').setValue('Retries done')
     await w.get('form').trigger('submit')
@@ -88,7 +125,7 @@ describe('NewHandoffView', () => {
 
   it('warns when the handoff was created without an AI draft', async () => {
     const { w } = await render({ 'POST /handoffs': detail({ id: 7, state: 'submitted', brief: null }) })
-    await w.get('#receiver').setValue('bob')
+    await pickReceiver(w, 'bob')
     await w.get('#title').setValue('T')
     await w.get('#notes').setValue('n')
     await w.get('form').trigger('submit')
