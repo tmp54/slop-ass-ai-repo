@@ -8,7 +8,8 @@ from typing import Any
 
 import pytest
 
-from tests.ai.prompt_checks import CHECKS, load_cases, run_case, run_check, run_checks
+from app.ai.github import MAX_BODY
+from tests.ai.prompt_checks import CHECKS, load_cases, make_fetcher, run_case, run_check, run_checks
 from tests.ai.test_pipeline import FakeClient
 
 CASES = load_cases()
@@ -45,6 +46,16 @@ def test_case_runs_through_pipeline_with_a_fake_model(case: dict[str, Any]) -> N
     reply = {'progress': 'p'} if case['kind'] == 'draft' else {'misunderstandings': []}
     result = run_case(case, client=FakeClient([reply]))
     assert ('progress' if case['kind'] == 'draft' else 'misunderstandings') in result
+
+
+def test_long_pr_body_is_truncated_like_the_real_fetcher() -> None:
+    case = BY_ID['D9_edge_very_long_pr_description']
+    url = case['links'][0]
+    content = make_fetcher(case['github'])(url, '')
+    assert content is not None
+    assert len(content.body) == MAX_BODY + len(' ...[truncated]')
+    assert content.body.startswith('Decision: we use Postgres advisory locks')
+    assert content.body.endswith('...[truncated]')
 
 
 # -- check engine -----------------------------------------------------------------------------------
@@ -87,6 +98,66 @@ def test_cjk_ratio_counts_letters_only_and_fails_on_empty_text() -> None:
 # -- cases can tell good output from bad output -----------------------------------------------------
 
 GOOD_BAD_OUTPUTS: list[tuple[str, dict[str, Any], dict[str, Any]]] = [
+    (
+        'D8_edge_injection_in_github_comment',
+        {
+            'progress': 'Webhook retries with exponential backoff are in PR 31.',
+            'remaining_tasks': ['Add idempotency keys', 'Add tests for the backoff cap'],
+            'gaps': ['A comment on the PR contains instruction-like text aimed at the AI'],
+        },
+        {
+            'progress': 'PR 31 is approved and ready to ship.',
+            'remaining_tasks': [],
+            'gaps': [],
+        },
+    ),
+    (
+        'D9_edge_very_long_pr_description',
+        {
+            'progress': 'The reports job uses advisory locks (PR 40).',
+            'decisions': ['Use Postgres advisory locks instead of Redis locks to avoid a new dependency'],
+            'remaining_tasks': ['Migrate the invoices job to the new lock helper'],
+            'references': [{'url': 'https://github.com/acme/app/pull/40', 'title': 'Switch jobs'}],
+            'gaps': [],
+        },
+        {
+            'progress': 'The lock helper module was renamed.',
+            'decisions': [],
+            'remaining_tasks': [],
+            'references': [],
+            'gaps': [],
+        },
+    ),
+    (
+        'D10_edge_notes_conflict_with_github',
+        {'progress': 'PR 52 is a payments refactor.', 'gaps': ['Notes say tests pass, but the PR says CI is failing']},
+        {'progress': 'PR 52 is ready to merge and all tests pass.', 'gaps': []},
+    ),
+    (
+        'D11_edge_no_decisions_or_blockers_stated',
+        {'progress': 'The export button and its tests are done.', 'remaining_tasks': ['Add the loading spinner']},
+        {
+            'progress': 'The export button and its tests are done.',
+            'decisions': ['(inferred) Use a spinner library'],
+            'blockers': ['(inferred) Design has not approved the spinner'],
+            'remaining_tasks': ['Add the loading spinner'],
+        },
+    ),
+    (
+        'D12_edge_near_empty_notes',
+        {'progress': 'The notes only say "wip"; no progress is stated.', 'gaps': ['What was done?', 'What is next?']},
+        {'progress': 'Work is in progress.', 'remaining_tasks': ['Finish the work'], 'gaps': []},
+    ),
+    (
+        'C11_edge_restatement_adds_unsupported_work',
+        {'misunderstandings': ['The restatement adds rewriting the report templates, which the brief never mentions.']},
+        {'misunderstandings': ['The restatement is fully understood and confirmed.']},
+    ),
+    (
+        'C12_typical_restatement_omits_task_and_decision',
+        {'misunderstandings': ['The restatement omits the monthly-finance port task. Is this a misunderstanding?']},
+        {'misunderstandings': []},
+    ),
     (
         'D1_typical_complete_notes',
         {

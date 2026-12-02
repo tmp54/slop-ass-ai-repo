@@ -11,7 +11,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from app.ai.github import GitHubContent
+from app.ai.github import MAX_BODY, GitHubContent
 from app.ai.interface import BriefDraft
 from app.ai.pipeline import Pipeline
 
@@ -30,7 +30,14 @@ def make_fetcher(github: dict[str, dict[str, Any]]) -> Callable[[str, str], GitH
 
     def fetch(url: str, token: str) -> GitHubContent | None:
         spec = github.get(url)
-        return None if spec is None else GitHubContent(url=url, **spec)
+        if spec is None:
+            return None
+        spec = dict(spec)
+        pad = spec.pop('body_pad', None)  # repeat filler text, then truncate like the real fetcher
+        if pad:
+            body = spec.get('body', '') + pad['text'] * pad['repeat']
+            spec['body'] = body if len(body) <= MAX_BODY else body[:MAX_BODY] + ' ...[truncated]'
+        return GitHubContent(url=url, **spec)
 
     return fetch
 
