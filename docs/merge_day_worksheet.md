@@ -6,7 +6,7 @@
 
 **What this is not.** It is not a sprint to add features. **Nothing new goes in today.** If someone finishes a feature during the session, it waits for the next pull request after merge day.
 
-**When.** After the walking skeleton and **before you submit CP2** (Monday, November 23, end of day): by **[MERGE DATE]**. Leave time to fix what it uncovers. All four of you, in the same room or on one call with one shared screen.
+**When.** After the walking skeleton and **before you submit CP2** (Monday, December second, end of day): by **12/2**. Leave time to fix what it uncovers. All four of you, in the same room or on one call with one shared screen.
 
 **What you hand in (for CP2).**
 
@@ -23,26 +23,25 @@ Write this as a new entry in `DECISIONS.md` **before** the session, so everyone 
 
 **List every open branch and pull request:**
 
-| #   | Branch / PR | What it does (one line) | Author | Ready? (yes / needs work / close it) | Touches the same files as… |
-| --- | ----------- | ----------------------- | ------ | ------------------------------------ | -------------------------- |
-| 1   |             |                         |        |                                      |                            |
-| 2   |             |                         |        |                                      |                            |
-| 3   |             |                         |        |                                      |                            |
-| 4   |             |                         |        |                                      |                            |
+| #   | Branch / PR              | What it does (one line)                                                                                | Author       | Ready? (yes / needs work / close it) | Touches the same files as… |
+| --- | ------------------------ | ------------------------------------------------------------------------------------------------------ | ------------ | ------------------------------------ | -------------------------- |
+| 1   | frontend-overhaul        | Rebuilds the frontend on shadcn-vue and Tailwind, with every UI state designed                         | tmp54        | yes                                  | feat/auth-login-register   |
+| 2   | feat/auth-login-register | Users now register and sign in, and a handoff's sender and receiver come from its stored participants. | averagealvin | yes                                  | frontend-overhaul          |
+| 3   |                          |                                                                                                        |              |                                      |                            |
+| 4   |                          |                                                                                                        |              |                                      |                            |
 
 **Merge order** (and why this order: for example "small and independent first", "the shared data model before the features that use it"):
 
-> 1.
-> 2.
-> 3.
+> 1. frontend-overhaul. This branch only affect frontend.
+> 2. feat/auth-login-register. It affect frontend, backend and database.
 
 **Conflicts we expect** (which files, between which PRs):
 
->
+> NewHandoffView.vue might conflict between feat/auth-login-register and frontend-overhaul
 
 **What "done" means today** (one sentence: what must run end to end?):
 
->
+> Register -> Login -> sender create handoff -> sender review AI written brief -> receiver write restatement -> S
 
 **PRs we will close without merging, and why:**
 
@@ -54,12 +53,12 @@ Write this as a new entry in `DECISIONS.md` **before** the session, so everyone 
 
 Read the steward's plan together. Change the order if someone sees a problem. Then decide who **drives** (types) for each merge: rotate so at least three of you drive.
 
-| Merge # | Driver | Reviewer on screen |
-| ------- | ------ | ------------------ |
-| 1       |        |                    |
-| 2       |        |                    |
-| 3       |        |                    |
-| 4       |        |                    |
+| Merge # | Driver       | Reviewer on screen |
+| ------- | ------------ | ------------------ |
+| 1       | currychang13 | currychang13       |
+| 2       | tmp54        | tmp54              |
+| 3       |              |                    |
+| 4       |              |                    |
 
 ---
 
@@ -73,12 +72,12 @@ For **each** pull request, in plan order:
 4. **Review and merge** (the reviewer on screen approves, with at least one real comment if they have one)
 5. **Run the tests and the app again on `main`**. Only then go to the next one
 
-| #   | PR  | Conflicts? (where) | How we resolved them | Tests after merge (pass / fail) | App runs on `main`? |
-| --- | --- | ------------------ | -------------------- | ------------------------------- | ------------------- |
-| 1   |     |                    |                      |                                 |                     |
-| 2   |     |                    |                      |                                 |                     |
-| 3   |     |                    |                      |                                 |                     |
-| 4   |     |                    |                      |                                 |                     |
+| #   | PR  | Conflicts? (where)     | How we resolved them | Tests after merge (pass / fail) | App runs on `main`? |
+| --- | --- | ---------------------- | -------------------- | ------------------------------- | ------------------- |
+| 1   | 31  | no                     | Don't need           | pass                            | yes                 |
+| 2   | 36  | no(we rebased locally) | Don't need           | pass                            | yes                 |
+| 3   |     |                        |                      |                                 |                     |
+| 4   |     |                        |                      |                                 |                     |
 
 **If something breaks on `main`:** stop merging. Fix it now (one small PR), or revert the last merge (`git revert -m 1 <merge commit>`) and write down why. Do not stack more merges on a broken `main`.
 
@@ -92,13 +91,13 @@ Someone who is **not** the steward:
 2. Follows **only the README** to install and run it
 3. Does the **main task** of your tool from start to finish
 
-|                                                       |     |
-| ----------------------------------------------------- | --- |
-| Who did it                                            |     |
-| Did the README work without help? (yes / partly / no) |     |
-| What was missing from the README?                     |     |
-| Did the main task work end to end?                    |     |
-| Any API key or setup step that only one person knows? |     |
+|                                                       |          |
+| ----------------------------------------------------- | -------- |
+| Who did it                                            | mace6728 |
+| Did the README work without help? (yes / partly / no) | yes      |
+| What was missing from the README?                     | None     |
+| Did the main task work end to end?                    | Yes      |
+| Any API key or setup step that only one person knows? | No       |
 
 Fix small README gaps now. Anything bigger becomes an issue.
 
@@ -108,22 +107,25 @@ Fix small README gaps now. Anything bigger becomes an issue.
 
 **Add the outcome under the steward's merge plan in `DECISIONS.md`:**
 
-> **Outcome ([date]):** merged #**, #**, #**; closed #** because __. Conflicts in __, resolved by __. Fresh-clone test by __: [worked / worked after fixing **]. `main` is [green / not yet green because **]. Left for after CP2: issues #**, #**.
+> **Outcome (2026/12/02):** merged #31, #36; closed #__ because __. Conflicts in __, resolved by __. Fresh-clone test by mace6728 : worked `main` is green . Left for after CP2: issues #16, #22.
 
 **Team check** (honestly, in a line each):
 
 1. What made merging harder than it needed to be? (for example: long-lived branches, big PRs, two people editing the same file)
+   > Large PRs made changes harder to review and integrate.
 2. One habit we will change for Phase 3:
+   - decisions need to be tracked, for future references (or do they?)
 3. Could each of us run the prototype and do the main task without help? If not, who will practise with whom before CP2?
+   > Yes, everyone could run it and complete the main task independently.
 
 ---
 
 ## Quick checklist (for you, not for grading)
 
-☐ The merge plan was in `DECISIONS.md` before the session started
-☐ All four of us were there
-☐ Every open PR was merged or closed with a reason
-☐ Tests and the app were run on `main` after each merge
-☐ Someone other than the steward ran the fresh-clone test
-☐ The outcome is written under the merge plan
-☐ This worksheet is saved as `docs/merge_day.md`
+☑ The merge plan was in `DECISIONS.md` before the session started
+☑ All four of us were there
+☑ Every open PR was merged or closed with a reason
+☑ Tests and the app were run on `main` after each merge
+☑ Someone other than the steward ran the fresh-clone test
+☑ The outcome is written under the merge plan
+☑ This worksheet is saved as `docs/merge_day.md`
