@@ -3,6 +3,7 @@ from typing import Any, Never
 import pytest
 from fastapi.testclient import TestClient
 
+from app import auth
 from app.ai import interface
 from app.ai.interface import AIPipelineError
 from tests.conftest import RECEIVER, SENDER, advance, create, register
@@ -156,7 +157,8 @@ def test_register_login_logout(client: TestClient) -> None:
     creds = {'username': 'Carol', 'password': 'hunter2hunter2'}
     assert client.post('/auth/register', json=creds).json()['username'] == 'carol'
     again = client.post('/auth/register', json={**creds, 'username': 'CAROL'})
-    assert again.json()['error']['code'] == 'username_taken'
+    assert again.status_code == 400 and again.json()['error']['code'] == 'registration_failed'
+    assert 'taken' not in again.json()['error']['message']
     assert client.post('/auth/login', json={**creds, 'password': 'wrong-password'}).status_code == 401
     token = client.post('/auth/login', json=creds).json()['token']
     headers = {'Authorization': f'Bearer {token}'}
@@ -165,14 +167,52 @@ def test_register_login_logout(client: TestClient) -> None:
     assert client.get('/handoffs', headers=headers).status_code == 401
 
 
-def test_register_validation(client: TestClient) -> None:
-    bad = [
-        {'username': 'ab', 'password': 'long enough'},
-        {'username': 'a b c', 'password': 'long enough'},
-        {'username': 'abc', 'password': 'short'},
+def test_sign_in_failures_all_look_the_same(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    checked: list[str] = []
+    real_verify = auth.verify_password
+
+    def spy(password: str, stored: str) -> bool:
+        checked.append(password)
+        return real_verify(password, stored)
+
+    monkeypatch.setattr(auth, 'verify_password', spy)
+    attempts = [
+        {'username': 'bob', 'password': 'wrong password'},  # registered, wrong password
+        {'username': 'nobody', 'password': 'correct horse'},  # not registered
+        {'username': 'a b', 'password': 'x'},  # breaks the account rules
     ]
-    for creds in bad:
-        assert client.post('/auth/register', json=creds).status_code == 422
+    for creds in attempts:
+        r = client.post('/auth/login', json=creds)
+        assert (r.status_code, r.json()['error']) == (
+            401,
+            {'code': 'invalid_credentials', 'message': 'Wrong username or password', 'details': None},
+        )
+    # A password check runs even without an account, so timing cannot tell registered usernames apart.
+    assert checked == ['wrong password', 'correct horse', 'x']
+
+
+def test_register_validation_explains_the_rule_per_field(client: TestClient) -> None:
+    username_rule = 'Use 3–32 letters, digits, “_” or “-”.'
+    cases = [
+        ({'username': 'ab', 'password': 'long enough'}, 'username', username_rule),
+        ({'username': 'a b c', 'password': 'long enough'}, 'username', username_rule),
+        ({'username': 'a' * 33, 'password': 'long enough'}, 'username', username_rule),
+        ({'username': 'abc', 'password': 'short'}, 'password', 'Use at least 8 characters.'),
+        ({'username': 'abc', 'password': 'x' * 129}, 'password', 'Use at most 128 characters.'),
+    ]
+    for creds, field, message in cases:
+        r = client.post('/auth/register', json=creds)
+        assert r.status_code == 422 and r.json()['error']['code'] == 'validation_error'
+        [detail] = r.json()['error']['details']
+        assert (detail['loc'], detail['msg']) == (['body', field], message)
+        assert 'input' not in detail  # the rejected value, a password here, is not echoed back
+
+
+def test_list_users_offers_everyone_but_the_caller(client: TestClient) -> None:
+    register(client, 'Carol')
+    assert client.get('/users', headers=SENDER).json() == [{'username': 'bob'}, {'username': 'carol'}]
+    assert client.get('/users', headers=RECEIVER).json() == [{'username': 'alice'}, {'username': 'carol'}]
+    assert client.get('/users').status_code == 401
 
 
 def test_non_participants_cannot_see_or_touch_a_handoff(client: TestClient) -> None:
@@ -196,7 +236,8 @@ def test_list_shows_each_participant_their_role(client: TestClient) -> None:
 
 
 def test_receiver_must_be_another_existing_user(client: TestClient) -> None:
-    assert create(client, receiver='nobody').json()['error']['code'] == 'unknown_receiver'
+    error = create(client, receiver='Nobody').json()['error']
+    assert (error['code'], error['message']) == ('unknown_receiver', 'No account named @nobody')
     assert create(client, receiver='Alice').status_code == 422
 
 

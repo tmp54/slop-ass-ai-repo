@@ -27,6 +27,17 @@ def verify_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(candidate.hex(), digest)
 
 
+# Checked against when the username is unknown, so every failed sign-in costs one scrypt and its timing does not
+# reveal which usernames are registered. No password matches it.
+_NO_ACCOUNT = f'{"00" * 16}${"00" * 64}'
+
+
+def authenticate(db: Session, username: str, password: str) -> User | None:
+    user = db.scalar(select(User).where(User.username == username.lower()))
+    matches = verify_password(password, user.password_hash if user else _NO_ACCOUNT)
+    return user if user and matches else None
+
+
 def _digest(token: str) -> str:
     # Only the hash is stored, so a leaked database does not leak usable tokens.
     return hashlib.sha256(token.encode()).hexdigest()

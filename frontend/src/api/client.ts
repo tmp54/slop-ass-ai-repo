@@ -1,3 +1,5 @@
+import { toast } from 'vue-sonner'
+
 import { useSessionStore } from '@stores/session'
 
 export class ApiError extends Error {
@@ -28,6 +30,22 @@ export function describeError(e: unknown): string {
   return e instanceof Error ? e.message : 'Unexpected error'
 }
 
+/** A `validation_error`'s messages by field, keyed by the last part of each `details[].loc`; first message wins. */
+export function fieldErrors(e: unknown): Record<string, string> {
+  const out: Record<string, string> = {}
+  const details: Array<unknown> =
+    e instanceof ApiError && e.code === 'validation_error' && Array.isArray(e.details) ? e.details : []
+  for (const d of details) {
+    if (typeof d === 'object' && d !== null && 'loc' in d && Array.isArray(d.loc) && 'msg' in d) {
+      const field: unknown = d.loc.at(-1)
+      if (typeof field === 'string' && typeof d.msg === 'string') {
+        out[field] ??= d.msg
+      }
+    }
+  }
+  return out
+}
+
 /** Error type orval gives every generated hook: request() always throws ApiError. */
 export type ErrorType<_Body> = ApiError
 
@@ -37,8 +55,9 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   const baseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/$/, '')
   const headers = new Headers(init.headers)
   const session = useSessionStore()
-  if (session.current) {
-    headers.set('Authorization', `Bearer ${session.current.token}`)
+  const sentAs = session.current
+  if (sentAs) {
+    headers.set('Authorization', `Bearer ${sentAs.token}`)
   }
 
   let res: Response
@@ -72,8 +91,11 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
     } catch {
       /* non-JSON error body */
     }
-    if (code === 'unauthenticated') {
-      session.signOut() // the token was revoked or is unknown; the router guard sends the user to sign in
+    // The token was revoked, e.g. by signing out in another tab; the router guard sends the user to sign in.
+    // A late reply to a request sent before signing out, or as someone else, must not end the current session.
+    if (code === 'unauthenticated' && sentAs && session.current === sentAs) {
+      session.signOut()
+      toast.info('You were signed out', { description: 'Sign in again to continue.' })
     }
     throw new ApiError(res.status, code, message, details)
   }

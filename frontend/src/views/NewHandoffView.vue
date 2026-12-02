@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { CircleCheckIcon, CircleXIcon, LightbulbIcon, SparklesIcon } from '@lucide/vue'
+import { CheckIcon, CircleCheckIcon, CircleXIcon, LightbulbIcon, SparklesIcon } from '@lucide/vue'
 import { computed, nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 
 import { describeError } from '@api/client'
-import { useCreateHandoff } from '@api/generated/handoff'
+import { useCreateHandoff, useListUsers } from '@api/generated/handoff'
 import ConfirmDialog from '@components/ConfirmDialog.vue'
 import ErrorAlert from '@components/ErrorAlert.vue'
 import LeaveDialog from '@components/LeaveDialog.vue'
@@ -20,16 +20,30 @@ import {
 } from '@components/ui/breadcrumb'
 import { Button } from '@components/ui/button'
 import { Card, CardContent, CardFooter } from '@components/ui/card'
+import {
+  Combobox,
+  ComboboxAnchor,
+  ComboboxEmpty,
+  ComboboxGroup,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxItemIndicator,
+  ComboboxList,
+  ComboboxViewport,
+} from '@components/ui/combobox'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@components/ui/field'
 import { Input } from '@components/ui/input'
 import { Spinner } from '@components/ui/spinner'
 import { Textarea } from '@components/ui/textarea'
 import { cn } from '@utils/cn'
-import { isGitHubUrl, parseLinks } from '@utils/text'
+import { handle, isGitHubUrl, parseLinks } from '@utils/text'
 
 const LIMITS = { title: 200, notes: 20_000, links: 20 }
 
+type FieldName = 'receiver' | 'title' | 'notes' | 'links'
+
 const { mutateAsync: create, isPending: busy, error, reset: resetError } = useCreateHandoff()
+const { data: people, isPending: loadingPeople, error: peopleError } = useListUsers()
 const router = useRouter()
 const receiver = ref('')
 const title = ref('')
@@ -40,9 +54,9 @@ const submitted = ref(false)
 const links = computed(() => parseLinks(linksText.value))
 const hasInput = computed(() => !!(receiver.value || title.value || notes.value || linksText.value))
 const errors = computed(() => {
-  const e: Partial<Record<'receiver' | 'title' | 'notes' | 'links', string>> = {}
-  if (!receiver.value.trim()) {
-    e.receiver = 'Enter the username of the person taking over.'
+  const e: Partial<Record<FieldName, string>> = {}
+  if (!receiver.value) {
+    e.receiver = 'Choose the person taking over.'
   }
   if (!title.value.trim()) {
     e.title = 'Give the handoff a title.'
@@ -62,7 +76,14 @@ const errors = computed(() => {
   }
   return e
 })
-const shown = computed(() => (submitted.value ? errors.value : {}))
+const shown = computed(() => {
+  const e: Partial<Record<FieldName, string>> = submitted.value ? { ...errors.value } : {}
+  // The receiver comes from the list, so this only happens if their account is gone by the time we submit.
+  if (error.value?.code === 'unknown_receiver') {
+    e.receiver ??= error.value.message
+  }
+  return e
+})
 
 function clear() {
   receiver.value = ''
@@ -83,8 +104,12 @@ async function submit() {
   }
   // A failure shows through `error`.
   const d = await create({
-    data: { receiver: receiver.value.trim(), title: title.value.trim(), notes: notes.value.trim(), links: links.value },
+    data: { receiver: receiver.value, title: title.value.trim(), notes: notes.value.trim(), links: links.value },
   }).catch(() => undefined)
+  if (!d && shown.value.receiver) {
+    await nextTick()
+    document.getElementById('receiver')?.focus()
+  }
   if (d) {
     clear()
     await nextTick() // let the leave guard see the cleared form before navigating
@@ -131,17 +156,41 @@ async function submit() {
               <FieldGroup>
                 <Field :data-invalid="!!shown.receiver">
                   <FieldLabel for="receiver">Receiver</FieldLabel>
-                  <Input
-                    id="receiver"
-                    v-model="receiver"
-                    autocomplete="off"
-                    placeholder="Their username"
-                    :aria-invalid="!!shown.receiver"
-                    aria-describedby="receiver-d receiver-e"
-                  />
+                  <Combobox v-model="receiver" open-on-click>
+                    <ComboboxAnchor>
+                      <ComboboxInput
+                        id="receiver"
+                        :display-value="(v: string) => (v ? handle(v) : '')"
+                        placeholder="Search by username"
+                        :aria-invalid="!!shown.receiver"
+                        aria-describedby="receiver-d receiver-e"
+                      />
+                    </ComboboxAnchor>
+                    <ComboboxList align="start">
+                      <ComboboxViewport>
+                        <ComboboxEmpty>
+                          {{
+                            loadingPeople
+                              ? 'Loading people…'
+                              : peopleError
+                                ? `Couldn’t load people. ${describeError(peopleError)}`
+                                : people?.length
+                                  ? 'No one by that name.'
+                                  : 'No one else has an account yet.'
+                          }}
+                        </ComboboxEmpty>
+                        <ComboboxGroup>
+                          <ComboboxItem v-for="p in people" :key="p.username" :value="p.username">
+                            {{ handle(p.username) }}
+                            <ComboboxItemIndicator><CheckIcon /></ComboboxItemIndicator>
+                          </ComboboxItem>
+                        </ComboboxGroup>
+                      </ComboboxViewport>
+                    </ComboboxList>
+                  </Combobox>
                   <FieldError v-if="shown.receiver" id="receiver-e">{{ shown.receiver }}</FieldError>
                   <FieldDescription id="receiver-d">
-                    They must already have an account. Only you and they can open this handoff.
+                    Everyone with an account is listed. Only you and they can open this handoff.
                   </FieldDescription>
                 </Field>
                 <Field :data-invalid="!!shown.title">
@@ -239,12 +288,15 @@ async function submit() {
                 Creating the handoff and drafting the brief. This can take up to a minute.
               </AlertDescription>
             </Alert>
-            <ErrorAlert :message="error ? describeError(error) : null" title="Couldn’t create the handoff" />
+            <ErrorAlert
+              :message="error && error.code !== 'unknown_receiver' ? describeError(error) : null"
+              title="Couldn’t create the handoff"
+            />
             <div class="flex flex-wrap items-center justify-end gap-2">
               <ConfirmDialog
                 v-if="hasInput"
                 title="Clear the form?"
-                description="Your title, notes and links will be deleted."
+                description="Your receiver, title, notes and links will be deleted."
                 action="Clear form"
                 destructive
                 @confirm="clear"

@@ -31,10 +31,12 @@ import type {
   HandoffDetail,
   HandoffSummary,
   Health200,
+  LoginBody,
   Question,
   RevisionBody,
   Session,
   TextBody,
+  User,
 } from './handoff.schemas'
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1]
@@ -183,12 +185,12 @@ export const getLoginUrl = () => {
 /**
  * @summary Login
  */
-export const login = async (credentials: Credentials, options?: Parameters<typeof request>[1]): Promise<Session> => {
+export const login = async (loginBody: LoginBody, options?: Parameters<typeof request>[1]): Promise<Session> => {
   return request<Session>(getLoginUrl(), {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(credentials),
+    body: JSON.stringify(loginBody),
   })
 }
 
@@ -215,9 +217,9 @@ export const getLoginMutationOptions = <TError = ErrorType<ErrorBody>, TContext 
 }
 
 export type LoginMutationResult = NonNullable<Awaited<ReturnType<typeof login>>>
-export type LoginMutationBody = Credentials
+export type LoginMutationBody = LoginBody
 export type LoginMutationError = ErrorType<ErrorBody>
-export type LoginMutationVariables = { data: Credentials }
+export type LoginMutationVariables = { data: LoginBody }
 
 /** @summary Login */
 export const useLogin = <TError = ErrorType<ErrorBody>, TContext = unknown>(
@@ -277,6 +279,72 @@ export const useLogout = <TError = ErrorType<ErrorBody>, TContext = unknown>(
   queryClient?: QueryClient,
 ): UseMutationReturnType<Awaited<ReturnType<typeof logout>>, TError, void, TContext> => {
   return useMutation(getLogoutMutationOptions(options), queryClient)
+}
+
+export const getListUsersUrl = () => {
+  return `/users`
+}
+
+/**
+ * Everyone the caller can hand off to: every account but their own, for the receiver picker.
+ * @summary List Users
+ */
+export const listUsers = async (options?: Parameters<typeof request>[1]): Promise<User[]> => {
+  return request<User[]>(getListUsersUrl(), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListUsersQueryKey = () => {
+  return ['users'] as const
+}
+
+export const getListUsersQueryOptions = <
+  TData = Awaited<ReturnType<typeof listUsers>>,
+  TError = ErrorType<ErrorBody>,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listUsers>>, TError, TData>>
+  request?: SecondParameter<typeof request>
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = getListUsersQueryKey()
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listUsers>>> = ({ signal }) =>
+    listUsers({ signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listUsers>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListUsersQueryResult = NonNullable<Awaited<ReturnType<typeof listUsers>>>
+export type ListUsersQueryError = ErrorType<ErrorBody>
+
+/**
+ * Everyone the caller can hand off to: every account but their own, for the receiver picker.
+ * @summary List Users
+ */
+export function useListUsers<TData = Awaited<ReturnType<typeof listUsers>>, TError = ErrorType<ErrorBody>>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listUsers>>, TError, TData>>
+    request?: SecondParameter<typeof request>
+  },
+  queryClient?: QueryClient,
+): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListUsersQueryOptions(options)
+
+  const query = useQuery(
+    queryOptions as UseQueryOptions<Awaited<ReturnType<typeof listUsers>>, TError, TData>,
+    queryClient,
+  ) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>
+
+  return query
 }
 
 export const getCreateHandoffUrl = () => {

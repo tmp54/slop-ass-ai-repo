@@ -39,7 +39,9 @@ def register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def _validation(_: Request, exc: RequestValidationError) -> JSONResponse:
-        return _response(422, 'validation_error', 'Request validation failed', exc.errors())
+        # Pydantic echoes the rejected value as `input`; drop it so a refused password never comes back in a response.
+        details = [{k: v for k, v in e.items() if k != 'input'} for e in exc.errors()]
+        return _response(422, 'validation_error', 'Request validation failed', details)
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(_: Request, exc: StarletteHTTPException) -> JSONResponse:

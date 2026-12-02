@@ -53,8 +53,8 @@ export function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 }
 
-export function apiError(status: number, code: string, message = code) {
-  return jsonResponse({ error: { code, message, details: null } }, status)
+export function apiError(status: number, code: string, message = code, details: unknown = null) {
+  return jsonResponse({ error: { code, message, details } }, status)
 }
 
 /**

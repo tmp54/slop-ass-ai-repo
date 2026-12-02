@@ -11,6 +11,7 @@ import { Separator } from '@components/ui/separator'
 import { Toaster } from '@components/ui/sonner'
 import { TooltipProvider } from '@components/ui/tooltip'
 import { useSessionStore } from '@stores/session'
+import { handle } from '@utils/text'
 
 import 'vue-sonner/style.css'
 
@@ -62,7 +63,7 @@ async function signOut() {
         <div class="flex items-center gap-2">
           <template v-if="session.current">
             <span class="text-sm text-muted-foreground max-sm:sr-only" data-test="username">
-              {{ session.current.username }}
+              {{ handle(session.current.username) }}
             </span>
             <Button size="sm" variant="outline" data-test="sign-out" @click="signOut">
               <LogOutIcon data-icon="inline-start" />
@@ -80,15 +81,8 @@ async function signOut() {
     <Toaster
       :theme="mode === 'dark' ? 'dark' : 'light'"
       close-button
-      :toast-options="{
-        classes: {
-          toast: 'rounded-xl',
-          success: '[&_[data-icon]]:text-success',
-          error: '[&_[data-icon]]:text-destructive',
-          warning: '[&_[data-icon]]:text-warning',
-          info: '[&_[data-icon]]:text-primary',
-        },
-      }"
+      rich-colors
+      :toast-options="{ classes: { toast: 'rounded-xl' } }"
     />
   </TooltipProvider>
 </template>

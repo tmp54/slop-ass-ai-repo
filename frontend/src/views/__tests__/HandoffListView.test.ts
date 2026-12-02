@@ -52,13 +52,18 @@ describe('HandoffListView', () => {
     expect(w2.get('section').text()).toContain('H2')
   })
 
-  it('shows who is on the other side of each handoff', async () => {
-    const { w } = await render('sender', [summary(1, 'ai_drafted')])
-    expect(w.get('section').text()).toContain('To bob')
+  it('shows who is on the other side of each handoff, between separators', async () => {
+    const { w } = await render('sender', [{ ...summary(1, 'ai_drafted'), question_count: 2 }])
+    const parts = (w2: typeof w) =>
+      w2
+        .get('[data-slot=item-description]')
+        .element.textContent?.split('·')
+        .map((s) => s.trim().replaceAll(/\s+/g, ' '))
+    expect(parts(w)).toEqual(['#1', 'To @bob', '2 questions', expect.stringMatching(/^Updated /)])
     w.unmount()
     resetState()
     const { w: w2 } = await render('receiver', [summary(1, 'ai_drafted')])
-    expect(w2.get('section').text()).toContain('From alice')
+    expect(parts(w2)).toEqual(['#1', 'From @alice', expect.stringMatching(/^Updated /)]) // no questions, no extra dot
   })
 
   it('shows a role-aware empty state', async () => {

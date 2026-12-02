@@ -67,7 +67,7 @@ def create_handoff(db: Session, sender: User, data: HandoffCreate) -> Handoff:
     """Submit, then draft with the AI. If drafting fails the handoff stays `submitted` for a retry."""
     receiver = db.scalar(select(User).where(User.username == data.receiver.lower()))
     if receiver is None:
-        raise ApiError(422, 'unknown_receiver', f'No user named {data.receiver}')
+        raise ApiError(422, 'unknown_receiver', f'No account named @{data.receiver.lower()}')
     if receiver.id == sender.id:
         raise ApiError(422, 'validation_error', 'You cannot hand off to yourself')
     handoff = Handoff(

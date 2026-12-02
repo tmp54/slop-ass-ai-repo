@@ -18,6 +18,7 @@ import {
   useRestate,
 } from '@api/generated/handoff'
 import type { BriefContent, HandoffAction, HandoffDetail, HandoffEvent } from '@api/generated/handoff.schemas'
+import { handle } from '@utils/text'
 
 export const POLL_INTERVAL_MS = 5000
 
@@ -92,17 +93,17 @@ export function useHandoff(id: Ref<number>) {
     approve: () =>
       run(
         () => approveM.mutateAsync({ handoffId: id.value }),
-        () => 'Brief approved and shared with the receiver',
+        (d) => `Brief approved and shared with ${handle(d.receiver)}`,
       ),
     restate: (text: string) =>
       run(
         () => restateM.mutateAsync({ handoffId: id.value, data: { text } }),
-        () => 'Restatement sent to the sender',
+        (d) => `Restatement sent to ${handle(d.sender)}`,
       ),
     requestRevision: (comment: string) =>
       run(
         () => revisionM.mutateAsync({ handoffId: id.value, data: { comment } }),
-        () => 'Revision requested from the receiver',
+        (d) => `Revision requested from ${handle(d.receiver)}`,
       ),
     // Confirming is the sender's last decision, so the backend completes the handoff with it.
     confirm: (comment: string | null) =>
@@ -117,7 +118,7 @@ export function useHandoff(id: Ref<number>) {
           await askM.mutateAsync({ handoffId: id.value, data: { text } })
           return getHandoff(id.value)
         },
-        () => 'Question sent to the sender',
+        (d) => `Question sent to ${handle(d.sender)}`,
       ),
     answer: (questionId: number, answer: string) =>
       run(

@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { InboxIcon, SendIcon, SparklesIcon } from '@lucide/vue'
 
-import type { Transition } from '@api/generated/handoff.schemas'
+import type { HandoffDetail } from '@api/generated/handoff.schemas'
 import { Card, CardContent, CardHeader, CardTitle } from '@components/ui/card'
 import { cn } from '@utils/cn'
 import { formatDateTime, formatRelative } from '@utils/date'
-import { ACTOR_LABEL, EVENT_LABEL } from '@utils/state'
+import { EVENT_LABEL, actorName } from '@utils/state'
+import { upperFirst } from '@utils/text'
 
-defineProps<{ transitions: Array<Transition> }>()
+defineProps<{ handoff: Pick<HandoffDetail, 'transitions' | 'sender' | 'receiver' | 'role'> }>()
 const ICON = { sender: SendIcon, receiver: InboxIcon, ai: SparklesIcon }
 </script>
 
@@ -18,9 +19,9 @@ const ICON = { sender: SendIcon, receiver: InboxIcon, ai: SparklesIcon }
     </CardHeader>
     <CardContent>
       <ol class="flex flex-col">
-        <li v-for="(t, i) in transitions" :key="i" class="relative flex gap-3 pb-4 last:pb-0">
+        <li v-for="(t, i) in handoff.transitions" :key="i" class="relative flex gap-3 pb-4 last:pb-0">
           <span
-            v-if="i < transitions.length - 1"
+            v-if="i < handoff.transitions.length - 1"
             class="absolute top-7 bottom-0 left-3 w-px bg-border"
             aria-hidden="true"
           ></span>
@@ -37,7 +38,7 @@ const ICON = { sender: SendIcon, receiver: InboxIcon, ai: SparklesIcon }
           </span>
           <div class="flex min-w-0 flex-col">
             <p class="text-sm">
-              <span class="font-medium">{{ ACTOR_LABEL[t.actor] }}</span>
+              <span class="font-medium">{{ upperFirst(actorName(t.actor, handoff)) }}</span>
               {{ EVENT_LABEL[t.event] }}
             </p>
             <time :datetime="t.created_at" :title="formatDateTime(t.created_at)" class="text-xs text-muted-foreground">
