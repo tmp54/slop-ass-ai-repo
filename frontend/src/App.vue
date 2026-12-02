@@ -2,7 +2,7 @@
 import { ArrowRightLeftIcon, LogOutIcon } from '@lucide/vue'
 import { useColorMode } from '@vueuse/core'
 import { watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { NavigationFailureType, isNavigationFailure, useRouter } from 'vue-router'
 
 import { useLogout } from '@api/generated/handoff'
 import ModeToggle from '@components/ModeToggle.vue'
@@ -30,6 +30,10 @@ watch(
 )
 
 async function signOut() {
+  // Leave the page first, so its unsaved-changes guard can still cancel the sign-out.
+  if (isNavigationFailure(await router.push('/handoffs'), NavigationFailureType.aborted)) {
+    return
+  }
   await logout().catch(() => undefined) // the token is dropped locally either way
   session.signOut()
 }
