@@ -36,3 +36,7 @@ check: format lint typecheck test
 
 # Fix lint errors, then format code
 fix: lint-fix format-fix
+
+# Load the demo handoffs; fails if the database already has handoffs (pass --force to add anyway)
+seed *args:
+    uv run python -m app.seed {{args}}
