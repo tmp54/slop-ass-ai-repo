@@ -13,8 +13,13 @@ import { injectHandoff } from '@composables/useHandoff'
 import { cn } from '@utils/cn'
 import { formatDateTime, formatRelative } from '@utils/date'
 import { scrollToTop } from '@utils/scroll'
+import { actorName } from '@utils/state'
+import { upperFirst } from '@utils/text'
 
 const handoff = injectHandoff()
+// `you` for the viewer, `@username` for the other side.
+const sender = computed(() => (handoff.detail ? actorName('sender', handoff.detail) : ''))
+const receiver = computed(() => (handoff.detail ? actorName('receiver', handoff.detail) : ''))
 const root = useTemplateRef<HTMLElement>('root')
 defineExpose({
   /** Scrolls the panel into view and puts the cursor in the restatement field. */
@@ -60,7 +65,8 @@ async function submit() {
           <h2 id="r-h" class="text-lg font-semibold">Restatement</h2>
         </CardTitle>
         <CardDescription>
-          The receiver’s own words for the next steps. The AI compares them with the brief to catch misunderstandings.
+          {{ receiver === 'you' ? 'Your' : `${receiver}’s` }} own words for the next steps. The AI compares them with
+          the brief to catch misunderstandings.
         </CardDescription>
       </CardHeader>
       <CardContent class="flex flex-col divide-y">
@@ -79,7 +85,7 @@ async function submit() {
             />
             <FieldError v-if="err" id="restate-e">{{ err }}</FieldError>
             <FieldDescription id="restate-d">
-              Explain what you will do and why. The sender sees it next to the AI’s check.
+              Explain what you will do and why. {{ sender }} sees it next to the AI’s check.
             </FieldDescription>
             <Button type="submit" class="self-start" :disabled="handoff.busy" data-test="restate">
               <Spinner v-if="sending" data-icon="inline-start" />
@@ -136,7 +142,7 @@ async function submit() {
             <CircleCheckIcon v-if="r.response.accepted" />
             <UndoDotIcon v-else />
             <AlertTitle>
-              {{ r.response.accepted ? 'Confirmed by the sender' : 'Sender requested a revision' }}
+              {{ r.response.accepted ? `Confirmed by ${sender}` : `${upperFirst(sender)} requested a revision` }}
             </AlertTitle>
             <AlertDescription v-if="r.response.comment" class="whitespace-pre-wrap text-foreground">
               {{ r.response.comment }}
@@ -147,7 +153,7 @@ async function submit() {
             class="flex items-center gap-1.5 text-sm text-muted-foreground"
           >
             <HourglassIcon class="size-3.5" aria-hidden="true" />
-            Waiting for the sender’s review.
+            Waiting for {{ sender }}’s review.
           </p>
         </article>
       </CardContent>

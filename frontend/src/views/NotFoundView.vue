@@ -17,9 +17,9 @@ const session = useSessionStore()
     </EmptyHeader>
     <EmptyContent>
       <Button as-child>
-        <RouterLink :to="session.role ? '/handoffs' : '/'">
+        <RouterLink :to="session.current ? '/handoffs' : '/'">
           <ArrowLeftIcon data-icon="inline-start" />
-          {{ session.role ? 'Go to handoffs' : 'Go to start' }}
+          {{ session.current ? 'Go to handoffs' : 'Go to start' }}
         </RouterLink>
       </Button>
     </EmptyContent>

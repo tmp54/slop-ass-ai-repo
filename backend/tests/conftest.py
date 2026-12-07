@@ -6,14 +6,20 @@ from fastapi.testclient import TestClient
 from httpx2 import Response
 from sqlalchemy.orm import Session, sessionmaker
 
-from app import models  # noqa: F401  (register tables)
+from app import auth, models  # noqa: F401  (register tables)
 from app.ai.interface import get_pipeline
 from app.config import get_settings
 from app.db import Base, get_db, make_engine
 from app.main import app
 
-SENDER = {'X-Role': 'sender'}
-RECEIVER = {'X-Role': 'receiver'}
+# Filled in by the `client` fixture with the bearer tokens of alice (sender) and bob (receiver).
+SENDER: dict[str, str] = {}
+RECEIVER: dict[str, str] = {}
+
+
+def register(client: TestClient, username: str) -> dict[str, str]:
+    r = client.post('/auth/register', json={'username': username, 'password': 'correct horse'})
+    return {'Authorization': f'Bearer {r.json()["token"]}'}
 
 
 @pytest.fixture(autouse=True)
@@ -38,13 +44,17 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
             yield session
 
     app.dependency_overrides[get_db] = override
-    yield TestClient(app)
+    test_client = TestClient(app)
+    SENDER.update(register(test_client, 'alice'))
+    RECEIVER.update(register(test_client, 'bob'))
+    yield test_client
     app.dependency_overrides.clear()
     engine.dispose()
 
 
 def create(client: TestClient, **overrides: object) -> Response:
-    body = {'title': 'Auth refactor', 'notes': 'Half done', 'links': ['https://github.com/o/r/pull/1']}
+    links = ['https://github.com/o/r/pull/1']
+    body = {'title': 'Auth refactor', 'notes': 'Half done', 'links': links, 'receiver': 'bob'}
     return client.post('/handoffs', json={**body, **overrides}, headers=SENDER)
 
 
@@ -64,3 +74,8 @@ def advance(client: TestClient, hid: int, target: str) -> None:
         if state == target:
             return
     raise AssertionError(f'unknown target {target}')
+
+
+@pytest.fixture(autouse=True)
+def cheap_password_hashing(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(auth, '_SCRYPT_N', 2)

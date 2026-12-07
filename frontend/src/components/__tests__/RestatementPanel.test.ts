@@ -1,20 +1,19 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import RestatementPanel from '@components/RestatementPanel.vue'
-import { useSessionStore } from '@stores/session'
 import { detail, mountWithHandoff, resetState, stubFetch } from '@tests/helpers'
 
 const at = '2026-01-01T00:00:00Z'
 
 beforeEach(() => {
   resetState()
-  useSessionStore().setRole('receiver')
 })
 
 describe('RestatementPanel', () => {
   it('shows attempts newest first with the sender’s revision comment', async () => {
     stubFetch({
       'GET /handoffs/1': detail({
+        role: 'receiver',
         state: 'sender_approved',
         available_events: ['restate'],
         restatements: [
@@ -30,5 +29,22 @@ describe('RestatementPanel', () => {
     const attempt = w.get('[data-test=restatement]')
     expect(attempt.text()).toContain('1 possible misunderstanding')
     expect(attempt.get('[data-test=response]').text()).toContain('Write the tests first')
+  })
+
+  it('says "you" for the viewer and @username for the other side', async () => {
+    const restatements = [{ id: 1, brief_version: 1, text: 'Plan', misunderstandings: [], created_at: at }]
+    const confirmations = [{ id: 1, restatement_id: 1, accepted: false, comment: null, created_at: at }]
+    const over = { state: 'sender_approved', restatements, confirmations } as const
+    stubFetch({ 'GET /handoffs/1': detail({ ...over, role: 'receiver' }) })
+    const asReceiver = await mountWithHandoff(RestatementPanel)
+    expect(asReceiver.w.text()).toContain('Your own words for the next steps.')
+    expect(asReceiver.w.get('[data-test=response]').text()).toBe('@alice requested a revision')
+    asReceiver.w.unmount()
+    resetState()
+    stubFetch({ 'GET /handoffs/1': detail({ ...over, role: 'sender' }) })
+    const asSender = await mountWithHandoff(RestatementPanel)
+    expect(asSender.w.text()).toContain('@bob’s own words for the next steps.')
+    expect(asSender.w.get('[data-test=response]').text()).toBe('You requested a revision')
+    asSender.w.unmount()
   })
 })

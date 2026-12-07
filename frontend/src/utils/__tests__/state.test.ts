@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { detail } from '@tests/helpers'
-import { nextStep } from '@utils/state'
+import { actorName, nextStep } from '@utils/state'
 
 const question = { id: 1, text: 'q', answer: null, created_at: '2026-01-01T00:00:00Z', answered_at: null }
 
@@ -18,7 +18,7 @@ describe('nextStep', () => {
     expect(nextStep('sender', detail({ state: 'sender_approved' }))?.tone).toBe('waiting')
     expect(nextStep('sender', detail({ state: 'sender_approved', questions: [question] }))).toMatchObject({
       tone: 'action',
-      title: 'Answer the receiver’s question',
+      title: 'Answer @bob’s question',
     })
   })
 
@@ -36,5 +36,15 @@ describe('nextStep', () => {
     const d = detail({ state: 'completed' })
     expect(nextStep('sender', d)).toBeNull()
     expect(nextStep('receiver', d)).toBeNull()
+  })
+})
+
+describe('actorName', () => {
+  it('says "you" for the viewer, @username for the other side and AI for the pipeline', () => {
+    const asSender = detail({ role: 'sender' })
+    expect((['sender', 'receiver', 'ai'] as const).map((a) => actorName(a, asSender))).toEqual(['you', '@bob', 'AI'])
+    const asReceiver = detail({ role: 'receiver' })
+    expect(actorName('sender', asReceiver)).toBe('@alice')
+    expect(actorName('receiver', asReceiver)).toBe('you')
   })
 })

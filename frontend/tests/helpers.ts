@@ -11,6 +11,7 @@ import { queryClient } from '@api/query'
 import { TooltipProvider } from '@components/ui/tooltip'
 import type { Handoff } from '@composables/useHandoff'
 import { HANDOFF, useHandoff } from '@composables/useHandoff'
+import { useSessionStore } from '@stores/session'
 
 export function detail(over: Partial<HandoffDetail> = {}): HandoffDetail {
   return {
@@ -20,6 +21,9 @@ export function detail(over: Partial<HandoffDetail> = {}): HandoffDetail {
     links: [],
     state: 'ai_drafted',
     question_count: 0,
+    role: 'sender',
+    sender: 'alice',
+    receiver: 'bob',
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
     brief: {
@@ -49,8 +53,8 @@ export function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 }
 
-export function apiError(status: number, code: string, message = code) {
-  return jsonResponse({ error: { code, message, details: null } }, status)
+export function apiError(status: number, code: string, message = code, details: unknown = null) {
+  return jsonResponse({ error: { code, message, details } }, status)
 }
 
 /**
@@ -78,6 +82,7 @@ export function resetState() {
   setActivePinia(createPinia())
   localStorage.clear()
   queryClient.clear()
+  useSessionStore().signIn({ username: 'alice', token: 't' })
 }
 
 /** Mounts `component` the way App.vue renders views: with the query client and inside a TooltipProvider. */

@@ -20,8 +20,8 @@ Each applied transition is stored in the `transitions` table with event, from/to
 
 ## Actors
 
-`sender`, `receiver` (both come from the client's `X-Role` header; no real auth) and `ai` (internal only,
-can never be sent by a client: `X-Role: ai` is rejected with 400).
+`sender`, `receiver` (both derived from the handoff's `sender_id` and `receiver_id` and the caller's account, see D-019) and `ai`
+(internal only: no account can be it).
 
 ## Events
 

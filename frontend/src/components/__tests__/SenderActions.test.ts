@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import type { HandoffDetail } from '@api/generated/handoff.schemas'
 import SenderActions from '@components/SenderActions.vue'
-import { useSessionStore } from '@stores/session'
 import { detail, mountWithHandoff, resetState, settle, stubFetch } from '@tests/helpers'
 
 beforeEach(() => {
@@ -10,7 +9,6 @@ beforeEach(() => {
 })
 
 function withEvents(events: HandoffDetail['available_events']) {
-  useSessionStore().setRole('sender')
   const f = stubFetch({ 'GET /handoffs/1': detail({ state: 'receiver_restated', available_events: events }) })
   return { f, mounted: mountWithHandoff(SenderActions) }
 }
