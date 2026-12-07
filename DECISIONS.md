@@ -1,6 +1,6 @@
 # Decisions Log
 
-Every significant decision gets an entry, whether or not AI was involved; `AI_GUIDELINES.md` defines significant. Add entries at the bottom with the next ID.
+Every significant decision gets an entry, whether or not AI was involved; `AI_GUIDELINES.md` defines significant. Add entries at the bottom with the next ID. An ID is taken when its entry is written and is never reused, so a gap in the numbers means the entry is in a PR that has not merged (or was closed). Do not fill a gap, and check open PRs for the next free ID before taking one.
 
 An entry reaches `main` only when its PR merges, so every entry here is accepted; a proposed decision is discussed in its PR. When a decision changes, add a new entry whose Context names the one it replaces, and add `**Superseded by:** D-NNN` under the old entry's heading. That line is the only change an entry gets after merge.
 
@@ -87,14 +87,18 @@ AI involvement levels (use the highest that applies):
 
 ## 2026-11-30 — Fix the D1 check, not the prompt, after the first live prompt run
 
+**Superseded by:** D-021
+
 **Title:** Relax the D1 gap-count check instead of changing `draft_brief_v2`
 **Context:** The first live run of the prompt test suite (PR #24) passed 9 of 10 cases. D1 (`D1_typical_complete_notes`) failed only the check `max_items gaps 4`: the model returned 5 gaps. The 5 gaps were reasonable questions (who in DevOps was asked for the S3 bucket name, which PR holds the endpoint, how pagination should work, where the API docs live, whether a non-production bucket exists). The limit of 4 was a number we picked without evidence.
 **Decision:** Led by mace6728. Change the check, keep the prompt at v2. In `prompt_cases.json`, D1's limit became 8 (a sanity bound only), plus a check that fails if a gap asks why the BOM / UTF-8 choice was made, because the notes already state the reason. Rejected: adding `draft_brief_v3.md` that caps or ranks gaps, because that would tune the model to a threshold we made up and could hide useful questions.
 **Status:** Accepted, pending review of PR #24. The re-run passed 10 of 10 (`backend/tests/ai/results/20261129T162625Z_draft_brief_v2_compare_restatement_v2.json`).
 **Consequence:** The suite now has one recorded failure, fix and re-run, but the fix changed the test, not the prompt, so it shows our first expectation was wrong, not that the prompt improved. Each case ran once per version and only `claude-sonnet-5-5` was tried, so variance is not measured. If a later run shows gaps that really are too many or too vague for a receiver, revisit with a v3 prompt and user feedback.
-**AI involvement:** Claude Code proposed the cases and both options (fix the check, or change the prompt) and recommended against the v3 change. The author made the choice. Log: `promptlogs/session-002.md`.
+**AI involvement:** Claude Code proposed the cases and both options (fix the check, or change the prompt) and recommended against the v3 change. The author made the choice. Log: `promptlogs/session-009.md`.
 
 ## 2026-11-30 — Code steward rotation
+
+**Superseded by:** D-023
 
 **What:** mace6728 is the code steward for the team. currychang13 handed the role over.
 **Why:** Rotation. DECISIONS.md so far records only tmp54 and currychang13 as stewards, and CP2 requires every member to be steward at least once.
@@ -291,3 +295,44 @@ AI involvement levels (use the highest that applies):
 **AI involvement:** Generated, Claude Code (`claude-opus-5-5`). tmp54 chose the combobox, the endpoint and the generic auth errors. Claude chose to return every account and filter in the browser over a server search, and wrote the backend, frontend, tests and docs.
 **Evidence:** `promptlogs/session-008.md`. `tests/test_api.py` (`test_list_users_offers_everyone_but_the_caller`, `test_sign_in_failures_all_look_the_same`, `test_register_validation_explains_the_rule_per_field`), `src/views/__tests__/NewHandoffView.test.ts`, `src/views/__tests__/LoginView.test.ts`, and a headless-Chrome walkthrough of the picker.
 **Consequences:** Any signed-in user can see every username. Registering still cannot fully hide that a name is taken: a well-formed name that fails to register is almost certainly in use. Only email verification would close that, which is out of scope. Reopen with a search term and a limit past a few hundred accounts, or if usernames should become private to signed-in users too.
+
+## D-021 — 2026-11-30 — Fix the D1 check, not the prompt, after the first live prompt run
+
+**Decided by:** mace6728
+**Context:** Replaces the unnumbered entry of the same date, which did not follow the template. The first live run of the prompt test suite (PR #24) passed 9 of 10 cases. D1 (`D1_typical_complete_notes`) failed only the check `max_items gaps 4`: the model returned 5 gaps. All 5 were reasonable questions (who in DevOps was asked for the S3 bucket name, which PR holds the endpoint, how pagination should work, where the API docs live, whether a non-production bucket exists). The limit of 4 was a number we picked without evidence.
+**Options considered:**
+
+1. **Relax the check**: + the 5 gaps are useful and the limit was invented, so the test was wrong / − the fix changes the test, not the model, so it shows no model improvement.
+2. **Change the prompt to `draft_brief_v3.md`, capping or ranking gaps**: + shorter briefs / − tunes the model to a threshold we made up, can hide useful questions, and needs a new prompt version.
+3. **Do nothing or defer**: + no work / − the suite keeps a failing case that is not a model failure.
+
+**Decision:** Option 1. In `prompt_cases.json`, D1's limit became 8 (a sanity bound only), plus a check that fails if a gap asks why the BOM / UTF-8 choice was made, because the notes already state the reason. The prompt stays at v2.
+**Why:** We accept that the fix shows our first expectation was wrong, not that the prompt improved. That matters less than hiding useful questions behind a number nobody can justify.
+**AI involvement:** Recommended, Claude Code (`claude-sonnet-5-5`). Claude proposed the cases and both options and recommended against the v3 change; mace6728 accepted that.
+**Evidence:** PR #24, `promptlogs/session-009.md`. The failing run is `backend/tests/ai/results/20261129T161407Z_draft_brief_v2_compare_restatement_v2.json` and the re-run (10 of 10) is `20261129T162625Z_draft_brief_v2_compare_restatement_v2.json`.
+**Consequences:** The suite now has one recorded failure, fix and re-run, but the fix changed the test, not the prompt. Each case ran once per version and only `claude-sonnet-5-5` was tried, so variance is not measured. Reopen with a new entry that names D-021 if a later run shows gaps that really are too many or too vague for a receiver.
+
+## D-022 — 2026-12-07 — Clean up the DECISIONS and promptlog numbering
+
+**Decided by:** mace6728
+**Context:** Two earlier PRs (#41 and #42) fixed the numbering and were closed without merging, with the comment that the team would not spend time on it. The team reversed that for CP3, which asks for a `DECISIONS.md` that is complete through Phase 3. What was wrong on `main`: two entries had a date instead of a `D-NNN` ID (the D1 check and a steward rotation), the D1 entry's status said "pending review" although `main` only holds accepted entries, `promptlogs/session-002.md` and `session-003.md` each held two unrelated logs because two authors used the same number, and `session-002.md` had a different heading format from the other logs. D-019 and D-020 (accounts, PR #36) were written while this cleanup was open, which is why the new numbers start at D-021. The same clash happened again with the logs: that PR also took `session-007.md` and `session-008.md`.
+**Options considered:**
+
+1. **Add numbered entries that supersede the unnumbered ones, split the logs, and keep the old text**: + follows the rule that an entry changes only by a `Superseded by` line, and every entry gets an ID / − the file keeps two entries for the same decision, with the old one marked
+2. **Rename the headings in place**: + one entry per decision / − edits accepted entries, which the file forbids, and would leave old links and PR comments pointing at headings that changed
+3. **Do nothing or defer**: + no work / − two entries cannot be cited by ID, and a promptlog link points at another PR's log
+
+**Decision:** Option 1. D-021 replaces the unnumbered D1 entry and D-023 replaces the unnumbered steward entry, each old entry gets a `Superseded by` line, and the D1 entry's `Log:` link now names the log it meant. The prompt test suite logs move to `session-009.md` and `session-010.md`, while PR #27 keeps `session-002.md` and PR #25 keeps `session-003.md` because other documents link to them. The `session-002.md` heading now reads `# session-002: …`. The file's intro says that IDs are never reused and that a gap means an unmerged PR.
+**Why:** The rule against editing accepted entries is what makes the log trustworthy, so we keep it and accept a duplicate entry marked as superseded. Splitting the logs is not a decision entry's content, so no entry's wording changed. We accept the small cost of a second entry over breaking the rule.
+**AI involvement:** Generated, Claude Code (`claude-sonnet-5-5`). Claude split the logs, wrote D-021 and D-023, and wrote this entry, from the two closed PRs. mace6728 asked for the cleanup. D-005's unfinished `TODO` about its other two options was left alone, because the rule forbids editing an accepted entry and filling it would need its own entry.
+**Evidence:** Closed PRs #41 and #42. `git diff` shows only `Superseded by` lines, the `Log:` link and the intro sentence changed in existing entries.
+**Consequences:** Cite D-021 and D-023, not the old entries. A new entry takes the next free ID after checking open PRs. Reopen if the duplicate entries cause confusion when the log is read.
+
+## D-023 — 2026-12-07 — Give the second steward rotation of 2026-11-30 an ID
+
+**Decided by:** mace6728
+**Context:** The entry titled "2026-11-30 — Code steward rotation" has no ID. It records the same rotation as D-011 (mace6728 takes over from currychang13) and also holds mace6728's steward log of comments on PR #10 and PR #11, so it cannot simply be dropped.
+**What:** D-011 stays the rotation record. This entry is the citable ID for the unnumbered entry, whose steward log is evidence for CP2. The unnumbered entry now says "Superseded by D-023".
+**Why:** The log has to stay where it was written, and the rule forbids moving it. Giving it an ID lets other documents cite it.
+**AI involvement:** Generated, Claude Code (`claude-sonnet-5-5`). It was written as part of D-022.
+**Evidence:** The unnumbered entry above, and D-011.
