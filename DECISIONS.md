@@ -92,7 +92,7 @@ AI involvement levels (use the highest that applies):
 **Decision:** Led by mace6728. Change the check, keep the prompt at v2. In `prompt_cases.json`, D1's limit became 8 (a sanity bound only), plus a check that fails if a gap asks why the BOM / UTF-8 choice was made, because the notes already state the reason. Rejected: adding `draft_brief_v3.md` that caps or ranks gaps, because that would tune the model to a threshold we made up and could hide useful questions.
 **Status:** Accepted, pending review of PR #24. The re-run passed 10 of 10 (`backend/tests/ai/results/20261129T162625Z_draft_brief_v2_compare_restatement_v2.json`).
 **Consequence:** The suite now has one recorded failure, fix and re-run, but the fix changed the test, not the prompt, so it shows our first expectation was wrong, not that the prompt improved. Each case ran once per version and only `claude-sonnet-5-5` was tried, so variance is not measured. If a later run shows gaps that really are too many or too vague for a receiver, revisit with a v3 prompt and user feedback.
-**AI involvement:** Claude Code proposed the cases and both options (fix the check, or change the prompt) and recommended against the v3 change. The author made the choice. Log: `promptlogs/session-002.md`.
+**AI involvement:** Claude Code proposed the cases and both options (fix the check, or change the prompt) and recommended against the v3 change. The author made the choice. Log: `promptlogs/session-007.md`.
 
 ## 2026-11-30 — Code steward rotation
 
