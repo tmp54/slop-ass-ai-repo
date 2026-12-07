@@ -87,7 +87,7 @@ AI involvement levels (use the highest that applies):
 
 ## 2026-11-30 — Fix the D1 check, not the prompt, after the first live prompt run
 
-**Superseded by:** D-019
+**Superseded by:** D-021
 
 **Title:** Relax the D1 gap-count check instead of changing `draft_brief_v2`
 **Context:** The first live run of the prompt test suite (PR #24) passed 9 of 10 cases. D1 (`D1_typical_complete_notes`) failed only the check `max_items gaps 4`: the model returned 5 gaps. The 5 gaps were reasonable questions (who in DevOps was asked for the S3 bucket name, which PR holds the endpoint, how pagination should work, where the API docs live, whether a non-production bucket exists). The limit of 4 was a number we picked without evidence.
@@ -262,7 +262,7 @@ AI involvement levels (use the highest that applies):
 **Evidence:** `promptlogs/session-006.md` (Prompts 4 and 5). `tests/test_api.py` (`test_submit_validation`, `test_edit_brief_rejects_references_outside_github`), `src/utils/__tests__/text.test.ts` and `src/components/__tests__/BriefEditor.test.ts`.
 **Consequences:** Other GitHub hosts (gist, GitHub Enterprise) and non-GitHub trackers are rejected. A sender editing an older brief must fix or remove its non-GitHub references before saving. Reopen if the AI learns to read other sources.
 
-## D-019 — 2026-11-30 — Fix the D1 check, not the prompt, after the first live prompt run
+## D-021 — 2026-11-30 — Fix the D1 check, not the prompt, after the first live prompt run
 
 **Decided by:** mace6728
 **Context:** Replaces the unnumbered entry of the same date, which did not follow the template. The first live run of the prompt test suite (PR #24) passed 9 of 10 cases. D1 (`D1_typical_complete_notes`) failed only the check `max_items gaps 4`: the model returned 5 gaps. All 5 were reasonable questions (who in DevOps was asked for the S3 bucket name, which PR holds the endpoint, how pagination should work, where the API docs live, whether a non-production bucket exists). The limit of 4 was a number we picked without evidence.
@@ -276,4 +276,4 @@ AI involvement levels (use the highest that applies):
 **Why:** We accept that the fix shows our first expectation was wrong, not that the prompt improved. That matters less than hiding useful questions behind a number nobody can justify.
 **AI involvement:** Recommended, Claude Code (`claude-sonnet-5-5`). Claude proposed the cases and both options and recommended against the v3 change; mace6728 accepted that.
 **Evidence:** PR #24, `promptlogs/session-007.md`. The failing run is `backend/tests/ai/results/20261129T161407Z_draft_brief_v2_compare_restatement_v2.json` and the re-run (10 of 10) is `20261129T162625Z_draft_brief_v2_compare_restatement_v2.json`.
-**Consequences:** The suite now has one recorded failure, fix and re-run, but the fix changed the test, not the prompt. Each case ran once per version and only `claude-sonnet-5-5` was tried, so variance is not measured. Reopen with a new entry that names D-019 if a later run shows gaps that really are too many or too vague for a receiver.
+**Consequences:** The suite now has one recorded failure, fix and re-run, but the fix changed the test, not the prompt. Each case ran once per version and only `claude-sonnet-5-5` was tried, so variance is not measured. Reopen with a new entry that names D-021 if a later run shows gaps that really are too many or too vague for a receiver.
