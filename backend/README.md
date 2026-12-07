@@ -9,6 +9,8 @@ uv run uvicorn app.main:app --reload --port 8000
 uv run pytest                 # tests
 ```
 
+Demo data: `uv run python -m app.seed` (or `just seed`) adds three handoffs in different states through the normal services, using an offline canned AI, so it needs no keys. See `../docs/demo.md`; every environment variable is in `../docs/configuration.md`.
+
 Docs: `docs/state-machine.md`, `docs/api-contract.md`. OpenAPI UI at http://localhost:8000/docs.
 Schema diagram: tables `handoffs`, `brief_versions`, `transitions`, `restatements`, `questions`, `confirmations` (see `app/models.py`).
 

@@ -1,8 +1,26 @@
 # slop-ass-ai-repo
 
 A bunch of slops...
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/tmp54/slop-ass-ai-repo)
+
+An AI-assisted developer handoff tool. A sender submits notes and GitHub links, an AI drafts a structured brief, and the sender edits and approves it. A receiver reads it, asks questions and restates it in their own words, the AI flags possible misunderstandings, and the sender confirms.
+
+## Quick start
+
+Install [mise](https://mise.jdx.dev) and [activate it in your shell](https://mise.jdx.dev/getting-started.html), then from the repo root:
+
+```bash
+mise trust && mise install   # the pinned tools (Node, pnpm, Python, uv, just, ...)
+mise run setup               # install dependencies, create backend/.env, migrate the database
+mise run seed                # optional: load three demo handoffs
+mise run dev                 # backend on :8000, frontend on http://localhost:5173
+```
+
+No API keys are needed: the AI is a canned stub until you enable the real one (`backend/README.md`). The demo script is in [docs/demo.md](docs/demo.md). `mise run seed` refuses to run on a database that already has handoffs; delete `backend/handoff.db` and run `mise run setup` to start over.
 
 ## Setup
+
+The detailed steps behind `mise run setup`, for working on one part at a time.
 
 ### 1. Tools
 
@@ -66,6 +84,25 @@ cd backend && just check   # ruff format/lint, ty, pytest (just fix to apply; ju
 ```
 
 The root's oxlint, oxfmt and jactionlint cover everything outside `frontend/`. `frontend/` lints (type-aware via its own `tsrs`) and formats itself, with configs that import the root ones, so run the root `pnpm install` first.
+
+## Running and demoing it
+
+- [Demo scenario](docs/demo.md): a scripted walk-through using the seed data
+- [Configuration reference](docs/configuration.md): every environment variable
+- [Deployment](docs/deployment.md): running the built app on one machine, and what is still undecided
+
+## Known limitations
+
+This is a prototype for supervised trials (see D-003 and D-012 in `DECISIONS.md`).
+
+- No authentication. The role is a header the browser sends, so anyone who can reach the backend can act as sender or receiver.
+- Not deployed. There is no hosting, HTTPS, backup routine or deploy pipeline yet ([deployment](docs/deployment.md)).
+- SQLite in a single file, meant for one backend instance.
+- Updates arrive by polling every 5 seconds, so another person's change can take that long to show. There are no push notifications.
+- Text and links only, no file uploads. Only `github.com` PR and issue links are accepted, and the real AI reads their title, description, comments and changed file names, not full diffs.
+- AI output can be wrong or incomplete. It is labelled, editable by the sender, and never decides anything: the sender alone approves the brief and confirms the restatement. Gaps are listed rather than guessed.
+- The first answer to a question is final: answers cannot be edited afterwards (D-007).
+- Tests never call the real AI. The real pipeline is checked only by an opt-in live test and by hand (`backend/README.md`).
 
 ## CP2 documentation
 

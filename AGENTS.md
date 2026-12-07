@@ -10,6 +10,8 @@ A prototype AI-assisted developer handoff tool. A **sender** submits notes plus 
 
 Tool versions (Node 26, pnpm 12, Python 3.15, uv, just, jactionlint, shellcheck) are pinned in `mise.toml`; `mise install` sets them up. The backend requires Python >=3.15, and ruff targets it.
 
+Root shortcuts (mise tasks, run from the repo root): `mise run setup` installs both pnpm projects and the backend, creates `backend/.env` if missing and migrates the database; `mise run dev` runs the backend (:8000) and frontend (:5173) together; `mise run seed` loads the demo handoffs (`mise run seed -- --force` adds them to a non-empty database). `docs/demo.md` is the demo script, `docs/configuration.md` the environment-variable reference and `docs/deployment.md` the deployment notes (deployment itself is still deferred, D-003).
+
 Backend (run from `backend/`, always through `uv`, not `python3`):
 
 ```bash
@@ -17,6 +19,7 @@ cp .env.example .env
 uv sync
 uv run alembic upgrade head                      # required before first run
 uv run uvicorn app.main:app --reload --port 8000 # OpenAPI UI at /docs
+uv run python -m app.seed                        # demo handoffs (offline; `just seed`); refuses a non-empty DB without --force
 uv run pytest                                    # all tests
 uv run pytest tests/test_state_machine.py::test_name   # single test
 uv run pytest tests/ai                           # AI pipeline tests (LLM and GitHub mocked)
