@@ -56,14 +56,14 @@ Remember to put `http://localhost:4173` in `CORS_ORIGINS` for that check.
 ### 3. Check
 
 1. `curl http://<backend>/health` returns `{"status":"ok"}`.
-2. Open the frontend, pick a role, create a handoff. With the stub the brief says `(stub)`.
+2. Open the frontend, create an account (or sign in), and create a handoff for another account. With the stub the brief says `(stub)`.
 3. Optional: `mise run seed` loads the demo data (see [demo.md](demo.md)).
 
 ## Before other people use it
 
 The prototype's scope choices stay true when it is hosted, and some matter more there:
 
-- **No authentication.** The role is a header the browser sets (`X-Role`), so anyone who can reach the backend can act as sender or receiver. Keep it on a private network or behind something that restricts access, and only for supervised trials.
+- **Basic accounts only.** Anyone who can reach the backend can register an account, tokens never expire, and nothing limits login attempts or resets a password (D-019, D-020). Keep it on a private network or behind something that restricts access, and only for supervised trials.
 - **No HTTPS in the app.** Put TLS in front of both pieces (a reverse proxy or the hosting platform), and set `CORS_ORIGINS` and `VITE_API_BASE_URL` to the `https://` addresses.
 - **SQLite is one file.** Keep a single backend instance with the file on local disk. Back it up by copying `handoff.db` while the backend is stopped, or with `sqlite3 handoff.db ".backup copy.db"` while it runs. The `transitions` table holds the evaluation timestamps, so losing the file loses the data.
 - **Secrets stay out of git.** `.env` is ignored. On a host, set the variables in the platform's secret store instead.
