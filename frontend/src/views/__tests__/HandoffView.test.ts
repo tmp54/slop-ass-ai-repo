@@ -16,8 +16,7 @@ beforeEach(() => {
 })
 
 async function render(role: 'sender' | 'receiver', d: HandoffDetail | Response, routes: Record<string, unknown> = {}) {
-  useSessionStore().setRole(role)
-  routes['GET /handoffs/1'] = d
+  routes['GET /handoffs/1'] = d instanceof Response ? d : { ...d, role }
   stubFetch(routes)
   const router = createRouter({
     history: createMemoryHistory(),
@@ -29,6 +28,33 @@ async function render(role: 'sender' | 'receiver', d: HandoffDetail | Response, 
 }
 
 describe('HandoffView', () => {
+  it('names the person on the other side, and who did what in the history', async () => {
+    const at = '2026-01-01T00:00:00Z'
+    const transitions = [
+      { event: 'submit', from_state: null, to_state: 'submitted', actor: 'sender', created_at: at },
+      { event: 'draft', from_state: 'submitted', to_state: 'ai_drafted', actor: 'ai', created_at: at },
+    ] as const
+    const w = await render('sender', detail({ transitions: [...transitions] }))
+    expect(w.get('[data-test=participants]').text()).toBe('To @bob')
+    const history = (w2: typeof w) =>
+      w2
+        .get('[aria-labelledby=hist-h]')
+        .findAll('li p')
+        .map((p) => p.text())
+    expect(history(w)).toEqual(['You submitted the handoff', 'AI drafted the brief'])
+    expect(w.get('#notes-h').text()).toBe('Your notes')
+    w.unmount()
+    resetState()
+    const w2 = await render(
+      'receiver',
+      detail({ state: 'sender_approved', available_events: [], available_actions: [], transitions: [...transitions] }),
+    )
+    expect(w2.get('[data-test=participants]').text()).toBe('From @alice')
+    expect(history(w2)).toEqual(['@alice submitted the handoff', 'AI drafted the brief'])
+    expect(w2.get('#notes-h').text()).toBe('@alice’s notes')
+    w2.unmount()
+  })
+
   it('receiver sees a placeholder and no notes before approval', async () => {
     const w = await render(
       'receiver',
@@ -84,7 +110,7 @@ describe('HandoffView', () => {
     document.body.querySelector<HTMLElement>('[data-test=confirm-dialog]')?.click()
     await settle()
     expect(callsTo(f, 'POST /handoffs/1/approve')).toHaveLength(1)
-    expect(toast.success).toHaveBeenCalledWith('Brief approved and shared with the receiver')
+    expect(toast.success).toHaveBeenCalledWith('Brief approved and shared with @bob')
     w.unmount()
   })
 
@@ -108,7 +134,7 @@ describe('HandoffView', () => {
     routes['GET /handoffs/1'] = detail({ state: 'receiver_restated', transitions: [submit, restate] })
     await queryClient.refetchQueries()
     await settle()
-    expect(toast.info).toHaveBeenCalledWith('Receiver restated the next steps')
+    expect(toast.info).toHaveBeenCalledWith('@bob restated the next steps')
     w.unmount()
   })
 
@@ -150,12 +176,12 @@ describe('HandoffView', () => {
     w.unmount()
   })
 
-  it('shows the loading state, not the old role’s data, while switching role', async () => {
+  it('shows the loading state, not the old user’s data, while switching user', async () => {
     const routes: Record<string, unknown> = {}
     const w = await render('sender', detail(), routes)
     expect(w.find('#brief-h').exists()).toBe(true)
-    routes['GET /handoffs/1'] = detail({ brief: null, available_events: [], available_actions: [] })
-    useSessionStore().setRole('receiver')
+    routes['GET /handoffs/1'] = detail({ role: 'receiver', brief: null, available_events: [], available_actions: [] })
+    useSessionStore().signIn({ username: 'bob', token: 't2' })
     await w.vm.$nextTick()
     expect(w.find('[aria-busy=true]').exists()).toBe(true)
     expect(w.find('#brief-h').exists()).toBe(false)

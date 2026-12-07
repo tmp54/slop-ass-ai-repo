@@ -10,7 +10,6 @@ const question = { id: 1, text: 'q', answer: null, created_at: '2026-01-01T00:00
 
 beforeEach(() => {
   resetState()
-  useSessionStore().setRole('sender')
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -108,11 +107,11 @@ describe('useHandoff', () => {
     expect(handoff.detail?.questions).toHaveLength(1)
   })
 
-  it('drops cached handoffs when the role changes', async () => {
+  it('drops cached handoffs when another user signs in', async () => {
     stubFetch({ 'GET /handoffs/1': detail() })
     await mountWithHandoff()
     expect(queryClient.getQueryData(getGetHandoffQueryKey(1))).toBeDefined()
-    useSessionStore().setRole('receiver')
+    useSessionStore().signIn({ username: 'bob', token: 't2' })
     expect(queryClient.getQueryData(getGetHandoffQueryKey(1))).toBeUndefined()
   })
 })

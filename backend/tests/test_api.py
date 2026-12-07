@@ -3,9 +3,10 @@ from typing import Any, Never
 import pytest
 from fastapi.testclient import TestClient
 
+from app import auth
 from app.ai import interface
 from app.ai.interface import AIPipelineError
-from tests.conftest import RECEIVER, SENDER, advance, create
+from tests.conftest import RECEIVER, SENDER, advance, create, register
 
 
 def get(client: TestClient, hid: int, role: dict[str, str] = SENDER) -> dict[str, Any]:
@@ -144,21 +145,100 @@ def test_wrong_role_gives_403(
     assert r.status_code == 403 and r.json()['error']['code'] == 'forbidden_role'
 
 
-def test_ai_role_header_is_rejected_everywhere(client: TestClient) -> None:
+def test_requests_without_a_valid_token_get_401(client: TestClient) -> None:
     hid = create(client).json()['id']
-    for method, path in [('post', f'{hid}/approve'), ('post', f'{hid}/confirm'), ('get', str(hid))]:
-        r = getattr(client, method)(f'/handoffs/{path}', headers={'X-Role': 'ai'})
-        assert r.status_code == 400 and r.json()['error']['code'] == 'invalid_role'
+    for headers in ({}, {'Authorization': 'Bearer nope'}, {'Authorization': 'Basic abc'}):
+        for path in ('/handoffs', f'/handoffs/{hid}'):
+            r = client.get(path, headers=headers)
+            assert r.status_code == 401 and r.json()['error']['code'] == 'unauthenticated'
 
 
-def test_missing_role_header(client: TestClient) -> None:
-    r = client.get('/handoffs')
-    assert r.status_code == 400 and r.json()['error']['code'] == 'invalid_role'
+def test_register_login_logout(client: TestClient) -> None:
+    creds = {'username': 'Carol', 'password': 'hunter2hunter2'}
+    assert client.post('/auth/register', json=creds).json()['username'] == 'carol'
+    again = client.post('/auth/register', json={**creds, 'username': 'CAROL'})
+    assert again.status_code == 400 and again.json()['error']['code'] == 'registration_failed'
+    assert 'taken' not in again.json()['error']['message']
+    assert client.post('/auth/login', json={**creds, 'password': 'wrong-password'}).status_code == 401
+    token = client.post('/auth/login', json=creds).json()['token']
+    headers = {'Authorization': f'Bearer {token}'}
+    assert client.get('/handoffs', headers=headers).status_code == 200
+    assert client.post('/auth/logout', headers=headers).status_code == 204
+    assert client.get('/handoffs', headers=headers).status_code == 401
 
 
-def test_receiver_cannot_submit(client: TestClient) -> None:
-    r = client.post('/handoffs', json={'title': 't', 'notes': 'n'}, headers=RECEIVER)
-    assert r.status_code == 403
+def test_sign_in_failures_all_look_the_same(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    checked: list[str] = []
+    real_verify = auth.verify_password
+
+    def spy(password: str, stored: str) -> bool:
+        checked.append(password)
+        return real_verify(password, stored)
+
+    monkeypatch.setattr(auth, 'verify_password', spy)
+    attempts = [
+        {'username': 'bob', 'password': 'wrong password'},  # registered, wrong password
+        {'username': 'nobody', 'password': 'correct horse'},  # not registered
+        {'username': 'a b', 'password': 'x'},  # breaks the account rules
+    ]
+    for creds in attempts:
+        r = client.post('/auth/login', json=creds)
+        assert (r.status_code, r.json()['error']) == (
+            401,
+            {'code': 'invalid_credentials', 'message': 'Wrong username or password', 'details': None},
+        )
+    # A password check runs even without an account, so timing cannot tell registered usernames apart.
+    assert checked == ['wrong password', 'correct horse', 'x']
+
+
+def test_register_validation_explains_the_rule_per_field(client: TestClient) -> None:
+    username_rule = 'Use 3–32 letters, digits, “_” or “-”.'
+    cases = [
+        ({'username': 'ab', 'password': 'long enough'}, 'username', username_rule),
+        ({'username': 'a b c', 'password': 'long enough'}, 'username', username_rule),
+        ({'username': 'a' * 33, 'password': 'long enough'}, 'username', username_rule),
+        ({'username': 'abc', 'password': 'short'}, 'password', 'Use at least 8 characters.'),
+        ({'username': 'abc', 'password': 'x' * 129}, 'password', 'Use at most 128 characters.'),
+    ]
+    for creds, field, message in cases:
+        r = client.post('/auth/register', json=creds)
+        assert r.status_code == 422 and r.json()['error']['code'] == 'validation_error'
+        [detail] = r.json()['error']['details']
+        assert (detail['loc'], detail['msg']) == (['body', field], message)
+        assert 'input' not in detail  # the rejected value, a password here, is not echoed back
+
+
+def test_list_users_offers_everyone_but_the_caller(client: TestClient) -> None:
+    register(client, 'Carol')
+    assert client.get('/users', headers=SENDER).json() == [{'username': 'bob'}, {'username': 'carol'}]
+    assert client.get('/users', headers=RECEIVER).json() == [{'username': 'alice'}, {'username': 'carol'}]
+    assert client.get('/users').status_code == 401
+
+
+def test_non_participants_cannot_see_or_touch_a_handoff(client: TestClient) -> None:
+    hid = create(client).json()['id']
+    eve = register(client, 'eve')
+    assert client.get('/handoffs', headers=eve).json() == []
+    for method, path, body in [
+        ('get', f'/handoffs/{hid}', None),
+        ('post', f'/handoffs/{hid}/approve', None),
+        ('post', f'/handoffs/{hid}/questions', {'text': 'hi'}),
+    ]:
+        r = getattr(client, method)(path, headers=eve, **({'json': body} if body else {}))
+        assert r.status_code == 404
+    assert get(client, hid)['state'] == 'ai_drafted'
+
+
+def test_list_shows_each_participant_their_role(client: TestClient) -> None:
+    create(client)
+    assert [h['role'] for h in client.get('/handoffs', headers=SENDER).json()] == ['sender']
+    assert [h['role'] for h in client.get('/handoffs', headers=RECEIVER).json()] == ['receiver']
+
+
+def test_receiver_must_be_another_existing_user(client: TestClient) -> None:
+    error = create(client, receiver='Nobody').json()['error']
+    assert (error['code'], error['message']) == ('unknown_receiver', 'No account named @nobody')
+    assert create(client, receiver='Alice').status_code == 422
 
 
 def test_receiver_cannot_see_brief_notes_or_links_before_approval(client: TestClient) -> None:
@@ -286,7 +366,7 @@ def test_cors_allows_vite_dev_server(client: TestClient) -> None:
         headers={
             'Origin': 'http://localhost:5173',
             'Access-Control-Request-Method': 'POST',
-            'Access-Control-Request-Headers': 'x-role',
+            'Access-Control-Request-Headers': 'authorization',
         },
     )
     assert r.headers['access-control-allow-origin'] == 'http://localhost:5173'

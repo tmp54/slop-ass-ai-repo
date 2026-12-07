@@ -1,40 +1,42 @@
 <script setup lang="ts">
-import { ArrowRightLeftIcon, InboxIcon, SendIcon } from '@lucide/vue'
+import { ArrowRightLeftIcon, LogOutIcon } from '@lucide/vue'
 import { useColorMode } from '@vueuse/core'
-import { useRoute, useRouter } from 'vue-router'
-import { toast } from 'vue-sonner'
+import { watch } from 'vue'
+import { NavigationFailureType, isNavigationFailure, useRouter } from 'vue-router'
 
+import { useLogout } from '@api/generated/handoff'
 import ModeToggle from '@components/ModeToggle.vue'
 import { Button } from '@components/ui/button'
-import { ButtonGroup } from '@components/ui/button-group'
 import { Separator } from '@components/ui/separator'
 import { Toaster } from '@components/ui/sonner'
 import { TooltipProvider } from '@components/ui/tooltip'
 import { useSessionStore } from '@stores/session'
-import type { Role } from '@stores/session'
+import { handle } from '@utils/text'
 
 import 'vue-sonner/style.css'
 
 const session = useSessionStore()
-const route = useRoute()
 const router = useRouter()
 const mode = useColorMode()
+const { mutateAsync: logout } = useLogout()
 
-const ROLES = [
-  { role: 'sender', label: 'Sender', icon: SendIcon },
-  { role: 'receiver', label: 'Receiver', icon: InboxIcon },
-] as const
+// A revoked token signs the user out from inside the API client; send them to the sign-in page.
+watch(
+  () => session.current,
+  (now) => {
+    if (!now) {
+      void router.push('/')
+    }
+  },
+)
 
-async function switchRole(r: Role) {
-  if (r === session.role) {
+async function signOut() {
+  // Leave the page first, so its unsaved-changes guard can still cancel the sign-out.
+  if (isNavigationFailure(await router.push('/handoffs'), NavigationFailureType.aborted)) {
     return
   }
-  // Leave a page the new role can't use first, so its unsaved-changes guard can still cancel the switch.
-  if (route.meta.role && route.meta.role !== r && (await router.push('/handoffs'))) {
-    return
-  }
-  session.setRole(r)
-  toast.info(`You’re now the ${r}`, { description: 'Actions and visibility follow the new role.' })
+  await logout().catch(() => undefined) // the token is dropped locally either way
+  session.signOut()
 }
 </script>
 
@@ -49,7 +51,7 @@ async function switchRole(r: Role) {
     <header class="sticky top-0 z-40 border-b bg-background/85 backdrop-blur-md">
       <div class="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:px-6">
         <RouterLink
-          :to="session.role ? '/handoffs' : '/'"
+          :to="session.current ? '/handoffs' : '/'"
           class="flex items-center gap-2 rounded-md font-heading text-lg font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <span class="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
@@ -59,21 +61,14 @@ async function switchRole(r: Role) {
         </RouterLink>
         <span class="grow"></span>
         <div class="flex items-center gap-2">
-          <template v-if="session.role">
-            <span id="role-label" class="text-sm text-muted-foreground max-sm:sr-only">Viewing as</span>
-            <ButtonGroup aria-labelledby="role-label" data-test="role-switch">
-              <Button
-                v-for="r in ROLES"
-                :key="r.role"
-                size="sm"
-                :variant="session.role === r.role ? 'default' : 'outline'"
-                :aria-pressed="session.role === r.role"
-                @click="switchRole(r.role)"
-              >
-                <component :is="r.icon" data-icon="inline-start" />
-                {{ r.label }}
-              </Button>
-            </ButtonGroup>
+          <template v-if="session.current">
+            <span class="text-sm text-muted-foreground max-sm:sr-only" data-test="username">
+              {{ handle(session.current.username) }}
+            </span>
+            <Button size="sm" variant="outline" data-test="sign-out" @click="signOut">
+              <LogOutIcon data-icon="inline-start" />
+              Sign out
+            </Button>
             <Separator orientation="vertical" class="mx-1" />
           </template>
           <ModeToggle />
@@ -86,15 +81,8 @@ async function switchRole(r: Role) {
     <Toaster
       :theme="mode === 'dark' ? 'dark' : 'light'"
       close-button
-      :toast-options="{
-        classes: {
-          toast: 'rounded-xl',
-          success: '[&_[data-icon]]:text-success',
-          error: '[&_[data-icon]]:text-destructive',
-          warning: '[&_[data-icon]]:text-warning',
-          info: '[&_[data-icon]]:text-primary',
-        },
-      }"
+      rich-colors
+      :toast-options="{ classes: { toast: 'rounded-xl' } }"
     />
   </TooltipProvider>
 </template>

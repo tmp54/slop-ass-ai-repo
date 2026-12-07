@@ -10,12 +10,16 @@ import { Field, FieldError, FieldLabel } from '@components/ui/field'
 import { Spinner } from '@components/ui/spinner'
 import { Textarea } from '@components/ui/textarea'
 import { injectHandoff } from '@composables/useHandoff'
-import { useSessionStore } from '@stores/session'
 import { formatDateTime, formatRelative } from '@utils/date'
 import { scrollToTop } from '@utils/scroll'
+import { actorName } from '@utils/state'
+import { upperFirst } from '@utils/text'
 
 const handoff = injectHandoff()
-const session = useSessionStore()
+const isReceiver = computed(() => handoff.detail?.role === 'receiver')
+// `you` for the viewer, `@username` for the other side.
+const sender = computed(() => (handoff.detail ? actorName('sender', handoff.detail) : ''))
+const receiver = computed(() => (handoff.detail ? actorName('receiver', handoff.detail) : ''))
 const root = useTemplateRef<HTMLElement>('root')
 defineExpose({
   /** Scrolls the panel into view and moves focus to it, so Tab continues with its first question. */
@@ -88,9 +92,9 @@ function stopAnswer(id: number) {
         </CardTitle>
         <CardDescription>
           {{
-            session.role === 'receiver'
-              ? 'Ask the sender about anything in the brief that is unclear.'
-              : 'Questions from the receiver about the brief.'
+            isReceiver
+              ? `Ask ${sender} about anything in the brief that is unclear.`
+              : `Questions from ${receiver} about the brief.`
           }}
         </CardDescription>
       </CardHeader>
@@ -101,11 +105,11 @@ function stopAnswer(id: number) {
             <EmptyTitle class="text-base">No questions yet</EmptyTitle>
             <EmptyDescription>
               {{
-                session.role === 'receiver'
+                isReceiver
                   ? 'If something in the brief is unclear, ask before you restate the next steps.'
                   : handoff.can('answer_question')
-                    ? 'You’ll see the receiver’s questions here as they ask them.'
-                    : 'The receiver did not ask any questions.'
+                    ? `You’ll see ${receiver}’s questions here as they ask them.`
+                    : `${receiver} did not ask any questions.`
               }}
             </EmptyDescription>
           </EmptyHeader>
@@ -121,7 +125,7 @@ function stopAnswer(id: number) {
               <div class="flex min-w-0 flex-col gap-0.5">
                 <p :id="`q-${q.id}-text`" class="font-medium whitespace-pre-wrap">{{ q.text }}</p>
                 <p class="text-xs text-muted-foreground">
-                  Receiver asked
+                  {{ upperFirst(receiver) }} asked
                   <time :datetime="q.created_at" :title="formatDateTime(q.created_at)">
                     {{ formatRelative(q.created_at) }}
                   </time>
@@ -140,7 +144,7 @@ function stopAnswer(id: number) {
               <div class="flex min-w-0 flex-col gap-0.5">
                 <p class="text-sm whitespace-pre-wrap">{{ q.answer }}</p>
                 <p v-if="q.answered_at" class="text-xs text-muted-foreground">
-                  Sender answered
+                  {{ upperFirst(sender) }} answered
                   <time :datetime="q.answered_at" :title="formatDateTime(q.answered_at)">
                     {{ formatRelative(q.answered_at) }}
                   </time>
@@ -183,14 +187,12 @@ function stopAnswer(id: number) {
                 Answer
               </Button>
             </template>
-            <p v-else-if="session.role === 'receiver'" class="text-sm text-muted-foreground">
-              Waiting for the sender to answer.
-            </p>
+            <p v-else-if="isReceiver" class="text-sm text-muted-foreground">Waiting for {{ sender }} to answer.</p>
           </li>
         </ul>
         <form v-if="handoff.can('ask_question') || sending === 'ask'" class="border-t pt-4" @submit.prevent="ask">
           <Field :data-invalid="!!askError">
-            <FieldLabel for="q-new">Ask the sender a question</FieldLabel>
+            <FieldLabel for="q-new">Ask {{ sender }} a question</FieldLabel>
             <Textarea
               id="q-new"
               v-model="text"
