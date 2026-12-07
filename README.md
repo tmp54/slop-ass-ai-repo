@@ -1,5 +1,6 @@
 # Developer handoff tool
 
+A bunch of slops...
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/tmp54/slop-ass-ai-repo)
 
 A prototype that helps a developer hand unfinished work to a teammate. The sender submits notes and GitHub links, an AI drafts a structured brief, and the sender edits and approves it. The receiver reads it, asks questions and restates it in their own words, the AI flags possible misunderstandings, and the sender confirms. Built for the NYCU course CSIC30216, _AI-in-the-Loop in Software Project Cycle_ (Fall 2026).
