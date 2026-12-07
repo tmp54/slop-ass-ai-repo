@@ -18,5 +18,5 @@ They can use a shorter time to complete the handoff without the loss of handoff 
 
 - Success definition — Receivers understand the handoff faster and need fewer clarification questions. We measure time to understand (from the sender's approval to the receiver's restatement, from the app's transition timestamps) and the number of clarification questions (the app's `question_count`). Positive feedback is secondary.
 - Target users — Programmer that need to handoff some code
-- Method — Ask someone to try our system. Asking their feedback by using google form.
-- Minimum evidence threshold — At least two person give positive feedback.
+- Method — Superseded by D-025 (matched handoffs, tool against a structured-issue baseline, scored against a prepared answer key). The CP1 draft was: ask someone to try our system and collect feedback with a Google form.
+- Minimum evidence threshold — Superseded by D-025 (targets of one more correctly restated fact and 30% fewer questions, reported per pair). The CP1 draft, "at least two person give positive feedback", cannot show improvement and no longer counts.

@@ -336,3 +336,37 @@ AI involvement levels (use the highest that applies):
 **Why:** The log has to stay where it was written, and the rule forbids moving it. Giving it an ID lets other documents cite it.
 **AI involvement:** Generated, Claude Code (`claude-sonnet-5-5`). It was written as part of D-022.
 **Evidence:** The unnumbered entry above, and D-011.
+
+## D-024 — 2026-12-07 — Reproducible setup, offline demo data and documentation
+
+**Decided by:** mace6728 (issue #22)
+**Context:** The README covered local startup but a new engineer still had to know several separate commands, there was no demo data, and the demo needs a working AI with no keys. CP3 asks for a README from which someone can clone and run the project without asking anyone. D-003 deferred deployment and D-012 deferred everything outside the walking skeleton, so the question was how much of Phase 3 setup work to do without reopening those.
+**Options considered:**
+
+1. **A seed script that goes through the services with an offline canned AI, and mise tasks (`setup`, `dev`, `seed`)**: + the demo rows carry real audit transitions and timestamps, it needs no keys or network, and one command per step / − a second, fake AI (`DemoPipeline`) to keep in step with the real interface
+2. **A committed SQLite file or SQL fixture**: + nothing to run / − bypasses the services, so the rows have no real transitions, and it breaks whenever a migration changes the schema
+3. **Seed with the real AI**: + realistic briefs / − needs keys, costs quota, and gives different output each time, so a rehearsal is not repeatable
+4. **Documentation only**: + least work / − every new engineer repeats the manual steps, and the demo depends on whoever remembers them
+
+**Decision:** Option 1. `backend/app/seed.py` loads three handoffs in different states (`ai_drafted`, `sender_approved`, `completed`) and refuses to run on a database that already has handoffs unless `--force` is passed. The mise tasks wrap the existing commands. We also add the README overview and troubleshooting, `docs/demo.md` (the scripted demo), `docs/configuration.md` (every environment variable) and `docs/deployment.md`. Deployment itself stays deferred as D-003 decided: the deployment page documents running the built app on one machine and lists what is undecided.
+**Why:** Going through the services keeps the demo data honest, and it is also the data the evaluation reads. We accept maintaining `DemoPipeline` for that. We accept leaving deployment undecided because trials are supervised and local, which D-003 already chose.
+**AI involvement:** TODO(author): state the level and tool for the seed script, the mise tasks and `docs/demo.md`, `docs/configuration.md`, `docs/deployment.md`. The README overview, repository layout, troubleshooting and document index were Generated, Claude Code (`claude-sonnet-5-5`), and checked by running setup, seed and dev from a fresh clone.
+**Evidence:** PR #43. From a fresh clone `mise run setup`, `mise run seed` (a second run refused) and `mise run dev` worked, `/health` returned ok, and the backend passed 162 tests and the frontend 59. The demo script has not yet been rehearsed in a browser by four people.
+**Consequences:** A schema change that breaks the seed fails `backend/tests/test_seed.py`. Keep `docs/configuration.md` in step with `backend/app/config.py`. Reopen when a hosting platform is chosen, which also needs its own entry.
+
+## D-025 — 2026-12-07 — Phase 3 evaluation protocol: matched handoffs against a structured-issue baseline
+
+**Decided by:** TODO(team): names
+**Context:** `EVALUATION_PLAN.md` set a threshold of "at least two person give positive feedback", collected through a form. The interim evaluation report concluded that this cannot show improvement: people liking a tool is not evidence that handoffs got faster or more accurate, and it has no baseline. CP3 asks for outcome evidence that the tool reduces the collaboration problem, stated with its limitations. The prototype logs transition timestamps and question counts (D-003), but those alone miss questions asked outside the app.
+**Options considered:**
+
+1. **Matched handoffs inside each pair, tool against a structured GitHub issue template, with the order alternated**: + the same pair does both, so differences between pairs do not decide the result, and the baseline isolates what the tool adds beyond imposing structure / − a second matched task is needed, there are learning and fatigue effects, and the pair count stays small
+2. **Different pairs for each condition**: + no learning effect / − differences between pairs are mixed into the result, and it needs twice as many people
+3. **Feedback form only, as in the original plan**: + cheap / − no baseline, and the threshold cannot show improvement
+4. **Do nothing or defer**: + no work / − CP3 would have no outcome evidence
+
+**Decision:** Option 1. Each pair does two synthetic handoffs with matched tasks, one with the tool and one with the baseline (an issue template with progress, decisions, remaining work, blockers and references; the receiver comments with a restatement and the sender confirms). The order alternates across pairs. Five key facts per task are written before the sessions, and an observer scores each restatement against them by hand, not by AI. Measures: facts captured (primary), time from release of the reviewed handoff to the first restatement, questions asked in a fixed 15-minute window including spoken and chat ones, completion without facilitator help, and receiver confidence (1 to 5) with a short debrief. Targets: on average at least one more fact restated correctly and 30% fewer questions, without worse completion. Per-pair results are reported, not only the average. A small follow-up compares the AI draft with a manually prepared brief. TODO(team): confirm the pair count and the dates match the schedule, and record any difference from this protocol here as a new entry.
+**Why:** We accept the learning effect and a pair count that shows direction, not proof, because a within-pair comparison with a structured baseline is the smallest design that can say whether the tool, not just the structure, helps. Scoring against a prepared key, by a person, keeps the primary measure from depending on the same model the tool uses.
+**AI involvement:** TODO(team): state the level, tool and model. The protocol was first written down in the interim evaluation report as a proposal for team review, and the team then adopted it.
+**Evidence:** `docs/interim_evaluation_report.md` (Phase 3 evaluation plan). Results go in `docs/final_report.md`, section 3.
+**Consequences:** `EVALUATION_PLAN.md` now points here, and its old threshold no longer counts. Sessions must record which AI was used (stub or live model) and any help given. If the baseline gives zero questions for a pair, no percentage is computed for it. Reopen if a session shows the matched tasks were not equally hard.
