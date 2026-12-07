@@ -44,18 +44,18 @@ routes.py → services.py → state_machine.py        views.py builds the respon
 
 The full entries are in [DECISIONS.md](../DECISIONS.md); this table is the short list for the report.
 
-| Decision                                                       | Why                                                                                                     | Entry        |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------ |
-| Python backend, SQLite, Vue frontend that only calls the API   | Python suits the LLM work and OpenAPI keeps the contract in sync; SQLite needs no server                | D-002        |
-| Prototype scope: no real auth, polling, no uploads, local only | Keeps the prototype small while still logging the evaluation metrics                                    | D-003        |
-| Fetch PR and issue text for the AI                             | A brief drafted from real content needs less explaining from the sender                                 | D-004        |
-| Structured outputs instead of a forced tool call               | The configured model rejected forced tool choice, and every real draft failed while mocked tests passed | D-005        |
-| Write-once answers, status derived from the answer             | Keeps the first clarification and its timestamp; no second status that can drift                        | D-007, D-008 |
-| OpenAPI as the single contract, generated client               | Hand-written frontend types had drifted from the backend schemas                                        | D-009        |
-| Confirmation completes the handoff                             | The `sender_confirmed` state had no behaviour of its own; a migration rewrites old rows                 | D-014        |
-| Receivers see notes and links only after approval              | The approval step must cover everything the sender wrote, not only the brief                            | D-017        |
-| Only `github.com` links                                        | The AI can only read GitHub PRs and issues; other links became permanent gaps                           | D-018        |
-| Three tool scopes (root, backend, frontend), each with own CI  | One owner per file; a PR runs only the checks it can affect                                             | D-016        |
+| Decision                                                                         | Why                                                                                                     | Entry        |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------ |
+| Python backend, SQLite, Vue frontend that only calls the API                     | Python suits the LLM work and OpenAPI keeps the contract in sync; SQLite needs no server                | D-002        |
+| Prototype scope: polling, no uploads, local only (and no real auth, until D-019) | Keeps the prototype small while still logging the evaluation metrics                                    | D-003        |
+| Fetch PR and issue text for the AI                                               | A brief drafted from real content needs less explaining from the sender                                 | D-004        |
+| Structured outputs instead of a forced tool call                                 | The configured model rejected forced tool choice, and every real draft failed while mocked tests passed | D-005        |
+| Write-once answers, status derived from the answer                               | Keeps the first clarification and its timestamp; no second status that can drift                        | D-007, D-008 |
+| OpenAPI as the single contract, generated client                                 | Hand-written frontend types had drifted from the backend schemas                                        | D-009        |
+| Confirmation completes the handoff                                               | The `sender_confirmed` state had no behaviour of its own; a migration rewrites old rows                 | D-014        |
+| Receivers see notes and links only after approval                                | The approval step must cover everything the sender wrote, not only the brief                            | D-017        |
+| Only `github.com` links                                                          | The AI can only read GitHub PRs and issues; other links became permanent gaps                           | D-018        |
+| Three tool scopes (root, backend, frontend), each with own CI                    | One owner per file; a PR runs only the checks it can affect                                             | D-016        |
 
 ### Testing and quality gates
 
@@ -65,11 +65,9 @@ The full entries are in [DECISIONS.md](../DECISIONS.md); this table is the short
 
 ### Limitations and known gaps
 
-No authentication (a role header only), not deployed, SQLite for a single instance, updates by polling every 5 seconds, text and GitHub links only, and AI output that can be schema-valid yet wrong. The list with reasons is in the README's [Known limitations](../README.md#known-limitations).
+Basic accounts only (see above), not deployed, SQLite for a single instance, updates by polling every 5 seconds, text and GitHub links only, and AI output that can be schema-valid yet wrong. The list with reasons is in the README's [Known limitations](../README.md#known-limitations).
 
-Accounts are built but not on `main`: PR #36 ("replace role selection with accounts", decisions D-019 and D-020) and its follow-up #37 live on the `feat/auth-login-register` branch, and #36 is still open. This report describes `main`, which identifies a person only by the `X-Role` header.
-
-> TODO: decide whether #36 goes into the demo build. If it merges, update this section, the README's Known limitations and the design section below, because they all say there is no authentication.
+Identity is accounts (D-019, D-020), merged in PR #36 on 2026-12-07. Register and login return a bearer token, and a person's role comes from the handoff itself: the sender is its creator and the receiver is the account the sender chose. Anyone else gets 404, the same as a missing id, and the list shows only a person's own handoffs. The accounts are minimal on purpose: tokens never expire, there is no password reset, no email verification and no limit on login attempts, and the public auth endpoints never confirm that a username exists.
 
 ## 2. Design
 
@@ -99,7 +97,7 @@ Two users gave feedback before CP2 (see the design rationale): one could not tel
 Candidates from our own records, for the team to confirm or replace:
 
 - Answers cannot be corrected (D-007), which we chose on purpose and have not tested with users.
-- On `main` the role picker does not identify anyone, so a sender and a receiver cannot be told apart if two people share a browser. Accounts (D-019, D-020) fix this but wait on the open PR #36.
+- Accounts (D-019, D-020) identify people, but one person playing both parts in a demo has to sign out and in, or use a private window. A way to show both views at once would suit a live demo better. The sign-in page has not been checked by someone outside the team.
 - The toasts and amber gaps (D-015) have not been checked by someone outside the team.
 
 ## 3. Evaluation
@@ -173,12 +171,12 @@ Stated now, to be extended with what the sessions reveal:
 
 Four members, each with a period as code steward (D-001, D-006, D-010, D-011 and the 2026-11-30 rotation entry in DECISIONS.md). The table counts merged pull requests by author as of 2026-12-07. It measures activity, not contribution: review, pairing, testing and documentation show up here only partly.
 
-| Member        | Merged PRs                                                                      | Main areas                                                                              |
-| ------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| tmp54         | #23, #25, #28, #29, #31, #35 (and #37, merged into the auth branch, not `main`) | Frontend rebuild, OpenAPI client generation, AI guidelines, audit fixes, tooling and CI |
-| alviningithub | #11, #12, #13, #33                                                              | Evaluation plan, first prototype, structured-output fix, GitHub link documentation      |
-| currychang13  | #1, #2, #3, #8, #27, #30, #32, #38, #39, #40                                    | Repository setup, AI guidelines, answer consistency fix, CP2 documents and worksheets   |
-| mace6728      | #24, #26, #43 (open)                                                            | Prompt test suite and extra cases, seed data, setup tasks and handoff README            |
+| Member        | Merged PRs                                                                                                | Main areas                                                                              |
+| ------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| tmp54         | #23, #25, #28, #29, #31, #35 (and #37, merged into the accounts branch, which reached `main` through #36) | Frontend rebuild, OpenAPI client generation, AI guidelines, audit fixes, tooling and CI |
+| alviningithub | #11, #12, #13, #33, #36                                                                                   | Evaluation plan, first prototype, structured-output fix, GitHub link documentation      |
+| currychang13  | #1, #2, #3, #8, #27, #30, #32, #38, #39, #40                                                              | Repository setup, AI guidelines, answer consistency fix, CP2 documents and worksheets   |
+| mace6728      | #24, #26, #43 (open)                                                                                      | Prompt test suite and extra cases, seed data, setup tasks and handoff README            |
 
 > TODO: each member adds two or three lines in their own words about what they worked on and what they reviewed. Check the areas against your own memory: the list above comes from PR titles.
 
@@ -210,7 +208,7 @@ Four members, each with a period as code steward (D-001, D-006, D-010, D-011 and
 
 Evidence to draw on when choosing them, so the answers are specific rather than general:
 
-- Decision numbers on `main` jump from D-018 to entries with a date instead of a number, because D-019 and D-020 sit in the unmerged PR #36 and two PRs were numbering entries at the same time. We closed the PR that would have renumbered them (#42) and chose not to spend time on that cleanup. A rule for who takes the next number, or numbering at merge time, would have avoided the clash.
-- The merge day record said PR #36 was merged when it was not. We corrected it on 2026-12-07 ([merge_day.md](merge_day.md)). Writing an outcome down before it is true is a habit to examine, and so is a long-lived feature branch that collects its own follow-up PR (#37 went into the branch, not `main`).
+- Decision numbers and prompt log numbers collided because two people took the next number at the same time: entries with a date instead of a number, two logs in one file, and later the accounts work took `session-007` and `session-008` while the cleanup was being written, so the prompt test suite logs became 009 and 010. We first closed the cleanup PRs and then reversed that on 2026-12-07 (D-022). The DECISIONS.md intro now says to check open PRs before taking an ID.
+- The merge day record said PR #36 was merged when it was not; it merged on 2026-12-07. We corrected the record ([merge_day.md](merge_day.md)). Writing an outcome down before it is true is a habit to examine, and so is a long-lived feature branch that collects its own follow-up PR (#37 went into the branch, not `main`).
 - Seed data, the demo script and the configuration reference were written in Phase 3, after the walking skeleton. Writing the setup steps when the first prototype landed would have left them cheaper to keep current.
 - Some DECISIONS entries lack the options and evidence the template asks for (D-001, D-006, D-011, D-012). A check in the PR template would catch them.
