@@ -2,7 +2,8 @@
 
 Every step goes through `services`, so the demo rows carry real audit transitions and timestamps. The
 AI is a canned offline pipeline (`DemoPipeline`), so seeding never calls Anthropic or GitHub, whatever
-`AI_PIPELINE` says in `.env`. The three handoffs sit in different states for the demo:
+`AI_PIPELINE` says in `.env`. Two demo accounts (`alice`, the sender, and `bob`, the receiver) are created first.
+The three handoffs sit in different states for the demo:
 
 - `ai_drafted`: the sender still has to review the brief.
 - `sender_approved`: the receiver can read the brief and has one unanswered question.
@@ -18,13 +19,19 @@ from contextlib import contextmanager
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import services
+from app import auth, services
 from app.ai.interface import BriefDraft, LinkReference, get_pipeline
 from app.config import get_settings
 from app.db import SessionLocal
-from app.models import Handoff
+from app.models import Handoff, User
 from app.schemas import HandoffCreate
 from app.state_machine import Actor
+
+# Demo accounts: alice hands work over to bob in every demo handoff. Fixed and public on purpose: this is
+# sample data for a local demo, never a place for a real password.
+DEMO_SENDER = 'alice'
+DEMO_RECEIVER = 'bob'
+DEMO_PASSWORD = 'demo-password'
 
 REPORTS_NOTES = (
     'Progress:\n'
@@ -140,17 +147,38 @@ def demo_pipeline() -> Generator[None]:
         _reset_pipeline_cache()
 
 
+def _account(db: Session, username: str) -> User:
+    """The demo account, created with `DEMO_PASSWORD` if it does not exist. An existing one is left as it is."""
+    user = db.scalar(select(User).where(User.username == username))
+    if user is None:
+        user = User(username=username, password_hash=auth.hash_password(DEMO_PASSWORD))
+        db.add(user)
+        db.commit()
+    return user
+
+
 def seed(db: Session) -> list[Handoff]:
-    """Add the three demo handoffs and return them (reports, search, CI). Does not check for existing data."""
+    """Add the demo accounts and the three demo handoffs, and return the handoffs (reports, search, CI).
+
+    Does not check for existing handoffs. Accounts that already exist are reused with their own passwords.
+    """
+    sender = _account(db, DEMO_SENDER)
+    _account(db, DEMO_RECEIVER)
     with demo_pipeline():
         # Waiting for the sender: the AI draft has not been reviewed yet.
         ci = services.create_handoff(
-            db, HandoffCreate(title='Migrate CI to GitHub Actions', notes=CI_NOTES, links=CI_LINKS)
+            db,
+            sender,
+            HandoffCreate(receiver=DEMO_RECEIVER, title='Migrate CI to GitHub Actions', notes=CI_NOTES, links=CI_LINKS),
         )
 
         # Released to the receiver, with one question still open.
         search = services.create_handoff(
-            db, HandoffCreate(title='Rate-limit the public search API', notes=SEARCH_NOTES, links=SEARCH_LINKS)
+            db,
+            sender,
+            HandoffCreate(
+                receiver=DEMO_RECEIVER, title='Rate-limit the public search API', notes=SEARCH_NOTES, links=SEARCH_LINKS
+            ),
         )
         services.approve(db, search, Actor.SENDER)
         services.ask_question(
@@ -159,7 +187,14 @@ def seed(db: Session) -> list[Handoff]:
 
         # Finished: edited by the sender, one question answered, restated and confirmed.
         reports = services.create_handoff(
-            db, HandoffCreate(title='Move nightly reports to a queue worker', notes=REPORTS_NOTES, links=REPORTS_LINKS)
+            db,
+            sender,
+            HandoffCreate(
+                receiver=DEMO_RECEIVER,
+                title='Move nightly reports to a queue worker',
+                notes=REPORTS_NOTES,
+                links=REPORTS_LINKS,
+            ),
         )
         edited = AI_DRAFTS[REPORTS_NOTES].model_copy(deep=True)
         edited.gaps = []
@@ -187,6 +222,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
         for handoff in seed(db):
             print(f'#{handoff.id} {handoff.state:<16} {handoff.title}')
+    print(f'Sign in as {DEMO_SENDER} (sender) or {DEMO_RECEIVER} (receiver) with the password {DEMO_PASSWORD!r}.')
+    print('An account that already existed keeps its own password.')
     return 0
 
 

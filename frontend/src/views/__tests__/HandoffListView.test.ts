@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import type { HandoffState } from '@api/generated/handoff.schemas'
-import { useSessionStore } from '@stores/session'
 import { apiError, mountInApp, resetState, settle, stubFetch } from '@tests/helpers'
 import HandoffListView from '@views/HandoffListView.vue'
 
@@ -13,6 +12,9 @@ const summary = (id: number, state: HandoffState) => ({
   question_count: 0,
   created_at: '2026-01-01T00:00:00Z',
   updated_at: '2026-01-01T00:00:00Z',
+  role: 'sender',
+  sender: 'alice',
+  receiver: 'bob',
 })
 
 beforeEach(() => {
@@ -20,8 +22,9 @@ beforeEach(() => {
 })
 
 async function render(role: 'sender' | 'receiver', list: unknown) {
-  useSessionStore().setRole(role)
-  const routes: Record<string, unknown> = { 'GET /handoffs': list }
+  const routes: Record<string, unknown> = {
+    'GET /handoffs': Array.isArray(list) ? list.map((h: object) => ({ ...h, role })) : list,
+  }
   const f = stubFetch(routes)
   const router = createRouter({
     history: createMemoryHistory(),
@@ -49,17 +52,30 @@ describe('HandoffListView', () => {
     expect(w2.get('section').text()).toContain('H2')
   })
 
+  it('shows who is on the other side of each handoff, between separators', async () => {
+    const { w } = await render('sender', [{ ...summary(1, 'ai_drafted'), question_count: 2 }])
+    const parts = (w2: typeof w) =>
+      w2
+        .get('[data-slot=item-description]')
+        .element.textContent?.split('·')
+        .map((s) => s.trim().replaceAll(/\s+/g, ' '))
+    expect(parts(w)).toEqual(['#1', 'To @bob', '2 questions', expect.stringMatching(/^Updated /)])
+    w.unmount()
+    resetState()
+    const { w: w2 } = await render('receiver', [summary(1, 'ai_drafted')])
+    expect(parts(w2)).toEqual(['#1', 'From @alice', expect.stringMatching(/^Updated /)]) // no questions, no extra dot
+  })
+
   it('shows a role-aware empty state', async () => {
     const { w } = await render('sender', [])
     expect(w.get('[data-test=empty]').text()).toContain('Create your first handoff')
     w.unmount()
     resetState()
     const { w: w2 } = await render('receiver', [])
-    expect(w2.get('[data-test=empty]').text()).toContain('When a sender hands work over to you')
+    expect(w2.get('[data-test=empty]').text()).toContain('Handoffs sent to you show up here too')
   })
 
   it('shows an offline error with retry, then the list once the backend answers', async () => {
-    useSessionStore().setRole('sender')
     const routes: Record<string, unknown> = {}
     stubFetch(routes).mockRejectedValueOnce(new TypeError('Failed to fetch')) // fetch itself rejects when offline
     const router = createRouter({

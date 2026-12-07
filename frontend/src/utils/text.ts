@@ -5,6 +5,12 @@ export const linesToArray = (s: string): Array<string> =>
     .filter(Boolean)
 export const arrayToLines = (a: Array<string>): string => a.join('\n')
 
+/** How the UI shows a username: `@alice`. */
+export const handle = (username: string): string => `@${username}`
+
+/** For a name that starts a sentence: `you` becomes `You`; `@alice` and `AI` stay as they are. */
+export const upperFirst = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
+
 export function parseLinks(s: string): Array<string> {
   return s
     .split(/[\s,]+/)

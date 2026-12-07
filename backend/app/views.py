@@ -12,12 +12,15 @@ _RECEIVER_VISIBLE = {
 }
 
 
-def summary(handoff: Handoff) -> HandoffSummary:
+def summary(handoff: Handoff, role: Actor) -> HandoffSummary:
     return HandoffSummary(
         id=handoff.id,
         title=handoff.title,
         state=handoff.state,
         question_count=len(handoff.questions),
+        role=role,
+        sender=handoff.sender.username if handoff.sender else '',
+        receiver=handoff.receiver.username if handoff.receiver else '',
         created_at=handoff.created_at,
         updated_at=handoff.updated_at,
     )
@@ -29,7 +32,7 @@ def detail(handoff: Handoff, role: Actor) -> HandoffDetail:
     # Until the sender approves, a receiver sees only the title and progress, not the sender's input (D-017).
     hidden = role == Actor.RECEIVER and state not in _RECEIVER_VISIBLE
     return HandoffDetail(
-        **summary(handoff).model_dump(),
+        **summary(handoff, role).model_dump(),
         notes=None if hidden else handoff.notes,
         links=[] if hidden else handoff.links,
         brief=BriefVersion.model_validate(brief) if brief and not hidden else None,

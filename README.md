@@ -1,5 +1,6 @@
 # Developer handoff tool
 
+A bunch of slops...
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/tmp54/slop-ass-ai-repo)
 
 A prototype that helps a developer hand unfinished work to a teammate. The sender submits notes and GitHub links, an AI drafts a structured brief, and the sender edits and approves it. The receiver reads it, asks questions and restates it in their own words, the AI flags possible misunderstandings, and the sender confirms. Built for the NYCU course CSIC30216, _AI-in-the-Loop in Software Project Cycle_ (Fall 2026).
@@ -8,7 +9,7 @@ The repository is a FastAPI backend (`backend/`) and a Vue 3 single-page app (`f
 
 ## How it works
 
-Two roles use it, picked on the first screen. There is no login: see [Known limitations](#known-limitations).
+Two roles take part, and everyone signs in with an account. A person is the **sender** of the handoffs they create and the **receiver** of the ones sent to them, so the same account can be both on different handoffs. See [Known limitations](#known-limitations) for what the accounts do and do not protect.
 
 1. **Sender** creates a handoff with notes and GitHub PR or issue links. The AI drafts a brief with six sections: progress, decisions, remaining tasks, blockers, references and gaps (what the AI could not find out). The sender can edit it, as many times as needed, then approves it.
 2. **Receiver** sees nothing until approval. After that they read the brief, ask questions (the sender answers) and write a restatement of the next steps in their own words.
@@ -34,7 +35,7 @@ You need `git` and a POSIX shell (macOS, Linux or WSL). Everything else is insta
 ```bash
 mise trust && mise install   # the pinned tools (Node, pnpm, Python, uv, just, ...)
 mise run setup               # install dependencies, create backend/.env, migrate the database
-mise run seed                # optional: load three demo handoffs
+mise run seed                # optional: load two demo accounts (alice, bob) and three demo handoffs
 mise run dev                 # backend on :8000, frontend on http://localhost:5173
 ```
 
@@ -45,7 +46,7 @@ No API keys are needed: the AI is a canned stub until you enable the real one (s
 With `mise run dev` running:
 
 - `curl http://localhost:8000/health` returns `{"status":"ok"}`, and the API docs are at http://localhost:8000/docs.
-- http://localhost:5173 shows the role picker. After `mise run seed`, choose **I’m handing work over** and the list shows three demo handoffs.
+- http://localhost:5173 shows the sign-in page. After `mise run seed`, sign in as `alice` (password `demo-password`) and the list shows three demo handoffs. `bob` is the receiver of the same handoffs. Without the seed, choose **Create an account** instead.
 - In a second terminal, `pnpm test` from the repo root runs the backend and frontend tests. They never call the real AI and need no keys.
 
 ## Repository layout
@@ -127,16 +128,16 @@ If the key is missing or the call fails, drafting returns 502 `ai_unavailable`, 
 
 ## Troubleshooting
 
-| Symptom                                                 | Cause and fix                                                                                                                    |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `mise: command not found`, or `uv` / `pnpm` not found   | mise is not installed or not activated in your shell. Follow its getting-started page, open a new terminal, then `mise install`. |
-| `mise` refuses to read `mise.toml`                      | Run `mise trust` once in the repo root.                                                                                          |
-| `mise run dev` fails with `Port 5173 is already in use` | The frontend port is fixed. Stop the other Vite server (or whatever uses :5173) and run it again.                                |
-| The frontend loads but every request fails              | The backend is not running, or `CORS_ORIGINS` in `backend/.env` does not match the address in the browser exactly.               |
-| The backend fails with `no such table`                  | The schema is missing. Run `mise run setup`, or `uv run alembic upgrade head` in `backend/`.                                     |
-| The handoff list is empty                               | Nothing seeded yet. Run `mise run seed`.                                                                                         |
-| An API change does not show up in the frontend          | Run `pnpm prepare` in `frontend/` to regenerate the client from `backend/openapi.json`.                                          |
-| The commit is rejected                                  | The commit-msg hook needs a [Conventional Commits](https://www.conventionalcommits.org) message such as `fix: ...`.              |
+| Symptom                                                 | Cause and fix                                                                                                                             |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `mise: command not found`, or `uv` / `pnpm` not found   | mise is not installed or not activated in your shell. Follow its getting-started page, open a new terminal, then `mise install`.          |
+| `mise` refuses to read `mise.toml`                      | Run `mise trust` once in the repo root.                                                                                                   |
+| `mise run dev` fails with `Port 5173 is already in use` | The frontend port is fixed. Stop the other Vite server (or whatever uses :5173) and run it again.                                         |
+| The frontend loads but every request fails              | The backend is not running, or `CORS_ORIGINS` in `backend/.env` does not match the address in the browser exactly.                        |
+| The backend fails with `no such table`                  | The schema is missing. Run `mise run setup`, or `uv run alembic upgrade head` in `backend/`.                                              |
+| The handoff list is empty                               | Nothing seeded yet, or you signed in as an account that is not part of the handoffs. Run `mise run seed` and sign in as `alice` or `bob`. |
+| An API change does not show up in the frontend          | Run `pnpm prepare` in `frontend/` to regenerate the client from `backend/openapi.json`.                                                   |
+| The commit is rejected                                  | The commit-msg hook needs a [Conventional Commits](https://www.conventionalcommits.org) message such as `fix: ...`.                       |
 
 More demo-specific problems are in [docs/demo.md](docs/demo.md).
 
@@ -173,7 +174,7 @@ The root's oxlint, oxfmt and jactionlint cover everything outside `frontend/`. `
 
 This is a prototype for supervised trials (see D-003 and D-012 in `DECISIONS.md`).
 
-- No authentication. The role is a header the browser sends, so anyone who can reach the backend can act as sender or receiver.
+- Basic accounts only (D-019, D-020). Passwords are hashed, but sign-in tokens never expire, there is no password reset and no limit on login attempts, and there is no email verification. Fine for supervised trials, not a production sign-in.
 - Not deployed. There is no hosting, HTTPS, backup routine or deploy pipeline yet ([deployment](docs/deployment.md)).
 - SQLite in a single file, meant for one backend instance.
 - Updates arrive by polling every 5 seconds, so another person's change can take that long to show. There are no push notifications.

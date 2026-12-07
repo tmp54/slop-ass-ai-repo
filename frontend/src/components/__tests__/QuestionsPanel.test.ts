@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import type { HandoffDetail, Question } from '@api/generated/handoff.schemas'
 import QuestionsPanel from '@components/QuestionsPanel.vue'
-import { useSessionStore } from '@stores/session'
 import { callsTo, detail, mountWithHandoff, resetState, settle, stubFetch } from '@tests/helpers'
 
 const answered: Question = {
@@ -22,7 +21,6 @@ const unanswered: Question = {
 
 beforeEach(() => {
   resetState()
-  useSessionStore().setRole('sender')
 })
 
 function withQuestions(over: Partial<HandoffDetail> = {}) {
@@ -42,6 +40,23 @@ const statuses = (w: Awaited<ReturnType<typeof mountWithHandoff>>['w']) =>
   w.findAll('[data-test=question-status]').map((x) => x.text())
 
 describe('QuestionsPanel', () => {
+  it('says "You" for the viewer’s own questions and answers and @username for the other side', async () => {
+    const asSender = await withQuestions().mounted
+    const credits = (w: typeof asSender.w) =>
+      w
+        .get('[data-test=question]')
+        .findAll('p.text-xs')
+        .map((p) => p.text().split(/ (asked|answered) /)[0])
+    expect(credits(asSender.w)).toEqual(['@bob', 'You'])
+    expect(asSender.w.text()).toContain('Questions from @bob about the brief.')
+    asSender.w.unmount()
+    resetState()
+    const asReceiver = await withQuestions({ role: 'receiver', available_actions: ['ask_question'] }).mounted
+    expect(credits(asReceiver.w)).toEqual(['You', '@alice'])
+    expect(asReceiver.w.text()).toContain('Ask @alice a question')
+    asReceiver.w.unmount()
+  })
+
   it('labels both statuses and offers an answer only for unanswered questions, on request', async () => {
     const { w } = await withQuestions().mounted
     expect(statuses(w)).toEqual(['Answered', 'Unanswered'])

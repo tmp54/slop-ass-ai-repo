@@ -6,7 +6,8 @@ import { Button } from '@components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@components/ui/card'
 import { cn } from '@utils/cn'
 
-const props = defineProps<{ notes: string; links: Array<string> }>()
+/** `sender` is the sender as the viewer sees them: `you` or their `@username`. */
+const props = defineProps<{ notes: string; links: Array<string>; sender: string }>()
 const expanded = ref(false)
 const long = computed(() => props.notes.length > 400 || props.notes.split('\n').length > 8)
 </script>
@@ -14,7 +15,9 @@ const long = computed(() => props.notes.length > 400 || props.notes.split('\n').
 <template>
   <Card size="sm" role="region" aria-labelledby="notes-h">
     <CardHeader>
-      <CardTitle><h2 id="notes-h">Sender’s notes</h2></CardTitle>
+      <CardTitle>
+        <h2 id="notes-h">{{ sender === 'you' ? 'Your notes' : `${sender}’s notes` }}</h2>
+      </CardTitle>
       <CardDescription>What the AI drafted the brief from.</CardDescription>
     </CardHeader>
     <CardContent class="flex flex-col gap-3">

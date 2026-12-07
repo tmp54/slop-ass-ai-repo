@@ -13,6 +13,25 @@ def utcnow() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
 
 
+class User(Base):
+    __tablename__ = 'users'
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(32), unique=True)  # stored lowercase
+    password_hash: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class AuthToken(Base):
+    __tablename__ = 'auth_tokens'
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id'), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    user: Mapped[User] = relationship()
+
+
 class Handoff(Base):
     __tablename__ = 'handoffs'
 
@@ -21,9 +40,14 @@ class Handoff(Base):
     notes: Mapped[str] = mapped_column(Text)
     links: Mapped[list[str]] = mapped_column(JSON, default=list)
     state: Mapped[str] = mapped_column(String(32), index=True)
+    # Nullable only for rows that predate accounts; nobody is a participant of those.
+    sender_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'), index=True)
+    receiver_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
+    sender: Mapped[User | None] = relationship(foreign_keys=[sender_id])
+    receiver: Mapped[User | None] = relationship(foreign_keys=[receiver_id])
     briefs: Mapped[list[BriefVersion]] = relationship(order_by='BriefVersion.version')
     transitions: Mapped[list[Transition]] = relationship(order_by='Transition.id')
     restatements: Mapped[list[Restatement]] = relationship(order_by='Restatement.id')

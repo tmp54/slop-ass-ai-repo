@@ -5,10 +5,10 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app import seed
+from app import auth, seed
 from app.config import get_settings
 from app.db import Base, make_engine
-from app.models import Handoff, Transition
+from app.models import Handoff, Transition, User
 from app.state_machine import HandoffState
 
 
@@ -54,3 +54,25 @@ def test_seed_does_not_change_the_configured_pipeline(db: Session, monkeypatch: 
     seed.seed(db)
 
     assert get_settings().ai_pipeline == 'app.ai.stub:StubPipeline'
+
+
+def test_seed_creates_the_demo_accounts_and_assigns_them(db: Session) -> None:
+    handoffs = seed.seed(db)
+
+    users = {u.username: u for u in db.scalars(select(User))}
+    assert set(users) == {seed.DEMO_SENDER, seed.DEMO_RECEIVER}
+    assert all(auth.verify_password(seed.DEMO_PASSWORD, u.password_hash) for u in users.values())
+    assert {h.sender_id for h in handoffs} == {users[seed.DEMO_SENDER].id}
+    assert {h.receiver_id for h in handoffs} == {users[seed.DEMO_RECEIVER].id}
+
+
+def test_seed_reuses_existing_accounts(db: Session) -> None:
+    db.add(User(username=seed.DEMO_SENDER, password_hash=auth.hash_password('my-own-password')))
+    db.commit()
+
+    seed.seed(db)
+
+    assert db.scalar(select(func.count()).select_from(User)) == 2
+    sender = db.scalar(select(User).where(User.username == seed.DEMO_SENDER))
+    assert sender is not None
+    assert auth.verify_password('my-own-password', sender.password_hash)

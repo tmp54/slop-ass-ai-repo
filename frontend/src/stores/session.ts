@@ -1,37 +1,42 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
-import type { Actor } from '@api/generated/handoff.schemas'
 import { queryClient } from '@api/query'
 
-export type Role = Exclude<Actor, 'ai'>
+const KEY = 'handoff.session'
 
-const KEY = 'handoff.role'
+interface Session {
+  username: string
+  token: string
+}
 
-function load(): Role | null {
+function load(): Session | null {
   try {
-    const v = localStorage.getItem(KEY)
-    return v === 'sender' || v === 'receiver' ? v : null
+    const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null')
+    return typeof v === 'object' && v !== null && 'username' in v && 'token' in v
+      ? { username: String(v.username), token: String(v.token) }
+      : null
   } catch {
     return null
   }
 }
 
+/** The signed-in account. The token lives in localStorage: acceptable for a prototype, not for production (D-019). */
 export const useSessionStore = defineStore('session', () => {
-  const role = ref<Role | null>(load())
-  function setRole(r: Role) {
-    role.value = r
-    // Responses are role-specific (receivers get brief: null until approval), so drop them and refetch as the
-    // new role. The views show their loading state meanwhile instead of the old role's data.
+  const current = ref<Session | null>(load())
+  function signIn(s: Session) {
+    current.value = { username: s.username, token: s.token }
+    // Responses are per user: drop what the previous one cached and refetch as the new one. Mounted views
+    // show their loading state meanwhile instead of the old user's data.
     void queryClient.resetQueries()
     try {
-      localStorage.setItem(KEY, r)
+      localStorage.setItem(KEY, JSON.stringify(current.value))
     } catch {
       /* ignore */
     }
   }
-  function clear() {
-    role.value = null
+  function signOut() {
+    current.value = null
     queryClient.clear()
     try {
       localStorage.removeItem(KEY)
@@ -39,5 +44,5 @@ export const useSessionStore = defineStore('session', () => {
       /* ignore */
     }
   }
-  return { role, setRole, clear }
+  return { current, signIn, signOut }
 })
