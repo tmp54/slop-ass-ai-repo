@@ -6,8 +6,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.ai.interface import AIPipelineError
 from app.state_machine import ForbiddenActor, InvalidTransition
+from handoff_ai import AIPipelineError
 
 
 class ApiError(Exception):

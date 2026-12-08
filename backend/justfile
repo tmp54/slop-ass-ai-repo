@@ -19,7 +19,7 @@ format-fix:
 
 # Check types
 typecheck:
-    uv run ty check
+    uv run ty check app tests
 
 # Run unit tests
 test:

@@ -6,11 +6,11 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.ai import interface as ai
-from app.ai.interface import BriefDraft
 from app.errors import ApiError
 from app.models import BriefVersion, Confirmation, Handoff, Question, Restatement, Transition, User, utcnow
 from app.schemas import HandoffCreate, is_github_url
 from app.state_machine import Actor, HandoffAction, HandoffEvent, HandoffState, check_action, next_state
+from handoff_ai import BriefDraft
 
 log = logging.getLogger(__name__)
 

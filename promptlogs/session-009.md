@@ -31,7 +31,7 @@
 
 **Author's prompt (summary):** "Run the test" with an API key supplied for the run (passed through the environment, not written to any file).
 
-- Result: **9 of 10 passed**. Results file: `backend/tests/ai/results/20261129T161407Z_draft_brief_v2_compare_restatement_v2.json` (UTC time of the run).
+- Result: **9 of 10 passed**. Results file: `packages/handoff-ai/evals/history/20261129T161407Z_draft_brief_v2_compare_restatement_v2.json` (UTC time of the run).
 - **Failed: `D1_typical_complete_notes`.** The check `max_items gaps 4` failed because the model returned 5 gaps. The five gaps were reasonable questions (who in DevOps was asked, which PR holds the code, how pagination should work, where the API docs live, whether a non-production bucket exists). So the failure is either an over-eager prompt or an arbitrary threshold in the test; the suite cannot tell which.
 - Our guesses for C9 (false positives) and D6 (injection) were wrong for this run: both passed. One run per case does not show that they always pass.
 
@@ -41,6 +41,6 @@
 
 **Decision and reasoning:** the limit of 4 gaps was our own arbitrary number, and the 5 gaps the model returned were useful questions, so the model was not wrong. The prompt was left at v2. In `prompt_cases.json`, D1's `max_items gaps 4` became `max_items gaps 8` (a sanity bound only) plus `none_matches` that fails if a gap asks why the BOM / UTF-8 choice was made, which the notes already state. `test_prompt_cases.py` got a good/bad output pair for D1, so the new checks are shown to reject a bad output (122 offline tests pass, ruff and ty clean).
 
-- Re-run: **10 of 10 passed.** Results file: `backend/tests/ai/results/20261129T162625Z_draft_brief_v2_compare_restatement_v2.json`.
+- Re-run: **10 of 10 passed.** Results file: `packages/handoff-ai/evals/history/20261129T162625Z_draft_brief_v2_compare_restatement_v2.json`.
 - This fix changed the test, not the prompt. It does not show that the prompt improved; it shows that our first expectation was wrong.
 - Not verified: each case ran once per version (no repeat runs for variance), only `claude-sonnet-5-5` was tried, and the author's review of the cases is still pending. Not covered by any case yet: very long PR descriptions, injection inside GitHub comments, repeated or contradictory receiver questions.

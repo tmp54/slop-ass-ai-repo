@@ -8,12 +8,9 @@ import anthropic
 import httpx2
 import pytest
 
-from app.ai import interface
-from app.ai.github import GitHubContent, fetch_github_content, parse_link
-from app.ai.interface import AIPipelineError, BriefDraft, LinkReference
-from app.ai.pipeline import Pipeline
-from app.ai.prompts import COMPARE_RESTATEMENT_VERSION, DRAFT_BRIEF_VERSION, load_prompt
-from app.config import get_settings
+from handoff_ai import AIPipelineError, BriefDraft, LinkReference, Pipeline
+from handoff_ai.github import GitHubContent, fetch_github_content, parse_link
+from handoff_ai.prompts import MAX_TOKENS, MODEL
 
 SAMPLES = json.loads((Path(__file__).parent / 'samples.json').read_text())
 
@@ -35,7 +32,8 @@ class FakeClient:
         assert 'tool_choice' not in kwargs and 'tools' not in kwargs  # forced tool use is rejected by current models
         assert kwargs['output_config']['format']['type'] == 'json_schema'
         content = [] if item is None else [SimpleNamespace(type='text', text=json.dumps(item))]
-        return SimpleNamespace(content=content, stop_reason=self.stop_reason)
+        usage = SimpleNamespace(input_tokens=100, output_tokens=10)
+        return SimpleNamespace(content=content, stop_reason=self.stop_reason, usage=usage)
 
 
 def make_fetcher(github: dict[str, dict[str, Any]]) -> Callable[[str, str], GitHubContent | None]:
@@ -131,9 +129,7 @@ def test_api_timeout_raises_pipeline_error() -> None:
         Pipeline(client=FakeClient([err]), fetcher=make_fetcher({})).draft_brief('n', [])
 
 
-def test_missing_api_key_raises(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv('ANTHROPIC_API_KEY', '')  # environment beats .env; the autouse fixture clears the cache after
-    get_settings.cache_clear()
+def test_missing_api_key_raises() -> None:
     with pytest.raises(AIPipelineError, match='ANTHROPIC_API_KEY'):
         Pipeline(fetcher=make_fetcher({})).draft_brief('n', [])
 
@@ -171,17 +167,17 @@ def test_truncated_or_refused_response_fails_fast_without_retry(stop_reason: str
     assert len(client.calls) == 1
 
 
-def test_prompts_are_versioned_files() -> None:
-    assert DRAFT_BRIEF_VERSION.endswith('_v2') and COMPARE_RESTATEMENT_VERSION.endswith('_v2')
-    assert 'never invent' in load_prompt(DRAFT_BRIEF_VERSION).lower()
-    assert 'not a decision-maker' in load_prompt(COMPARE_RESTATEMENT_VERSION)
+def test_defaults_are_the_tuned_settings_and_overrides_reach_the_request() -> None:
+    assert (Pipeline().model, Pipeline().max_tokens) == (MODEL, MAX_TOKENS)
+    client = FakeClient([{'progress': 'p'}])
+    Pipeline(client=client, fetcher=make_fetcher({}), model='other-model', max_tokens=123).draft_brief('n', [])
+    assert (client.calls[0]['model'], client.calls[0]['max_tokens']) == ('other-model', 123)
 
 
-def test_pipeline_satisfies_interface_loader(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(
-        interface, 'get_pipeline', lambda: Pipeline(client=FakeClient([{'progress': 'p'}]), fetcher=make_fetcher({}))
-    )
-    assert interface.draft_brief('n', []).progress == 'p'
+def test_usage_adds_up_every_call_including_retries() -> None:
+    pipeline = Pipeline(client=FakeClient([None, {'progress': 'ok'}]), fetcher=make_fetcher({}))
+    pipeline.draft_brief('n', [])
+    assert pipeline.usage == {'input_tokens': 200, 'output_tokens': 20}
 
 
 # --- GitHub fetcher (HTTP mocked) ---

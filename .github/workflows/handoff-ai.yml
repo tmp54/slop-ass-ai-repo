@@ -1,0 +1,38 @@
+name: handoff-ai
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    # The package, the root ruff/ty configs it shares with the backend, and the tool pins.
+    # The live eval of the prompts is handoff-ai-eval.yml, with a narrower trigger.
+    paths: [packages/handoff-ai/**, ruff.toml, ty.toml, mise.toml, mise.lock, .github/workflows/handoff-ai.yml]
+
+# A new push cancels the same PR's older runs; every push to main runs to completion
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [format, lint, typecheck, test]
+    defaults:
+      run:
+        working-directory: packages/handoff-ai
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Installs the tool versions pinned in mise.toml / mise.lock
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - run: uv sync --locked
+      # `just test` ends with the offline echo check, which runs promptfoo
+      - if: matrix.check == 'test'
+        run: pnpm install --frozen-lockfile
+      - run: just ${{ matrix.check }}

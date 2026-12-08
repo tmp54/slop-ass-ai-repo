@@ -1,0 +1,20 @@
+[project]
+name = "handoff-ai"
+# The backend installs this package by path, so this number never changes. The active prompt versions in
+# src/handoff_ai/prompts/__init__.py are the only versioning.
+version = "0.1.0"
+description = "Prompts, the Claude pipeline and the AI contract of the developer handoff tool"
+requires-python = ">=3.15"
+dependencies = ["anthropic>=2.12.0", "httpx2>=2.16.2", "pydantic>=2.14.4"]
+
+[dependency-groups]
+# ruff and ty: the same exact versions as backend/pyproject.toml, since both read the root ruff.toml and ty.toml
+dev = ["pytest>=9.2.0", "pyyaml>=6.0.4", "ruff==0.17.6", "ty==0.0.113"]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "evals"]

@@ -16,13 +16,14 @@ Schema diagram: tables `handoffs`, `brief_versions`, `transitions`, `restatement
 
 ## Enabling the real AI pipeline
 
-The default is a canned stub (`app.ai.stub:StubPipeline`). To use the Anthropic-backed pipeline, set in `.env`:
+The AI itself (prompts, the Claude pipeline and the contract) is the `handoff-ai` package in `../packages/handoff-ai/`, installed by path; this backend keeps the stub and the loader in `app/ai/`. The default is a canned stub (`app.ai.stub:StubPipeline`). To use the Anthropic-backed pipeline, set in `.env`:
 
 ```
 AI_PIPELINE=app.ai.pipeline:Pipeline
 ANTHROPIC_API_KEY=<your key>
 GITHUB_TOKEN=<read-only token, optional but avoids rate limits and allows private repos>
-# optional: ANTHROPIC_MODEL, ANTHROPIC_TIMEOUT_SECONDS, ANTHROPIC_MAX_TOKENS
+# optional: ANTHROPIC_TIMEOUT_SECONDS
+# demos and tests only: ANTHROPIC_MODEL, ANTHROPIC_MAX_TOKENS override the settings the prompts were tuned with
 ```
 
 Then restart the server. Behaviour:
@@ -34,17 +35,7 @@ Then restart the server. Behaviour:
 - Model output is requested through structured outputs (`output_config.format`, schema from the Pydantic model; D-005) and validated with Pydantic; malformed output is retried once.
   Timeouts, API errors, a missing `ANTHROPIC_API_KEY`, or output still malformed after the retry raise `AIPipelineError` (HTTP 502).
   The SDK's own retries are off, so `ANTHROPIC_TIMEOUT_SECONDS` (default 60) is the longest one model call waits.
-- Prompts live in `app/ai/prompts/` as versioned files (`draft_brief_v2.md`, `compare_restatement_v2.md`; older versions are kept, bump the suffix on any change).
-  Items the model infers rather than reads are prefixed `(inferred)`.
-- Tests mock the LLM and GitHub: `uv run pytest tests/ai`. Evaluation samples with expected brief fields are in `tests/ai/samples.json`.
-- `tests/ai/test_contract.py` runs the real SDK against a fake HTTP server and checks the request it sends, which catches API-shape problems that mocked clients miss.
+- Prompts live in `../packages/handoff-ai/src/handoff_ai/prompts/` as versioned files; the backend runs the active version of each. Items the model infers rather than reads are prefixed `(inferred)`.
+- The pipeline's tests and the promptfoo eval of the prompts live in the package: see `../packages/handoff-ai/README.md`. The backend's tests always use the stub pipeline; `tests/test_ai.py` checks that the real one gets the backend's settings.
 
-### Real-API smoke test (opt-in, spends a little quota)
-
-Needs `ANTHROPIC_API_KEY` in `.env`. It drafts a brief from the sanitized sample `tests/ai/sample_note.md`, then runs a restatement check:
-
-```bash
-RUN_LIVE_AI=1 uv run pytest -m live tests/ai/test_contract.py
-```
-
-To reproduce by hand, submit the contents of `tests/ai/sample_note.md` as the notes of a new handoff with the real pipeline enabled. Normal `uv run pytest` skips this test, and the test fixtures always use the stub pipeline.
+To try the real pipeline by hand, submit the contents of `../docs/sample_note.md` as the notes of a new handoff.

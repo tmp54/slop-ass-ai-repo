@@ -2,21 +2,21 @@
 
 ## Purpose and configuration
 
-| Field                         | Current behavior                                                                                                                                  |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Model                         | Default `claude-sonnet-5-5`; configurable through `ANTHROPIC_MODEL`                                                                               |
-| Implementation                | [pipeline.py](../backend/app/ai/pipeline.py), selected by `AI_PIPELINE=app.ai.pipeline:Pipeline`                                                  |
-| Default without configuration | `app.ai.stub:StubPipeline`; canned output is not real-AI evidence                                                                                 |
-| Credentials                   | `ANTHROPIC_API_KEY`; optional read-only `GITHUB_TOKEN`. Never include their values in logs                                                        |
-| Request                       | Anthropic Messages API, system prompt plus one user message, JSON-schema structured output                                                        |
-| Limits                        | Default 4096 output tokens and 60-second request timeout; configurable in [config.py](../backend/app/config.py)                                   |
-| Sampling                      | No temperature or seed explicitly set in the request; repeatability is not guaranteed                                                             |
-| Retry policy                  | SDK retries disabled. One additional attempt for absent/malformed structured output; timeout, API error, refusal, or truncation fails immediately |
-| Human authority               | Sender edits/approves the brief and reviews the restatement; sender alone confirms/completes                                                      |
+| Field                         | Current behavior                                                                                                                                                                                                                 |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Model                         | `claude-sonnet-5-5`, the `MODEL` the active prompts were tuned with ([`prompts/__init__.py`](../packages/handoff-ai/src/handoff_ai/prompts/__init__.py)); the backend's `ANTHROPIC_MODEL` overrides it, for demos and tests only |
+| Implementation                | [pipeline.py](../packages/handoff-ai/src/handoff_ai/pipeline.py) in the `handoff-ai` package, selected by `AI_PIPELINE=app.ai.pipeline:Pipeline` (D-025)                                                                         |
+| Default without configuration | `app.ai.stub:StubPipeline`; canned output is not real-AI evidence                                                                                                                                                                |
+| Credentials                   | `ANTHROPIC_API_KEY`; optional read-only `GITHUB_TOKEN`. Never include their values in logs                                                                                                                                       |
+| Request                       | Anthropic Messages API, system prompt plus one user message, JSON-schema structured output                                                                                                                                       |
+| Limits                        | 4096 output tokens (`MAX_TOKENS`, tuned with the prompts; `ANTHROPIC_MAX_TOKENS` overrides it) and a 60-second request timeout ([config.py](../backend/app/config.py))                                                           |
+| Sampling                      | No temperature or seed explicitly set in the request; repeatability is not guaranteed                                                                                                                                            |
+| Retry policy                  | SDK retries disabled. One additional attempt for absent/malformed structured output; timeout, API error, refusal, or truncation fails immediately                                                                                |
+| Human authority               | Sender edits/approves the brief and reviews the restatement; sender alone confirms/completes                                                                                                                                     |
 
 ## Card A: draft a brief
 
-**Prompt/version:** [draft_brief_v2.md](../backend/app/ai/prompts/draft_brief_v2.md), selected by `DRAFT_BRIEF_VERSION`.
+**Prompt/version:** [draft_brief_v2.md](../packages/handoff-ai/src/handoff_ai/prompts/draft_brief_v2.md), selected by `DRAFT_BRIEF_VERSION`.
 
 **Inputs:** Sender notes and submitted GitHub links. Supported PR/issue content is fetched explicitly, not retrieved through a vector database. Notes and fetched content appear inside data tags; matching tag text inside input is neutralized. Accepted GitHub URLs are not necessarily fetchable PR/issue URLs; unsupported paths or failed fetches become explicit gaps.
 
@@ -30,7 +30,7 @@
 
 ## Card B: compare a restatement
 
-**Prompt/version:** [compare_restatement_v2.md](../backend/app/ai/prompts/compare_restatement_v2.md), selected by `COMPARE_RESTATEMENT_VERSION`.
+**Prompt/version:** [compare_restatement_v2.md](../packages/handoff-ai/src/handoff_ai/prompts/compare_restatement_v2.md), selected by `COMPARE_RESTATEMENT_VERSION`.
 
 **Inputs:** The current approved brief as JSON and the receiver's restatement, inside separate data tags.
 
@@ -52,13 +52,13 @@
 | Missing key, timeout, API error                         | Explicit pipeline error; saved submitted handoff can be retried | Service availability is external; no universal end-to-end latency guarantee |
 | Malformed reply                                         | Pydantic validation and one retry                               | Second invalid reply fails                                                  |
 | Refusal or token truncation                             | Fail immediately with a distinct reason                         | User may need to revise input/configuration                                 |
-| Unsupported SDK request format                          | SDK serialization test and opt-in live check                    | Changing the model or SDK still needs real compatibility verification       |
+| Unsupported SDK request format                          | SDK serialization test and the live promptfoo eval              | Changing the model or SDK still needs real compatibility verification       |
 
 ## Tests and revision evidence
 
-On 2026-12-02, `uv run --locked pytest tests/ai -q -rs` passed **24 tests**, with **1 live smoke test skipped** because `RUN_LIVE_AI` was not enabled. These cases test the wrapper and contract with fake model replies or mocked HTTP; they are not 24 independent model-quality evaluations.
+On 2026-12-02, `uv run --locked pytest tests/ai -q -rs` (then in `backend/`) passed **24 tests**, with **1 live smoke test skipped** because `RUN_LIVE_AI` was not enabled. These cases test the wrapper and contract with fake model replies or mocked HTTP; they are not 24 independent model-quality evaluations. D-025 moved them to `packages/handoff-ai/tests/` and dropped the live smoke test, which the promptfoo eval replaces.
 
-The following cases are traceable in [test_pipeline.py](../backend/tests/ai/test_pipeline.py), its [samples](../backend/tests/ai/samples.json), and [test_contract.py](../backend/tests/ai/test_contract.py):
+The following cases are traceable in [test_pipeline.py](../packages/handoff-ai/tests/test_pipeline.py), its [samples](../packages/handoff-ai/tests/samples.json), and [test_contract.py](../packages/handoff-ai/tests/test_contract.py):
 
 | Case                               | Expected behavior                                      | Evidence type              |
 | ---------------------------------- | ------------------------------------------------------ | -------------------------- |
@@ -72,7 +72,7 @@ The following cases are traceable in [test_pipeline.py](../backend/tests/ai/test
 | Two malformed replies              | Raise pipeline error                                   | Fake reply sequence        |
 | Blank progress                     | Reject brief                                           | Fake reply                 |
 | API timeout                        | Raise pipeline error                                   | Injected SDK timeout       |
-| Missing API key                    | Fail clearly                                           | Environment test           |
+| Missing API key                    | Fail clearly                                           | Pipeline without a key     |
 | Repeated/blank comparison findings | Return cleaned list                                    | Fake reply                 |
 | Empty comparison                   | Return empty list                                      | Fake reply                 |
 | Truncation and refusal             | Fail without retry                                     | Fake stop reasons          |
@@ -80,15 +80,15 @@ The following cases are traceable in [test_pipeline.py](../backend/tests/ai/test
 
 **Failure–fix–rerun:** [Session 001](../promptlogs/session-001.md) records a real 400 response when forced tool choice was used. PR #13 switched to structured outputs; a subsequent real draft and comparison succeeded. The v2 prompt wording asks for JSON rather than a tool call. Earlier v1 wording is retained in version control; prompt changes require a new version and updated loader constants. [Session 002](../promptlogs/session-002.md) records a later synthetic-data live check separately from standard test skips.
 
+Model-quality evidence comes from the promptfoo eval of the 17 cases in [cases.yaml](../packages/handoff-ai/evals/cases.yaml): CI runs it when a PR that changes the prompts (with their tuned settings), `pipeline.py`, `interface.py` or `evals/` is marked ready for review, on `main` and on the PR, and comments the result (see the [package README](../packages/handoff-ai/README.md)).
+
 ## Reproduction
 
-From `backend/`, after the README setup:
+From `packages/handoff-ai/`, after its README setup:
 
 ```bash
-uv run --locked pytest tests/ai -q -rs
-# Explicit opt-in: sends tests/ai/sample_note.md to Anthropic.
-# Inspect that fixture and configure credentials privately first.
-RUN_LIVE_AI=1 uv run --locked pytest tests/ai/test_contract.py::test_live_api_smoke -q
+uv run --locked pytest -q -rs      # wrapper and contract, fake model replies and mocked HTTP
+just eval --repeat 3               # explicit opt-in: sends the synthetic cases in evals/cases.yaml to Anthropic
 ```
 
-The sample-note smoke test is distinct from the temporary synthetic-data harness recorded in session 002. Keep the command, revision, model, prompt versions, input source, result, and skipped checks together when reporting a run.
+Keep the command, revision, model, prompt versions, input source, result, and skipped checks together when reporting a run.

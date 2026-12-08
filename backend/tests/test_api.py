@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from app import auth
 from app.ai import interface
-from app.ai.interface import AIPipelineError
+from handoff_ai import AIPipelineError
 from tests.conftest import RECEIVER, SENDER, advance, create, register
 
 

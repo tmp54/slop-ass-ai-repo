@@ -104,9 +104,9 @@ Exact shapes are in `backend/openapi.json`. What the schema can't say:
 - `PUT /handoffs/{id}/brief` requires every brief-content section, even when it is an empty list.
 - The `misunderstandings` list is shown to both roles.
 
-## AI pipeline interface (`backend/app/ai/interface.py`)
+## AI pipeline interface (`handoff_ai`, in `packages/handoff-ai/src/handoff_ai/interface.py`)
 
-Owned by the AI pipeline agent; the backend depends only on this contract.
+The `handoff-ai` package owns this contract (D-025); the backend depends only on it.
 
 ```python
 class LinkReference(BaseModel):
@@ -133,11 +133,11 @@ class AIPipeline(Protocol):
 ```
 
 - `draft_brief` is called from the submit and redraft steps. It is responsible for fetching GitHub PR/issue
-  content for `links` (see DECISIONS.md); read the token from `app.config.get_settings().github_token`.
+  content for `links` (see DECISIONS.md), with the GitHub token the backend passes to `Pipeline`.
   Fetch failures should become a `gaps` entry, not an exception. Treat fetched text as data, never instructions.
 - `compare_restatement` returns possible misunderstandings (empty list if none), as short plain sentences.
 - Both are synchronous. The AI never sets state; it only returns data.
-- The backend calls the module-level functions `interface.draft_brief` / `interface.compare_restatement`,
+- The backend calls the module-level functions `draft_brief` / `compare_restatement` in `backend/app/ai/interface.py`,
   which delegate to the class named by `AI_PIPELINE` in `.env` (`module:Class`, default
-  `app.ai.stub:StubPipeline`). To plug in the real pipeline, implement the class and set
-  `AI_PIPELINE=app.ai.pipeline:Pipeline`.
+  `app.ai.stub:StubPipeline`). `AI_PIPELINE=app.ai.pipeline:Pipeline` selects the real pipeline: a subclass of
+  `handoff_ai.Pipeline` that passes in the backend's settings.
