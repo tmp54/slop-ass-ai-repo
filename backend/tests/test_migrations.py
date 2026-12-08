@@ -2,14 +2,17 @@ from pathlib import Path
 
 import pytest
 from alembic import command
+from alembic.autogenerate import compare_metadata
 from alembic.config import Config
+from alembic.migration import MigrationContext
 from sqlalchemy import create_engine, inspect, text
 
 from app.config import get_settings
 from app.db import Base
 
 
-def test_migration_creates_all_tables(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_migrations_build_the_schema_the_models_describe(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The other tests create tables from the models, so only this one notices a model change without a migration."""
     url = f'sqlite:///{tmp_path / "m.db"}'
     monkeypatch.setenv('DATABASE_URL', url)
     get_settings.cache_clear()
@@ -17,8 +20,10 @@ def test_migration_creates_all_tables(tmp_path: Path, monkeypatch: pytest.Monkey
         command.upgrade(Config('alembic.ini'), 'head')
     finally:
         get_settings.cache_clear()
-    tables = set(inspect(create_engine(url)).get_table_names())
-    assert set(Base.metadata.tables) <= tables
+    engine = create_engine(url)
+    assert set(Base.metadata.tables) <= set(inspect(engine).get_table_names())
+    with engine.connect() as conn:
+        assert compare_metadata(MigrationContext.configure(conn), Base.metadata) == []
 
 
 def test_sender_confirmed_migration_folds_history_into_completed(

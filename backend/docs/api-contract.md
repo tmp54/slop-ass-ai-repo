@@ -31,18 +31,19 @@ whether that role may perform the operation (see `state-machine.md`).
 { "error": { "code": "invalid_transition", "message": "human readable", "details": null } }
 ```
 
-| HTTP | code                  | When                                                                 |
-| ---- | --------------------- | -------------------------------------------------------------------- |
-| 401  | `unauthenticated`     | Missing, unknown or revoked bearer token                             |
-| 401  | `invalid_credentials` | Any failed login (see above)                                         |
-| 400  | `registration_failed` | Register with a username that exists; worded generically on purpose  |
-| 422  | `unknown_receiver`    | The named receiver has no account                                    |
-| 403  | `forbidden_role`      | Role may never perform this operation                                |
-| 404  | `not_found`           | Unknown handoff / question, or a handoff the caller is not part of   |
-| 409  | `invalid_transition`  | Handoff is in the wrong state for this operation                     |
-| 409  | `already_answered`    | Question already has an answer; the original is preserved            |
-| 422  | `validation_error`    | Bad body or path; `details` holds the Pydantic error list (below)    |
-| 502  | `ai_unavailable`      | The AI pipeline raised `AIPipelineError` (nothing is written; retry) |
+| HTTP | code                  | When                                                                                                      |
+| ---- | --------------------- | --------------------------------------------------------------------------------------------------------- |
+| 401  | `unauthenticated`     | Missing, unknown or revoked bearer token                                                                  |
+| 401  | `invalid_credentials` | Any failed login (see above)                                                                              |
+| 400  | `registration_failed` | Register with a username that exists; worded generically on purpose                                       |
+| 422  | `unknown_receiver`    | The named receiver has no account                                                                         |
+| 403  | `forbidden_role`      | Role may never perform this operation                                                                     |
+| 404  | `not_found`           | Unknown handoff / question, or a handoff the caller is not part of                                        |
+| 409  | `invalid_transition`  | Handoff is in the wrong state for this operation, or another request changed its state while this one ran |
+| 409  | `already_answered`    | Question already has an answer; the original is preserved                                                 |
+| 422  | `validation_error`    | Bad body or path; `details` holds the Pydantic error list (below)                                         |
+| 502  | `ai_unavailable`      | The AI pipeline raised `AIPipelineError` (nothing is written; retry)                                      |
+| 500  | `internal_error`      | An error no handler expected; logged on the server, and sent with CORS headers so the browser can read it |
 
 **Validation details.** Each `details` entry has `type`, `loc` (e.g. `["body", "username"]`) and `msg`. The
 rejected value (Pydantic's `input`) is left out, so a refused password is never sent back. For `username`

@@ -287,8 +287,9 @@ async function save(c: BriefContent) {
               <Skeleton class="h-4 w-1/2" />
             </CardContent>
           </Card>
+          <!-- Not handoff.can(): it is false while a request runs, which would unmount the editor and its unsaved text mid-save -->
           <BriefEditor
-            v-else-if="d.brief && editing && handoff.can('edit_brief')"
+            v-else-if="d.brief && editing && d.available_actions.includes('edit_brief')"
             :content="d.brief.content"
             :version="d.brief.version"
             :source="d.brief.source"
