@@ -19,6 +19,7 @@ import { formatDateTime, formatRelative } from '@utils/date'
 import { isHttpUrl } from '@utils/text'
 
 import AiLabel from './AiLabel.vue'
+import MarkdownView from './MarkdownView.vue'
 
 /** `sender` is the sender as the viewer sees them: `you` or their `@username`. */
 const props = defineProps<{ brief: BriefVersion; sender: string }>()
@@ -67,7 +68,7 @@ const aiHint = computed(() =>
           <ul class="flex list-disc flex-col gap-1 pl-5">
             <li v-for="(g, i) in brief.content.gaps" :key="i" class="break-words">
               <strong v-if="unfetched(g)" class="font-medium">Link content could not be fetched.</strong>
-              {{ g }}
+              <MarkdownView :source="g" inline />
             </li>
           </ul>
         </AlertDescription>
@@ -82,7 +83,8 @@ const aiHint = computed(() =>
           <ActivityIcon class="size-4" aria-hidden="true" />
           Progress
         </h3>
-        <p class="leading-relaxed whitespace-pre-wrap">{{ brief.content.progress }}</p>
+        <!-- ml-1.75 centres each 2px rule under its 16px icon; pl-3.75 then lines the text up with the heading -->
+        <MarkdownView :source="brief.content.progress" class="ml-1.75 border-l-2 pl-3.75" />
       </section>
 
       <section
@@ -99,10 +101,13 @@ const aiHint = computed(() =>
           {{ s.title }}
           <span v-if="s.items.length" class="tabular-nums">({{ s.items.length }})</span>
         </h3>
-        <ul v-if="s.items.length" class="flex list-disc flex-col gap-1 pl-6 leading-relaxed marker:text-primary">
-          <li v-for="(x, i) in s.items" :key="i">{{ x }}</li>
+        <ul
+          v-if="s.items.length"
+          class="ml-1.75 flex list-disc flex-col gap-1 border-l-2 pl-8 leading-relaxed marker:text-primary"
+        >
+          <li v-for="(x, i) in s.items" :key="i"><MarkdownView :source="x" inline /></li>
         </ul>
-        <p v-else class="text-sm text-muted-foreground">None.</p>
+        <p v-else class="ml-1.75 border-l-2 pl-3.75 text-sm text-muted-foreground">None.</p>
       </section>
 
       <section class="flex flex-col gap-1.5">
@@ -110,7 +115,7 @@ const aiHint = computed(() =>
           <ExternalLinkIcon class="size-4" aria-hidden="true" />
           References
         </h3>
-        <ul v-if="brief.content.references.length" class="flex flex-col gap-2">
+        <ul v-if="brief.content.references.length" class="ml-1.75 flex flex-col gap-2 border-l-2 pl-3.75">
           <li v-for="r in brief.content.references" :key="r.url" class="flex flex-col">
             <!-- Only http(s) becomes a link: the sender can type any text here, including javascript: -->
             <a
@@ -127,7 +132,7 @@ const aiHint = computed(() =>
             <span v-if="r.note" class="text-sm text-muted-foreground">{{ r.note }}</span>
           </li>
         </ul>
-        <p v-else class="text-sm text-muted-foreground">None.</p>
+        <p v-else class="ml-1.75 border-l-2 pl-3.75 text-sm text-muted-foreground">None.</p>
       </section>
     </CardContent>
   </Card>

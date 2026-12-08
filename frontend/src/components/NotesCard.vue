@@ -6,6 +6,8 @@ import { Button } from '@components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@components/ui/card'
 import { cn } from '@utils/cn'
 
+import MarkdownView from './MarkdownView.vue'
+
 /** `sender` is the sender as the viewer sees them: `you` or their `@username`. */
 const props = defineProps<{ notes: string; links: Array<string>; sender: string }>()
 const expanded = ref(false)
@@ -22,9 +24,7 @@ const long = computed(() => props.notes.length > 400 || props.notes.split('\n').
     </CardHeader>
     <CardContent class="flex flex-col gap-3">
       <div class="flex flex-col items-start gap-1">
-        <p id="notes-text" :class="cn('text-sm whitespace-pre-wrap', long && !expanded && 'line-clamp-8')">
-          {{ notes }}
-        </p>
+        <MarkdownView id="notes-text" :source="notes" :class="cn('text-sm', long && !expanded && 'line-clamp-8')" />
         <Button
           v-if="long"
           variant="link"

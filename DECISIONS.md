@@ -336,3 +336,19 @@ AI involvement levels (use the highest that applies):
 **Why:** The log has to stay where it was written, and the rule forbids moving it. Giving it an ID lets other documents cite it.
 **AI involvement:** Generated, Claude Code (`claude-sonnet-5-5`). It was written as part of D-022.
 **Evidence:** The unnumbered entry above, and D-011.
+
+## D-024 — 2026-12-08 — Markdown in what people write, rendered with markdown-it and DOMPurify
+
+**Decided by:** tmp54
+**Context:** Notes, the brief, questions, answers, restatements and comments were plain text shown with `whitespace-pre-wrap`, so developers could not format code, lists or links. tmp54 asked for Markdown on both sides, using markdown-it. The text is stored as typed and shown with `v-html`, and some of it reaches the brief through the AI from GitHub content that anyone can comment on (D-004), so the rendered HTML has to be safe.
+**Options considered:**
+
+1. **markdown-it with `html: false`, no sanitiser**: + typed HTML stays text and markdown-it checks every link, with nothing else to maintain / − safety rests on markdown-it alone, including any plugin added later
+2. **markdown-it with `html: true`, then DOMPurify**: + authors can use HTML such as `<details>` or `<kbd>` / − DOMPurify's default allowlist keeps `<style>`, `style` attributes, `<form>` and `<input>`, so a brief could restyle the page, hide the AI label or show a fake form unless we maintain our own allowlist
+3. **markdown-it with `html: false`, then DOMPurify**: + the same output as option 1, with a second layer if markdown-it ever lets HTML through / − one more dependency, about 12 KB gzipped
+
+**Decision:** Option 3. `renderMarkdown()` in `src/utils/markdown.ts` is the only renderer. `breaks: true` keeps single newlines as line breaks, the way the plain text showed them. Images are off: there are no uploads (D-003), and an external image can track who reads the page. Only http(s) URLs become links (`isHttpUrl`, the rule for references), and they open in a new tab. Linkify only links URLs that start with a scheme, because file names such as `README.md` and `main.py` end in country domains. Notes, progress, questions, answers, restatements and comments render as Markdown. Decisions, remaining tasks, blockers and gaps are edited one item per line, so each item renders inline Markdown only. The title, references and the AI's misunderstanding list stay plain text. The backend and API are unchanged: they store what was typed.
+**Why:** HTML adds little to a handoff that Markdown can't do, and option 2's risks come from allowing it. We accept a dependency whose output matches option 1 today, as insurance on the app's only `v-html` path.
+**AI involvement:** Recommended, Claude Code (`claude-opus-5-5`). Claude compared the three options and recommended option 3; tmp54 chose it. Claude recommended a plain textarea with a "Markdown supported" hint; tmp54 chose Write and Preview tabs (`MarkdownTextarea.vue`) instead. Claude proposed the field split, `breaks: true` and leaving the prompts alone, which tmp54 accepted, and wrote the frontend, tests and docs.
+**Evidence:** `promptlogs/session-011.md`. `src/utils/__tests__/markdown.test.ts` (escaping, link schemes, images, new tab, file names), `src/components/__tests__/MarkdownTextarea.test.ts` and `src/components/__tests__/BriefView.test.ts`.
+**Consequences:** Existing text, the seed data included, now renders as Markdown, so a line starting with `#` or `*` looks different. The AI prompts stay at v2 and still ask for plain prose; allowing inline code in AI output needs a `draft_brief_v3.md` with prompt-test results. Reopen if people need HTML or images, or before adding a markdown-it plugin.
