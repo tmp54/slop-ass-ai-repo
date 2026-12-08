@@ -66,7 +66,10 @@ describe('QuestionsPanel', () => {
     await w.get('[data-test=start-answer]').trigger('click')
     expect(w.find('#ans-2').exists()).toBe(true)
     await w.get('#ans-2').setValue('draft')
-    await w.get('button[type=button]').trigger('click') // Cancel
+    await w
+      .findAll('button')
+      .find((b) => b.text() === 'Cancel')
+      ?.trigger('click')
     expect(w.find('#ans-2').exists()).toBe(false)
     expect(w.find('[data-test=start-answer]').exists()).toBe(true)
   })

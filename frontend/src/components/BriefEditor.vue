@@ -23,6 +23,7 @@ import { arrayToLines, isGitHubUrl, linesToArray } from '@utils/text'
 import AiLabel from './AiLabel.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import LeaveDialog from './LeaveDialog.vue'
+import MarkdownTextarea from './MarkdownTextarea.vue'
 
 const props = defineProps<{ content: BriefContent; version: number; busy: boolean; source: 'ai' | 'sender' }>()
 const emit = defineEmits<{ save: [BriefContent]; cancel: [] }>()
@@ -106,11 +107,11 @@ function submit() {
         <FieldGroup>
           <Field :data-invalid="!!error">
             <FieldLabel for="b-progress">Progress</FieldLabel>
-            <Textarea
+            <MarkdownTextarea
               id="b-progress"
               v-model="form.progress"
               class="min-h-28"
-              required
+              aria-required="true"
               :aria-invalid="!!error"
               aria-describedby="b-progress-e"
             />
@@ -119,7 +120,7 @@ function submit() {
           <Field v-for="f in listFields" :key="f.key">
             <FieldLabel :for="f.id">{{ f.label }}</FieldLabel>
             <Textarea :id="f.id" v-model="form[f.key]" :aria-describedby="`${f.id}-d`" />
-            <FieldDescription :id="`${f.id}-d`">One per line.</FieldDescription>
+            <FieldDescription :id="`${f.id}-d`">One per line, with inline Markdown.</FieldDescription>
           </Field>
           <FieldSet>
             <FieldLegend>References</FieldLegend>
@@ -179,7 +180,9 @@ function submit() {
           <Field>
             <FieldLabel for="b-gaps">Gaps</FieldLabel>
             <Textarea id="b-gaps" v-model="form.gaps" aria-describedby="b-gaps-d" />
-            <FieldDescription id="b-gaps-d">One per line. Remove the ones you have resolved.</FieldDescription>
+            <FieldDescription id="b-gaps-d">
+              One per line, with inline Markdown. Remove the ones you have resolved.
+            </FieldDescription>
           </Field>
         </FieldGroup>
       </CardContent>

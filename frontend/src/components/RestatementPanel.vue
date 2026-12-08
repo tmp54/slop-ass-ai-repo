@@ -8,13 +8,15 @@ import { Button } from '@components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@components/ui/card'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@components/ui/field'
 import { Spinner } from '@components/ui/spinner'
-import { Textarea } from '@components/ui/textarea'
 import { injectHandoff } from '@composables/useHandoff'
 import { cn } from '@utils/cn'
 import { formatDateTime, formatRelative } from '@utils/date'
 import { scrollToTop } from '@utils/scroll'
 import { actorName } from '@utils/state'
 import { upperFirst } from '@utils/text'
+
+import MarkdownTextarea from './MarkdownTextarea.vue'
+import MarkdownView from './MarkdownView.vue'
 
 const handoff = injectHandoff()
 // `you` for the viewer, `@username` for the other side.
@@ -75,7 +77,7 @@ async function submit() {
             <FieldLabel for="restate-text">
               {{ attempts.length ? 'Write a revised restatement' : 'Restate the next steps in your own words' }}
             </FieldLabel>
-            <Textarea
+            <MarkdownTextarea
               id="restate-text"
               v-model="text"
               class="min-h-32"
@@ -111,7 +113,7 @@ async function submit() {
               </time>
             </span>
           </header>
-          <p class="leading-relaxed whitespace-pre-wrap">{{ r.text }}</p>
+          <MarkdownView :source="r.text" />
 
           <Alert role="note" class="border-ai/20 bg-ai/5 text-ai">
             <SparklesIcon />
@@ -144,8 +146,8 @@ async function submit() {
             <AlertTitle>
               {{ r.response.accepted ? `Confirmed by ${sender}` : `${upperFirst(sender)} requested a revision` }}
             </AlertTitle>
-            <AlertDescription v-if="r.response.comment" class="whitespace-pre-wrap text-foreground">
-              {{ r.response.comment }}
+            <AlertDescription v-if="r.response.comment" class="text-foreground">
+              <MarkdownView :source="r.response.comment" />
             </AlertDescription>
           </Alert>
           <p

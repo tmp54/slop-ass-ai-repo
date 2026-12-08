@@ -40,10 +40,20 @@ describe('BriefView', () => {
       { url: 'javascript:alert(1)', title: 'Design doc', note: null },
     ]
     const w = mountInApp(BriefView, {
-      props: { sender: '@alice', brief: { ...b, content: { ...b.content, references } } },
+      // No gaps: a URL in a gap is linked too
+      props: { sender: '@alice', brief: { ...b, content: { ...b.content, references, gaps: [] } } },
     })
     expect(w.findAll('a').map((a) => a.attributes('href'))).toEqual(['https://github.com/a/b/pull/1'])
     expect(w.text()).toContain('Design doc')
+  })
+
+  it('renders progress as Markdown and list items as inline Markdown', () => {
+    const b = detail().brief!
+    const content = { ...b.content, progress: '**Done**\n\n- one', decisions: ['Keep `retry`'] }
+    const w = mountInApp(BriefView, { props: { sender: '@alice', brief: { ...b, content } } })
+    expect(w.find('.typeset strong').text()).toBe('Done')
+    expect(w.find('.typeset li').text()).toBe('one')
+    expect(w.find('li .typeset code').text()).toBe('retry')
   })
 
   it('says so when the AI flagged no gaps', () => {
