@@ -1,0 +1,15 @@
+# Offline check, no API calls: every case's assertions must accept its good_output and reject its bad_output.
+# `just test` runs it, then echo.py reads the results.
+description: handoff-ai test cases against their good and bad outputs
+prompts:
+  - raw: '{{ good_output | dump }}'
+    label: good
+  - raw: '{{ bad_output | dump }}'
+    label: bad
+providers: [echo]
+defaultTest:
+  options:
+    # Keep a list variable whole: by default promptfoo runs a case once per string in a list, which would hand the
+    # provider `links` as a single URL string
+    disableVarExpansion: true
+tests: file://echo.py:paired_cases

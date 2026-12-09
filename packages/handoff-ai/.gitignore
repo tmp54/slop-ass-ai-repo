@@ -1,0 +1,6 @@
+.venv/
+node_modules/
+# eval outputs (see README: commit a results.json only when a decision or promptlog cites it)
+results.json
+report.html
+.echo/

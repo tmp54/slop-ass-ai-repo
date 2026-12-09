@@ -10,5 +10,5 @@ export default defineConfig({
   },
   sortPackageJson: true,
   htmlWhitespaceSensitivity: 'ignore',
-  ignorePatterns: ['backend/app/ai/prompts/**'],
+  ignorePatterns: ['packages/handoff-ai/src/handoff_ai/prompts/**'],
 })

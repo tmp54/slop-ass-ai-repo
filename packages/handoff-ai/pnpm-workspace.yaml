@@ -1,0 +1,3 @@
+# promptfoo needs esbuild install script (pnpm 12 refuses unapproved build scripts)
+allowBuilds:
+  esbuild: true

@@ -1,6 +1,6 @@
 """Canned AI pipeline so the backend runs and tests pass without an LLM."""
 
-from app.ai.interface import BriefDraft, LinkReference
+from handoff_ai import BriefDraft, LinkReference
 
 
 class StubPipeline:

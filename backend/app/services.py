@@ -6,11 +6,19 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.ai import interface as ai
-from app.ai.interface import BriefDraft
 from app.errors import ApiError
 from app.models import BriefVersion, Confirmation, Handoff, Question, Restatement, Transition, User, utcnow
 from app.schemas import HandoffCreate, is_github_url
-from app.state_machine import Actor, HandoffAction, HandoffEvent, HandoffState, check_action, next_state
+from app.state_machine import (
+    Actor,
+    HandoffAction,
+    HandoffEvent,
+    HandoffState,
+    InvalidTransition,
+    check_action,
+    next_state,
+)
+from handoff_ai import BriefDraft
 
 log = logging.getLogger(__name__)
 
@@ -28,18 +36,27 @@ def get_handoff(db: Session, handoff_id: int, user: User) -> tuple[Handoff, Acto
 def _transition(db: Session, handoff: Handoff, event: HandoffEvent, actor: Actor, target: HandoffState) -> None:
     """Persist a state change and its audit row. Callers must have validated it with next_state."""
     now = utcnow()
+    source = handoff.state
+    # Compare-and-set, like answer_question: if another request changed the state after this one loaded the handoff
+    # (two tabs, both waiting on the AI), this one must not apply too and write a second audit row.
+    changed = db.execute(
+        update(Handoff)
+        .where(Handoff.id == handoff.id, Handoff.state == source)
+        .values(state=target, updated_at=now)
+        .returning(Handoff.id)
+    ).scalar_one_or_none()
+    if changed is None:
+        raise InvalidTransition(f"Cannot '{event}': the handoff changed while this request ran")
     db.add(
         Transition(
             handoff_id=handoff.id,
             event=event,
-            from_state=handoff.state,
+            from_state=source,
             to_state=target,
             actor=actor,
             created_at=now,
         )
     )
-    handoff.state = target
-    handoff.updated_at = now
 
 
 def _touch(handoff: Handoff) -> None:

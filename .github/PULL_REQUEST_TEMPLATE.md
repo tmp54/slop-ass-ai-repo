@@ -13,7 +13,7 @@
 
 - [ ] I read every line of this change myself and can explain it without the AI
 - [ ] Tests added or updated, and all tests pass locally (and in CI, if we have it)
-- [ ] Prompt changed? Before/after results from our prompt test suite are below
+- [ ] Prompt changed? Open the PR as a draft and mark it ready for review when done: the handoff-ai eval then comments `main` and this PR side by side. Check that it names your last commit, and say what it shows
 - Other checks (manual tries, screenshots):
 
 ## Risks and alternatives

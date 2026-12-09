@@ -1,13 +1,19 @@
 """One error shape for every failure: {"error": {"code", "message", "details"}}."""
 
+import logging
+from collections.abc import Awaitable, Callable
+
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.responses import Response
 
-from app.ai.interface import AIPipelineError
 from app.state_machine import ForbiddenActor, InvalidTransition
+from handoff_ai import AIPipelineError
+
+log = logging.getLogger(__name__)
 
 
 class ApiError(Exception):
@@ -18,6 +24,16 @@ class ApiError(Exception):
 def _response(status: int, code: str, message: str, details: object = None) -> JSONResponse:
     body = {'error': {'code': code, 'message': message, 'details': jsonable_encoder(details)}}
     return JSONResponse(status_code=status, content=body)
+
+
+async def catch_unexpected(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+    """Middleware for errors no handler below expects. main.py adds it inside CORS: Starlette's own plain-text 500
+    carries no CORS header, so the browser hides it and the app reports the backend as unreachable."""
+    try:
+        return await call_next(request)
+    except Exception:
+        log.exception('Unexpected error on %s %s', request.method, request.url.path)
+        return _response(500, 'internal_error', 'Unexpected server error')
 
 
 def register_error_handlers(app: FastAPI) -> None:

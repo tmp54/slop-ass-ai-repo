@@ -58,7 +58,7 @@ Open **Move nightly reports to a queue worker** (already completed) and scroll t
 
 ### 5. Optional: a live AI draft (1 min)
 
-Needs `AI_PIPELINE=app.ai.pipeline:Pipeline` and `ANTHROPIC_API_KEY` in `backend/.env`, and a restart. As `alice` click **New handoff**, search for `bob` in **Receiver**, and paste the contents of `backend/tests/ai/sample_note.md` as the notes. Add a public GitHub PR or issue link, then **Create and draft brief**. Expect a few seconds, and gaps such as `content not fetched: <url>` for links that could not be read. Without the real pipeline the brief shows `(stub)` text.
+Needs `AI_PIPELINE=app.ai.pipeline:Pipeline` and `ANTHROPIC_API_KEY` in `backend/.env`, and a restart. As `alice` click **New handoff**, search for `bob` in **Receiver**, and paste the contents of `docs/sample_note.md` as the notes. Add a public GitHub PR or issue link, then **Create and draft brief**. Expect a few seconds, and gaps such as `content not fetched: <url>` for links that could not be read. Without the real pipeline the brief shows `(stub)` text.
 
 ## If something goes wrong
 
