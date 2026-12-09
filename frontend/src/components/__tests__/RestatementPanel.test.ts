@@ -31,6 +31,15 @@ describe('RestatementPanel', () => {
     expect(attempt.get('[data-test=response]').text()).toContain('Write the tests first')
   })
 
+  it('renders misunderstandings as inline Markdown', async () => {
+    const restatements = [
+      { id: 1, brief_version: 1, text: 'Plan', misunderstandings: ['Skips `app/auth.py`'], created_at: at },
+    ]
+    stubFetch({ 'GET /handoffs/1': detail({ role: 'sender', state: 'receiver_restated', restatements }) })
+    const { w } = await mountWithHandoff(RestatementPanel)
+    expect(w.get('[data-test=restatement] li code').text()).toBe('app/auth.py')
+  })
+
   it('says "you" for the viewer and @username for the other side', async () => {
     const restatements = [{ id: 1, brief_version: 1, text: 'Plan', misunderstandings: [], created_at: at }]
     const confirmations = [{ id: 1, restatement_id: 1, accepted: false, comment: null, created_at: at }]
