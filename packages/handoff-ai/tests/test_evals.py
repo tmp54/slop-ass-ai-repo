@@ -9,6 +9,8 @@ import asserts
 import echo
 import fields
 import report
+from handoff_ai import Pipeline
+from tests.test_pipeline import FakeClient, draft, make_fetcher
 
 RESULT = {
     'progress': 'Login page is built.',
@@ -41,12 +43,28 @@ def test_transforms_join_items_one_per_line() -> None:
         ('max_matches', {'field': 'gaps', 'terms': ['?'], 'n': 1}, False),
         ('max_matches', {'field': 'gaps', 'terms': ['SAM'], 'n': 1}, True),
         ('cjk_ratio_min', {'field': 'progress', 'min': 0.5}, False),
+        ('references_have_notes', {'field': 'references'}, False),
     ],
 )
 def test_python_assertions(name: str, config: dict[str, Any], passes: bool) -> None:
     result = getattr(asserts, name)(RESULT, {'config': config})
     assert result['pass'] is passes and result['score'] == (1.0 if passes else 0.0)
     assert passes or result['reason'] != 'Assertion passed'
+
+
+def test_references_have_notes_passes_when_every_reference_has_one() -> None:
+    noted = {'references': [{'url': 'https://github.com/a/b/pull/1', 'note': 'The PR'}]}
+    assert asserts.references_have_notes(json.dumps(noted), {'config': {'field': 'references'}})['pass']
+    assert asserts.references_have_notes({'progress': 'p'}, {'config': {'field': 'references'}})['pass']
+
+
+def test_model_gaps_leave_out_the_gaps_the_pipeline_adds() -> None:
+    url, unfetched = 'https://github.com/o/r/pull/1', 'https://github.com/o/r/pull/2'
+    github = {url: {'kind': 'pull', 'title': 'x', 'body': 'LGTM\U000e0041'}}
+    reply = {**draft(), 'gaps': ['Who owns the rollout?']}
+    brief = Pipeline(client=FakeClient([reply]), fetcher=make_fetcher(github)).draft_brief('n', [url, unfetched])
+    assert len(brief.gaps) == 3  # the model's, the unfetched link's and the hidden characters'
+    assert fields.items(brief.model_dump(), 'model_gaps') == ['Who owns the rollout?']
 
 
 def test_cjk_ratio_counts_letters_only_and_fails_on_empty_text() -> None:

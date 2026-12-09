@@ -129,7 +129,7 @@ const aiHint = computed(() =>
               <span class="sr-only">(opens in a new tab)</span>
             </a>
             <span v-else class="font-medium break-all">{{ r.title || r.url }}</span>
-            <span v-if="r.note" class="text-sm text-muted-foreground">{{ r.note }}</span>
+            <MarkdownView v-if="r.note" :source="r.note" inline class="text-sm text-muted-foreground" />
           </li>
         </ul>
         <p v-else class="ml-1.75 border-l-2 pl-3.75 text-sm text-muted-foreground">None.</p>

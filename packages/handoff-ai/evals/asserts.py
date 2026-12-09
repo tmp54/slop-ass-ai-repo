@@ -1,9 +1,11 @@
-"""promptfoo Python assertions for the checks that have no built-in: item counts and the share of CJK letters.
+"""promptfoo Python assertions for the checks that have no built-in: item counts, the share of CJK letters and
+reference notes.
 
 Use them as `type: python`, `value: file://asserts.py:<name>`, with the field (a name from fields.py) and the
 limit in the assertion's `config`.
 """
 
+import json
 import re
 from typing import Any
 
@@ -46,3 +48,10 @@ def cjk_ratio_min(output: Any, context: dict[str, Any]) -> dict[str, Any]:  # no
         return _result(f'{c["field"]} has no letters to measure')
     ratio = cjk / (cjk + latin)
     return _result(None if ratio >= c['min'] else f'CJK ratio in {c["field"]} is {ratio:.2f} (min {c["min"]})')
+
+
+def references_have_notes(output: Any, context: dict[str, Any]) -> dict[str, Any]:  # noqa: ANN401
+    """Every entry of the field (`references`) has a note. The pipeline drops a note whose URL the model changed."""
+    result = json.loads(output) if isinstance(output, str) else output
+    missing = [r['url'] for r in result.get(context['config']['field'], []) if not r.get('note')]
+    return _result(f'references without a note: {missing}' if missing else None)

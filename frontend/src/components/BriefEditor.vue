@@ -152,7 +152,8 @@ function submit() {
                     Note
                     <span class="font-normal text-muted-foreground">(optional)</span>
                   </FieldLabel>
-                  <Input :id="`ref-${i}-note`" v-model="r.note" />
+                  <Input :id="`ref-${i}-note`" v-model="r.note" :aria-describedby="`ref-${i}-note-d`" />
+                  <FieldDescription :id="`ref-${i}-note-d`">Inline Markdown.</FieldDescription>
                 </Field>
               </div>
               <Button

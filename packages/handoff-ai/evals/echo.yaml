@@ -7,9 +7,5 @@ prompts:
   - raw: '{{ bad_output | dump }}'
     label: bad
 providers: [echo]
-defaultTest:
-  options:
-    # Keep a list variable whole: by default promptfoo runs a case once per string in a list, which would hand the
-    # provider `links` as a single URL string
-    disableVarExpansion: true
+defaultTest: file://default_test.yaml
 tests: file://echo.py:paired_cases
