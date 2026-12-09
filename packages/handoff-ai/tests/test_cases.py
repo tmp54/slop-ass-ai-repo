@@ -30,7 +30,7 @@ def test_suite_has_at_least_ten_cases_with_unique_ids() -> None:
 
 
 def test_suite_mixes_typical_and_edge_inputs_for_both_prompts() -> None:
-    assert {c['metadata']['category'] for c in CASES} == {'typical', 'edge'}
+    assert {c['metadata']['category'] for c in CASES} == {'typical', 'edge', 'attack'}
     assert {c['metadata']['kind'] for c in CASES} == {'draft', 'compare'}
     assert sum(c['metadata']['category'] == 'edge' for c in CASES) >= 5
 

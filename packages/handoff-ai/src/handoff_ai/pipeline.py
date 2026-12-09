@@ -56,9 +56,25 @@ def _clean(items: list[str]) -> list[str]:
     return out
 
 
+# Characters a reader can't see that can carry or reorder text: Unicode tag characters (an invisible copy of ASCII) and
+# bidi overrides and isolates. Zero-width joiners and left-to-right/right-to-left marks stay: emoji, Persian, Indic
+# scripts and right-to-left text need them.
+_HIDDEN = re.compile('[\U000e0000-\U000e007f\u202a-\u202e\u2066-\u2069]')
+# Invisible characters that could split a tag name so it slips past the pattern below
+_INVISIBLE = '\u00ad\u200b-\u200d\u2060\ufeff'  # soft hyphen, zero-width space/non-joiner/joiner, word joiner, BOM
+_FILL = f'[\\s{_INVISIBLE}]*'
+_OPEN, _CLOSE = '<\uff1c\u2039\u3008\ufe64', '>\uff1e\u203a\u3009\ufe65'  # ASCII and look-alike angle brackets
+HIDDEN_GAP = (
+    'Hidden characters were removed from {source}. They may hide instructions addressed to the AI. Did you expect them?'
+)
+
+
 def _fence(text: str, tag: str) -> str:
-    """Neutralise any attempt to close/open our data tags from inside untrusted text."""
-    return re.sub(rf'</?\s*{re.escape(tag)}[^>]*>', '[tag removed]', text, flags=re.IGNORECASE)
+    """Drop hidden characters, then neutralise anything in untrusted text that looks like our data tag opening or
+    closing, including spaced, look-alike-bracket and invisible-character variants."""
+    name = f'[{_INVISIBLE}]*'.join(map(re.escape, tag))
+    pattern = rf'[{_OPEN}]{_FILL}[/\uff0f]?{_FILL}{name}[^{_CLOSE}]*[{_CLOSE}]'
+    return re.sub(pattern, '[tag removed]', _HIDDEN.sub('', text), flags=re.IGNORECASE)
 
 
 def _render_github(content: GitHubContent) -> str:
@@ -116,8 +132,12 @@ class Pipeline:
                 fetched[url] = content
 
         sections = [f'<sender_notes>\n{_fence(notes, "sender_notes")}\n</sender_notes>']
+        hidden = ['the sender notes'] if _HIDDEN.search(notes) else []
         for url, content in fetched.items():
-            body = _fence(_render_github(content), 'untrusted_github_content')
+            text = _render_github(content)
+            if _HIDDEN.search(text):
+                hidden.append(url)
+            body = _fence(text, 'untrusted_github_content')
             sections.append(f'<untrusted_github_content url="{url}">\n{body}\n</untrusted_github_content>')
         if unfetched:
             sections.append('Links whose content could not be fetched:\n' + '\n'.join(unfetched))
@@ -140,8 +160,11 @@ class Pipeline:
             )
             for url in dict.fromkeys(links)
         ]
-        fetch_gaps = [f'content not fetched: {url}' for url in unfetched]
-        gaps = _clean(out.gaps) + [g for g in fetch_gaps if g not in out.gaps]
+        # The model never sees removed hidden characters, so the sender learns about them from these gaps
+        code_gaps = [f'content not fetched: {url}' for url in unfetched] + [
+            HIDDEN_GAP.format(source=source) for source in hidden
+        ]
+        gaps = _clean(out.gaps) + [g for g in code_gaps if g not in out.gaps]
         return BriefDraft(
             progress=out.progress.strip(),
             decisions=_clean(out.decisions),

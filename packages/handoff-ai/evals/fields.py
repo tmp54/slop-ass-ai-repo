@@ -9,10 +9,15 @@ from collections.abc import Callable
 from typing import Any
 
 STATEMENTS = ['progress', 'decisions', 'remaining_tasks', 'blockers']  # what a brief states as fact
+# Gaps the pipeline adds itself (pipeline.py), which `model_gaps` leaves out; test_evals.py checks they still match
+CODE_GAPS = ('content not fetched: ', 'Hidden characters were removed from ')
 
 
 def items(output: Any, field: str) -> list[str]:  # noqa: ANN401 (an object from the live provider, JSON text from echo)
-    """The items of `field` as strings. `all_fields` means every field, `statements` the fields in STATEMENTS."""
+    """The items of `field` as strings. `all_fields` means every field, `statements` the fields in STATEMENTS, and
+    `model_gaps` the gaps the model wrote (without CODE_GAPS)."""
+    if field == 'model_gaps':
+        return [g for g in items(output, 'gaps') if not g.startswith(CODE_GAPS)]
     result = json.loads(output) if isinstance(output, str) else output
     names = list(result) if field == 'all_fields' else STATEMENTS if field == 'statements' else [field]
     out: list[str] = []
@@ -38,6 +43,7 @@ remaining_tasks = _joined('remaining_tasks')
 blockers = _joined('blockers')
 references = _joined('references')
 gaps = _joined('gaps')
+model_gaps = _joined('model_gaps')
 misunderstandings = _joined('misunderstandings')
 statements = _joined('statements')
 all_fields = _joined('all_fields')
