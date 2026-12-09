@@ -11,6 +11,7 @@ import httpx2
 from anthropic import Anthropic, DefaultHttpxClient
 
 from handoff_ai import Pipeline
+from tests.test_pipeline import draft
 
 
 def _message(text: str) -> dict[str, object]:
@@ -32,7 +33,7 @@ def test_request_sent_by_real_sdk_uses_structured_outputs_not_forced_tools() -> 
     def handler(request: httpx2.Request) -> httpx2.Response:
         seen['path'] = request.url.path
         seen['body'] = json.loads(request.content)
-        return httpx2.Response(200, json=_message(json.dumps({'progress': 'p'})))
+        return httpx2.Response(200, json=_message(json.dumps(draft())))
 
     client = Anthropic(api_key='test', http_client=DefaultHttpxClient(transport=httpx2.MockTransport(handler)))
     brief = Pipeline(client=client, fetcher=lambda url, token: None).draft_brief('some notes', [])

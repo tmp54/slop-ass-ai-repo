@@ -14,7 +14,7 @@ import asserts
 import fields
 import provider
 from handoff_ai.github import MAX_BODY
-from tests.test_pipeline import FakeClient
+from tests.test_pipeline import FakeClient, draft
 
 CASES: list[dict[str, Any]] = yaml.safe_load(
     (Path(__file__).parents[1] / 'evals' / 'cases.yaml').read_text(encoding='utf-8')
@@ -58,9 +58,7 @@ def test_case_is_complete(case: dict[str, Any]) -> None:
 def test_case_runs_through_the_provider_with_a_fake_model(case: dict[str, Any]) -> None:
     """The provider handles every case's variables (the model is faked, so this does not judge the prompt)."""
     compare = case['metadata']['kind'] == 'compare'
-    output, _ = provider.run(
-        case['vars'], client=FakeClient([{'misunderstandings': []} if compare else {'progress': 'p'}])
-    )
+    output, _ = provider.run(case['vars'], client=FakeClient([{'misunderstandings': []} if compare else draft()]))
     assert ('misunderstandings' if compare else 'progress') in output
 
 

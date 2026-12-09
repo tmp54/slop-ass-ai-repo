@@ -20,8 +20,8 @@ After changing `packages/handoff-ai/pyproject.toml`, run `uv lock` in both `pack
 `src/handoff_ai/prompts/` holds every version of each prompt (`draft_brief_v1.md`, `draft_brief_v2.md`, …). The constants in `prompts/__init__.py` name the active version of each, plus the model and `max_tokens` they were tuned with:
 
 ```python
-DRAFT_BRIEF_VERSION = 'draft_brief_v2'
-COMPARE_RESTATEMENT_VERSION = 'compare_restatement_v2'
+DRAFT_BRIEF_VERSION = 'draft_brief_v3'
+COMPARE_RESTATEMENT_VERSION = 'compare_restatement_v3'
 MODEL = 'claude-sonnet-5-5'
 MAX_TOKENS = 4096
 ```
@@ -35,6 +35,8 @@ The package's own `version` in `pyproject.toml` never changes: the backend insta
 1. Add `*_vN.md` next to the old version (never edit a version in place) and point the constant at it.
 2. Open a PR. CI evaluates `main` and the PR side by side and comments the result (below). If a case exposes the failure that motivated the change, add it to `evals/cases.yaml` in the same PR: the `main` side runs the PR's cases too, so the comment shows the failure on `main` and the fix on the PR.
 3. Record the change in `DECISIONS.md` (`AI_GUIDELINES.md` asks for an entry on every prompt version bump), citing the eval run. A run that a decision or promptlog cites gets its `results.json` committed to `evals/history/`, because CI artifacts expire after 90 days.
+
+The reply models in `pipeline.py` (`DraftOutput`, `ComparisonOutput`) own the structure of the model's reply: their JSON schema is sent as `output_config.format`. What each field means lives in the prompt, in a `Fields` list with one ``- `name`: `` bullet per top-level field, so a wording change is always a new version. The models carry no docstrings or `Field(description=...)`, because those reach the model through the schema. `tests/test_prompts.py` fails when a prompt's `Fields` list and its model disagree (D-026).
 
 oxfmt skips `src/handoff_ai/prompts/`: reformatting a prompt changes model input without a version bump.
 

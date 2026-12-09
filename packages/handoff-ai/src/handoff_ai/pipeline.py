@@ -9,7 +9,7 @@ from collections.abc import Callable
 from typing import Any
 
 import anthropic
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, ValidationError
 
 from handoff_ai.github import GitHubContent, fetch_github_content
 from handoff_ai.interface import AIPipelineError, BriefDraft, LinkReference
@@ -20,24 +20,29 @@ log = logging.getLogger(__name__)
 MAX_QUESTIONS = 10
 
 
+# The reply models below are the single source of the reply's structure (D-026): their JSON schema goes to the
+# model as `output_config.format`. They own structure only. What each field means lives in the active prompt's
+# `Fields` list, so a wording change is a new prompt version. Keep docstrings and `Field(description=...)` off
+# them: both reach the model through the schema.
+
+
 class ReferenceNote(BaseModel):
     url: str
     note: str
 
 
+# What the model must return. References and fetch gaps are merged in by code.
 class DraftOutput(BaseModel):
-    """What the LLM must return. References/fetch gaps are merged in by code."""
-
     progress: str
-    decisions: list[str] = Field(default_factory=list)
-    remaining_tasks: list[str] = Field(default_factory=list)
-    blockers: list[str] = Field(default_factory=list)
-    reference_notes: list[ReferenceNote] = Field(default_factory=list)
-    gaps: list[str] = Field(default_factory=list)
+    decisions: list[str]
+    remaining_tasks: list[str]
+    blockers: list[str]
+    reference_notes: list[ReferenceNote]
+    gaps: list[str]
 
 
 class ComparisonOutput(BaseModel):
-    misunderstandings: list[str] = Field(default_factory=list)
+    misunderstandings: list[str]
 
 
 def _clean(items: list[str]) -> list[str]:
