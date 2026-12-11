@@ -72,12 +72,12 @@ For **each** pull request, in plan order:
 4. **Review and merge** (the reviewer on screen approves, with at least one real comment if they have one)
 5. **Run the tests and the app again on `main`**. Only then go to the next one
 
-| #   | PR  | Conflicts? (where)     | How we resolved them | Tests after merge (pass / fail) | App runs on `main`? |
-| --- | --- | ---------------------- | -------------------- | ------------------------------- | ------------------- |
-| 1   | 31  | no                     | Don't need           | pass                            | yes                 |
-| 2   | 36  | no(we rebased locally) | Don't need           | pass                            | yes                 |
-| 3   |     |                        |                      |                                 |                     |
-| 4   |     |                        |                      |                                 |                     |
+| #   | PR  | Conflicts? (where)                                    | How we resolved them | Tests after merge (pass / fail) | App runs on `main`? |
+| --- | --- | ----------------------------------------------------- | -------------------- | ------------------------------- | ------------------- |
+| 1   | 31  | no                                                    | Don't need           | pass                            | yes                 |
+| 2   | 36  | not merged on 12/02 (see the correction under Part 4) | n/a                  | n/a                             | n/a                 |
+| 3   |     |                                                       |                      |                                 |                     |
+| 4   |     |                                                       |                      |                                 |                     |
 
 **If something breaks on `main`:** stop merging. Fix it now (one small PR), or revert the last merge (`git revert -m 1 <merge commit>`) and write down why. Do not stack more merges on a broken `main`.
 
@@ -108,6 +108,8 @@ Fix small README gaps now. Anything bigger becomes an issue.
 **Add the outcome under the steward's merge plan in `DECISIONS.md`:**
 
 > **Outcome (2026/12/02):** merged #31, #36; closed #__ because __. Conflicts in __, resolved by __. Fresh-clone test by mace6728 : worked `main` is green . Left for after CP2: issues #16, #22.
+>
+> **Correction (2026-12-07):** the line above was wrong about #36. #36 (accounts) was not merged into `main` on 2026-12-02; it merged on 2026-12-07 (merge commit `58e8912`). #37 ("Auth final touch") was merged on 2026-12-02, but into the `feat/auth-login-register` branch, not `main`. So on 2026-12-02 only #31 was merged, and the fresh-clone test and the "App runs on `main`" results apply to `main` without accounts. They have not been repeated since accounts landed. The original text is kept above so the correction is visible.
 
 **Team check** (honestly, in a line each):
 
