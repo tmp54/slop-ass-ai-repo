@@ -146,7 +146,7 @@ async function submit() {
             <AlertTitle>
               {{ r.response.accepted ? `Confirmed by ${sender}` : `${upperFirst(sender)} requested a revision` }}
             </AlertTitle>
-            <AlertDescription v-if="r.response.comment" class="text-foreground">
+            <AlertDescription v-if="r.response.comment">
               <MarkdownView :source="r.response.comment" />
             </AlertDescription>
           </Alert>

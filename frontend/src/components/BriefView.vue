@@ -64,7 +64,7 @@ const aiHint = computed(() =>
         <AlertTitle>
           {{ brief.content.gaps.length }} gap{{ brief.content.gaps.length === 1 ? '' : 's' }} flagged by the AI
         </AlertTitle>
-        <AlertDescription class="text-foreground">
+        <AlertDescription>
           <ul class="flex list-disc flex-col gap-1 pl-5">
             <li v-for="(g, i) in brief.content.gaps" :key="i" class="break-words">
               <strong v-if="unfetched(g)" class="font-medium">Link content could not be fetched.</strong>
