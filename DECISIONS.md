@@ -150,6 +150,8 @@ AI involvement levels (use the highest that applies):
 
 ## D-011 — 2026-11-30 — Code steward rotation
 
+**Superseded by:** D-028
+
 **What:** mace6728 is the code steward for the team.
 **Why:** regular change
 
@@ -395,3 +397,12 @@ For option 1 we compared how the code reaches the backend on Linux, macOS and Wi
 - A change to the package's output schema changes the API, so `backend.yml` also runs on the package's paths and the change needs `just openapi`.
 - Not adopted from promptfoo's CI guide: `promptfoo redteam` (some of its probe generation can run on promptfoo's servers, and it overlaps with the injection cases D6, D8 and C10), scheduled evals, and a matrix across models (against the model fixed for each version). Each adds API cost and a trigger nobody asked for.
 - Reopen if the evals don't fit in 10 minutes, if run-to-run variance makes the PR comment noise, or if the PyPI wrapper learns to use pnpm.
+
+## D-028 — 2026-12-15 — Rotate the CP3 code steward role to currychang13
+
+**Decided by:** currychang13
+**Context:** D-011 assigned the role to mace6728. CP2 feedback identified self-merges and approvals that gave little detail about what the reviewer checked.
+**Decision:** currychang13 takes over as code steward for the current CP3 rotation.
+**Why:** Assigning a named steward now gives contributors a point of contact for review while the CP3 refinements are in progress.
+**Consequences:** currychang13 will coordinate review of incoming changes and request another teammate’s review on their own PRs. Links to substantive review comments will provide evidence of the work during this rotation.
+**AI involvement:** Codex drafted the entry at currychang13’s request.
