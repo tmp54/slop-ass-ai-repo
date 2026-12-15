@@ -101,6 +101,8 @@ Someone who is **not** the steward:
 
 Fix small README gaps now. Anything bigger becomes an issue.
 
+> **Correction (2026-12-15):** the instruction above asks for someone who is not the steward, but the table names `mace6728`, who is the code steward from 2026-11-30 (D-011). mace6728 confirms they ran this check, so it was run by the steward and was not independent. It has not been repeated by a non-steward.
+
 ---
 
 ## Part 4 ★ | Record the outcome (5 min)
@@ -109,7 +111,7 @@ Fix small README gaps now. Anything bigger becomes an issue.
 
 > **Outcome (2026/12/02):** merged #31, #36; closed #__ because __. Conflicts in __, resolved by __. Fresh-clone test by mace6728 : worked `main` is green . Left for after CP2: issues #16, #22.
 >
-> **Correction (2026-12-07):** the line above was wrong about #36. #36 (accounts) was not merged into `main` on 2026-12-02; it merged on 2026-12-07 (merge commit `58e8912`). #37 ("Auth final touch") was merged on 2026-12-02, but into the `feat/auth-login-register` branch, not `main`. So on 2026-12-02 only #31 was merged, and the fresh-clone test and the "App runs on `main`" results apply to `main` without accounts. They have not been repeated since accounts landed. The original text is kept above so the correction is visible.
+> **Correction (2026-12-07):** the line above was wrong about #36. #36 (accounts) was not merged into `main` on 2026-12-02; it merged on 2026-12-07 (merge commit `58e8912`). #37 ("Auth final touch") was merged on 2026-12-02, but into the `feat/auth-login-register` branch, not `main`. So on 2026-12-02 only #31 was merged, and the fresh-clone test and the "App runs on `main`" results apply to `main` without accounts. They were not repeated on `main` after accounts landed. The only later fresh-clone run on record is PR #43, which reports backend 169 passed and 18 skipped, and `mise run setup`, `seed` and `dev` working, from a fresh clone of its branch merged with `main` after #36. Its description does not name the commit. Current counts, with the command and commit, are in section 1 of [final_report.md](final_report.md). The original text is kept above so the correction is visible.
 
 **Team check** (honestly, in a line each):
 
@@ -128,6 +130,6 @@ Fix small README gaps now. Anything bigger becomes an issue.
 ☑ All four of us were there
 ☑ Every open PR was merged or closed with a reason
 ☑ Tests and the app were run on `main` after each merge
-☑ Someone other than the steward ran the fresh-clone test
+☐ Someone other than the steward ran the fresh-clone test (corrected on 2026-12-15: the steward ran it, see Part 3)
 ☑ The outcome is written under the merge plan
 ☑ This worksheet is saved as `docs/merge_day.md`
