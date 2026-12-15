@@ -10,7 +10,8 @@ Copy this file to `sessions/pair-NN.md` and fill it in during and right after th
 
 ## Handoff 1 (sender P1, receiver P2)
 
-- **Release time and first restatement time:**
+- **Start ("go"), draft or filled-in issue ready, release, first restatement** (times, so that sender preparation and review and the receiver's time can be worked out):
+- **Sender preparation and review, in seconds** (`app_times.py` gives the AI wait and the review for the tool):
 - **Interruptions or help given** (what, when, how long):
 - **Questions asked** (count, and each one in a few words):
 - **Where people hesitated, what they misread** (tool or baseline screens, in the order it happened):

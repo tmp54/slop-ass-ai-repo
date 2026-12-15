@@ -1,1 +1,1 @@
-pair,handoff_no,condition,task,facts_correct,time_seconds,interruptions,questions,completed_without_help,confidence,notes
+pair,handoff_no,condition,task,facts_correct,time_seconds,sender_prep_seconds,sender_review_seconds,interruptions,questions,completed_without_help,confidence,notes
