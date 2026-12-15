@@ -20,12 +20,13 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import auth, services
-from app.ai.interface import BriefDraft, LinkReference, get_pipeline
+from app.ai.interface import get_pipeline
 from app.config import get_settings
 from app.db import SessionLocal
 from app.models import Handoff, User
 from app.schemas import HandoffCreate
 from app.state_machine import Actor
+from handoff_ai import BriefDraft, LinkReference
 
 # Demo accounts: alice hands work over to bob in every demo handoff. Fixed and public on purpose: this is
 # sample data for a local demo, never a place for a real password.

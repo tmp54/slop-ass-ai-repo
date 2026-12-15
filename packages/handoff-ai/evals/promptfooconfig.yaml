@@ -1,0 +1,16 @@
+# The live eval: every case in cases.yaml through the real pipeline and the active prompt versions.
+# Run it with `just eval` from packages/handoff-ai/ (needs ANTHROPIC_API_KEY in .env). See ../README.md.
+description: handoff-ai active prompt versions
+prompts:
+  # provider.py builds the real request itself, so this text is never sent
+  - raw: active prompt versions
+    label: handoff-ai
+providers:
+  - id: file://provider.py
+    label: pipeline
+defaultTest:
+  options:
+    # Keep a list variable whole: by default promptfoo runs a case once per string in a list, which would hand the
+    # provider `links` as a single URL string
+    disableVarExpansion: true
+tests: file://cases.yaml

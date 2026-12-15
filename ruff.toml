@@ -1,0 +1,27 @@
+# Shared by backend/ and packages/handoff-ai/: each runs ruff from its own folder and finds this file.
+line-length = 120
+# Read from requires-python only when the pyproject sits next to this file, so set it here (both projects: >=3.15)
+target-version = "py315"
+# Where first-party imports live, relative to this file: app and tests (backend), handoff_ai, tests and the eval
+# scripts (package)
+src = ["backend", "packages/handoff-ai", "packages/handoff-ai/src", "packages/handoff-ai/evals"]
+
+[format]
+quote-style = "single"
+
+[lint]
+select = [
+  "E", # All errors
+  "F", # All pyflakes codes
+  "I", # All import-related codes
+  "UP", # All unused codes
+  "B", # All flake8-bugbear codes
+  "SIM", # All flake8-simplify codes
+  "ANN", # All flake8-annotations codes
+  "PYI", # All flake8-pyi codes
+  "PGH003", # All flake8-pyproject codes
+]
+preview = true
+
+[lint.isort]
+known-third-party = ["alembic"] # backend/alembic/ holds migrations, not the alembic package

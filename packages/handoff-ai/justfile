@@ -1,0 +1,43 @@
+# promptfoo: failing cases report without failing the run (CI fails only on errored rows, see evals/report.py),
+# and nothing is sent to promptfoo: no telemetry, no update check, no sharing (D-025)
+export PROMPTFOO_FAILED_TEST_EXIT_CODE := "0"
+export PROMPTFOO_DISABLE_TELEMETRY := "1"
+export PROMPTFOO_DISABLE_UPDATE := "1"
+
+# Check for lint errors
+lint:
+    uv run ruff check .
+
+# Fix lint errors automatically
+lint-fix:
+    uv run ruff check --fix .
+
+# Check code formatting
+format:
+    uv run ruff format --check .
+
+# Format code
+format-fix:
+    uv run ruff format .
+
+# Check types (ty finds this package's .venv only through uv run)
+typecheck:
+    uv run ty check --extra-search-path evals src tests evals
+
+# Run the unit tests, then the offline echo check: every case accepts its good output and rejects its bad one
+test:
+    uv run pytest
+    uv run pnpm exec promptfoo eval -c evals/echo.yaml --no-cache --no-share --no-table --no-progress-bar -o .echo/results.json
+    uv run python evals/echo.py .echo/results.json
+
+# Run the live eval against the model (needs ANTHROPIC_API_KEY in .env; costs money). CI adds --repeat 3
+# Arguments go through "$@" unchanged, so `just eval --filter-pattern "D3|D4"` keeps the regex out of the shell
+[positional-arguments]
+eval *args:
+    uv run pnpm exec promptfoo eval -c evals/promptfooconfig.yaml --no-cache --no-share "$@"
+
+# Run all checks without modifying files
+check: format lint typecheck test
+
+# Fix lint errors, then format code
+fix: lint-fix format-fix

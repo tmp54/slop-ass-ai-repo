@@ -8,4 +8,9 @@ export default {
     'uv run --directory backend ruff format',
     () => 'just --justfile backend/justfile typecheck',
   ],
+  'packages/handoff-ai/**/*.py': [
+    'uv run --directory packages/handoff-ai ruff check --fix',
+    'uv run --directory packages/handoff-ai ruff format',
+    () => 'just --justfile packages/handoff-ai/justfile typecheck',
+  ],
 }

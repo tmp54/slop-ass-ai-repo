@@ -7,18 +7,26 @@ python = "3.15"
 shellcheck = "latest"
 uv = "latest"
 
+[env]
+PROMPTFOO_DISABLE_TELEMETRY = 1
+PROMPTFOO_DISABLE_UPDATE = 1
+
 [settings]
 python.uv_venv_auto = "create|source"
 minimum_release_age = "7d"
+lockfile = true
 
 [tasks.setup]
-description = "Install dependencies, create backend/.env and migrate the database"
+description = "Install dependencies, create backend/.env and packages/handoff-ai/.env, and migrate the database"
 run = [
   "pnpm install",
   "pnpm --dir frontend install",
   "test -f backend/.env || cp backend/.env.example backend/.env",
   "cd backend && uv sync",
   "cd backend && uv run alembic upgrade head",
+  "pnpm --dir packages/handoff-ai install",
+  "test -f packages/handoff-ai/.env || cp packages/handoff-ai/.env.example packages/handoff-ai/.env",
+  "cd packages/handoff-ai && uv sync",
 ]
 
 [tasks.dev]

@@ -8,12 +8,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@comp
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@components/ui/empty'
 import { Field, FieldError, FieldLabel } from '@components/ui/field'
 import { Spinner } from '@components/ui/spinner'
-import { Textarea } from '@components/ui/textarea'
 import { injectHandoff } from '@composables/useHandoff'
 import { formatDateTime, formatRelative } from '@utils/date'
 import { scrollToTop } from '@utils/scroll'
 import { actorName } from '@utils/state'
 import { upperFirst } from '@utils/text'
+
+import MarkdownTextarea from './MarkdownTextarea.vue'
+import MarkdownView from './MarkdownView.vue'
 
 const handoff = injectHandoff()
 const isReceiver = computed(() => handoff.detail?.role === 'receiver')
@@ -123,7 +125,7 @@ function stopAnswer(id: number) {
           >
             <div class="flex flex-wrap items-start justify-between gap-2">
               <div class="flex min-w-0 flex-col gap-0.5">
-                <p :id="`q-${q.id}-text`" class="font-medium whitespace-pre-wrap">{{ q.text }}</p>
+                <MarkdownView :id="`q-${q.id}-text`" :source="q.text" class="font-medium" />
                 <p class="text-xs text-muted-foreground">
                   {{ upperFirst(receiver) }} asked
                   <time :datetime="q.created_at" :title="formatDateTime(q.created_at)">
@@ -142,7 +144,7 @@ function stopAnswer(id: number) {
             <div v-if="q.answer !== null" class="flex gap-2">
               <CornerDownRightIcon class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <div class="flex min-w-0 flex-col gap-0.5">
-                <p class="text-sm whitespace-pre-wrap">{{ q.answer }}</p>
+                <MarkdownView :source="q.answer" class="text-sm" />
                 <p v-if="q.answered_at" class="text-xs text-muted-foreground">
                   {{ upperFirst(sender) }} answered
                   <time :datetime="q.answered_at" :title="formatDateTime(q.answered_at)">
@@ -155,7 +157,7 @@ function stopAnswer(id: number) {
               <form v-if="answering.has(q.id)" @submit.prevent="answer(q.id)">
                 <Field :data-invalid="!!answerErrors[q.id]">
                   <FieldLabel :for="`ans-${q.id}`">Your answer</FieldLabel>
-                  <Textarea
+                  <MarkdownTextarea
                     :id="`ans-${q.id}`"
                     v-model="answers[q.id]"
                     :aria-invalid="!!answerErrors[q.id]"
@@ -193,7 +195,7 @@ function stopAnswer(id: number) {
         <form v-if="handoff.can('ask_question') || sending === 'ask'" class="border-t pt-4" @submit.prevent="ask">
           <Field :data-invalid="!!askError">
             <FieldLabel for="q-new">Ask {{ sender }} a question</FieldLabel>
-            <Textarea
+            <MarkdownTextarea
               id="q-new"
               v-model="text"
               placeholder="e.g. Is the retry logic in the PR final, or still under review?"

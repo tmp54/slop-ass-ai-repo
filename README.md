@@ -34,7 +34,7 @@ You need `git` and a POSIX shell (macOS, Linux or WSL). Everything else is insta
 
 ```bash
 mise trust && mise install   # the pinned tools (Node, pnpm, Python, uv, just, ...)
-mise run setup               # install dependencies, create backend/.env, migrate the database
+mise run setup               # install dependencies, create the .env files, migrate the database
 mise run seed                # optional: load two demo accounts (alice, bob) and three demo handoffs
 mise run dev                 # backend on :8000, frontend on http://localhost:5173
 ```
@@ -47,21 +47,22 @@ With `mise run dev` running:
 
 - `curl http://localhost:8000/health` returns `{"status":"ok"}`, and the API docs are at http://localhost:8000/docs.
 - http://localhost:5173 shows the sign-in page. After `mise run seed`, sign in as `alice` (password `demo-password`) and the list shows three demo handoffs. `bob` is the receiver of the same handoffs. Without the seed, choose **Create an account** instead.
-- In a second terminal, `pnpm test` from the repo root runs the backend and frontend tests. They never call the real AI and need no keys.
+- In a second terminal, `pnpm test` from the repo root runs the backend, frontend and handoff-ai tests. They never call the real AI and need no keys.
 
 ## Repository layout
 
-| Path                                 | What is there                                                                                                                       |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `backend/app/`                       | FastAPI app: `routes.py` → `services.py` → `state_machine.py`, `views.py` (role-based visibility), `schemas.py`, `models.py`        |
-| `backend/app/ai/`                    | AI pipeline: `interface.py` (contract), `stub.py`, `pipeline.py` (Anthropic), `github.py`, versioned `prompts/`                     |
-| `backend/alembic/`, `backend/tests/` | Database migrations, and the pytest suite (`tests/ai/` covers the AI pipeline)                                                      |
-| `backend/openapi.json`               | The API contract. The frontend client is generated from it; regenerate with `just openapi` in `backend/` after an API change        |
-| `frontend/src/`                      | Vue app: `views/`, `components/` (shadcn-vue in `components/ui/`), `composables/`, `stores/`, `api/` (`generated/` is orval output) |
-| `docs/`                              | Demo script, configuration, deployment and the course documents                                                                     |
-| `DECISIONS.md`, `GLOSSARY.md`        | Numbered design decisions (D-NNN) and the domain terms used in code and docs                                                        |
-| `promptlogs/`, `AI_GUIDELINES.md`    | Logs of AI-assisted sessions and the rules for recording them                                                                       |
-| `.github/workflows/`                 | CI: one workflow each for the root, backend and frontend                                                                            |
+| Path                                 | What is there                                                                                                                                                      |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `backend/app/`                       | FastAPI app: `routes.py` → `services.py` → `state_machine.py`, `views.py` (role-based visibility), `schemas.py`, `models.py`                                       |
+| `backend/app/ai/`                    | The backend's side of the AI: `interface.py` (picks the pipeline from `AI_PIPELINE`), `stub.py`, `pipeline.py` (the real one, set up from backend settings)        |
+| `packages/handoff-ai/`               | The AI itself, installed by the backend: the versioned prompts, the Claude pipeline, the GitHub fetcher, the contract, and the promptfoo eval of the prompts       |
+| `backend/alembic/`, `backend/tests/` | Database migrations, and the pytest suite (the AI pipeline's tests are in `packages/handoff-ai/`)                                                                  |
+| `backend/openapi.json`               | The API contract. The frontend client is generated from it; regenerate with `just openapi` in `backend/` after an API change                                       |
+| `frontend/src/`                      | Vue app: `views/`, `components/` (shadcn-vue in `components/ui/`), `composables/`, `stores/`, `api/` (`generated/` is orval output)                                |
+| `docs/`                              | Demo script, configuration, deployment and the course documents                                                                                                    |
+| `DECISIONS.md`, `GLOSSARY.md`        | Numbered design decisions (D-NNN) and the domain terms used in code and docs                                                                                       |
+| `promptlogs/`, `AI_GUIDELINES.md`    | Logs of AI-assisted sessions and the rules for recording them                                                                                                      |
+| `.github/workflows/`                 | CI: one workflow each for the root, backend, frontend and handoff-ai, plus `handoff-ai-eval.yml`, the prompt eval, run when a prompt PR is marked ready for review |
 
 ## Setup
 
@@ -83,7 +84,7 @@ pnpm install    # oxlint, oxfmt, lint-staged, concurrently, the skills CLI, and 
 pnpm exec skills experimental_install --agent claude-code codex   # shared AI agent skills, from skills-lock.json
 ```
 
-The root and `frontend/` are separate pnpm projects (not a workspace), so each needs its own `pnpm install`.
+The root, `frontend/` and `packages/handoff-ai/` are separate pnpm projects (not a workspace), so each needs its own `pnpm install`.
 
 The agent skills aren't committed, only pinned in `skills-lock.json`. Run the install again after the lock file changes. It puts them in `.agents/skills/` for Codex and links them into `.claude/skills/` for Claude Code (see `AI_GUIDELINES.md`).
 
@@ -114,6 +115,20 @@ pnpm test        # Vitest (VITE_TEST_BACKEND_URL=http://localhost:8000 also runs
 pnpm build
 ```
 
+### 5. handoff-ai
+
+The AI package the backend installs: prompts, the Claude pipeline, and the promptfoo eval of the prompts. `backend`'s `uv sync` already installs it; this is for working on it.
+
+```bash
+cd packages/handoff-ai
+uv sync
+pnpm install       # promptfoo
+just check         # format, lint, typecheck, pytest and the offline eval check
+just eval          # the live eval: needs ANTHROPIC_API_KEY in packages/handoff-ai/.env, costs money
+```
+
+More in `packages/handoff-ai/README.md`.
+
 ## Using the real AI
 
 By default the backend returns canned `(stub)` text. To use the Anthropic-backed pipeline, set these in `backend/.env` and restart the backend:
@@ -124,7 +139,7 @@ ANTHROPIC_API_KEY=<your key>
 GITHUB_TOKEN=<optional: read-only token; avoids rate limits and allows private repos>
 ```
 
-If the key is missing or the call fails, drafting returns 502 `ai_unavailable`, the handoff stays `submitted`, and the sender can retry. Nothing is lost. Details, the opt-in live test and every other variable: [backend/README.md](backend/README.md) and [docs/configuration.md](docs/configuration.md). Never commit `.env`.
+If the key is missing or the call fails, drafting returns 502 `ai_unavailable`, the handoff stays `submitted`, and the sender can retry. Nothing is lost. Details and every other variable: [backend/README.md](backend/README.md) and [docs/configuration.md](docs/configuration.md). Never commit `.env`.
 
 ## Troubleshooting
 
