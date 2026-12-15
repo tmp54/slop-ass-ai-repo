@@ -150,8 +150,6 @@ AI involvement levels (use the highest that applies):
 
 ## D-011 — 2026-11-30 — Code steward rotation
 
-**Superseded by:** D-028
-
 **What:** mace6728 is the code steward for the team.
 **Why:** regular change
 
