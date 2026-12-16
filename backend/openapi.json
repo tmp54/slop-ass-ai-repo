@@ -2088,6 +2088,30 @@
             "type": "integer",
             "title": "Question Count"
           },
+          "unanswered_count": {
+            "type": "integer",
+            "title": "Unanswered Count"
+          },
+          "last_event": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HandoffEvent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_actor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Actor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "role": {
             "$ref": "#/components/schemas/Actor"
           },
@@ -2184,6 +2208,9 @@
           "title",
           "state",
           "question_count",
+          "unanswered_count",
+          "last_event",
+          "last_actor",
           "role",
           "sender",
           "receiver",
@@ -2228,6 +2255,30 @@
             "type": "integer",
             "title": "Question Count"
           },
+          "unanswered_count": {
+            "type": "integer",
+            "title": "Unanswered Count"
+          },
+          "last_event": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HandoffEvent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_actor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Actor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "role": {
             "$ref": "#/components/schemas/Actor"
           },
@@ -2254,6 +2305,9 @@
           "title",
           "state",
           "question_count",
+          "unanswered_count",
+          "last_event",
+          "last_actor",
           "role",
           "sender",
           "receiver",

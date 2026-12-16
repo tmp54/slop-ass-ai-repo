@@ -13,11 +13,15 @@ _RECEIVER_VISIBLE = {
 
 
 def summary(handoff: Handoff, role: Actor) -> HandoffSummary:
+    last = handoff.transitions[-1] if handoff.transitions else None
     return HandoffSummary(
         id=handoff.id,
         title=handoff.title,
         state=handoff.state,
         question_count=len(handoff.questions),
+        unanswered_count=sum(1 for q in handoff.questions if q.answer is None),
+        last_event=last.event if last else None,
+        last_actor=last.actor if last else None,
         role=role,
         sender=handoff.sender.username if handoff.sender else '',
         receiver=handoff.receiver.username if handoff.receiver else '',
