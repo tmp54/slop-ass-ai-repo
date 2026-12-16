@@ -12,7 +12,7 @@ People are named P1 to P6. The real names are held by the team and are not in th
 - **Participants.** Six classmates of the team's members. None of them is a member of the team.
 - **AI.** The app used the built-in stub. It returns the same placeholder draft whatever the notes say (text starting "(stub)") and, for a restatement, the single comment "(stub) Restatement was not analysed". No real AI drafting or comparison took place.
 - **Times.** mace6728 recorded the times by hand.
-- **Scoring.** Each restatement was scored for the five facts in the answer key by the person who organised the sessions. It was not blind and not scored by an independent person.
+- **Scoring.** Each restatement was scored for the five facts in the answer key by mace6728. It was not blind, and mace6728 is a member of the team that wrote the answer key and built the tool, so it was not scored independently.
 
 ## The six handoffs
 
@@ -38,7 +38,7 @@ H is the handoff number in the app. Condition is the condition of the handoff, a
 - **No spread.** All six restatements stated all five facts. All six also restated a distractor from the notes (the SDK against signed HTTP, hand-written cursor code, the palette, the empty state). The senders' briefs stayed close to their notes, so the restatements are close to copies of the brief. A score that cannot go any higher cannot show a difference.
 - **Short times.** The receiver times of 8, 16 and 19 seconds are for receivers whose restatements were close to copies of the brief. They do not show how long a real handoff takes.
 - **One participant asked a question.** P4 asked who owns the nightly export job and whether there is a date for removing `page=`. The answer was that nobody knows.
-- **Not independent.** The scoring was done by the person who organised the sessions, using a key written by the team.
+- **Not independent.** The scoring was done by mace6728, a member of the team, using a key written by the team.
 
 ## What each person said and did
 

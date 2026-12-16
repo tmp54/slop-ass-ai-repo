@@ -143,15 +143,13 @@ None of this shows the tool reduces the collaboration problem. That is what the 
 
 ### Study protocol
 
-**What we ran.** On 2026-12-16, six people in three pairs each did two handoffs and swapped roles, so every person sent one handoff and received one. They used the web app themselves, without a facilitator guiding them, on `d894306` (`main` as of 2026-12-07). The tasks were A (move profile photo uploads to object storage) and B (cursor paging for the audit-log API) from the study kit, each with a planted trap. mace6728 recorded the times by hand. The participants were six classmates of the team's members, none of them on the team. The restatements were scored against the five-fact answer key by the person who organised the sessions. The app used the built-in stub AI, which returns a fixed placeholder draft and a fixed "not analysed" comparison, so no real AI drafting or comparison was exercised.
+**What we ran.** On 2026-12-16, six people in three pairs each did two handoffs and swapped roles, so every person sent one handoff and received one. They used the web app themselves, without a facilitator guiding them, on `d894306` (`main` as of 2026-12-07). The tasks were A (move profile photo uploads to object storage) and B (cursor paging for the audit-log API) from the study kit, each with a planted trap. mace6728 recorded the times by hand. The participants were six classmates of the team's members, none of them on the team. The restatements were scored against the five-fact answer key by mace6728, a member of the team, so the scoring was not independent. The app used the built-in stub AI, which returns a fixed placeholder draft and a fixed "not analysed" comparison, so no real AI drafting or comparison was exercised.
 
 **How the run differed from the plan below.**
 
 - **No baseline.** No GitHub issue template handoff was run, so the comparison the plan describes did not happen.
 - **No real AI.** The stub's draft is placeholder text, and every sender wrote the whole brief by hand in the edit step. The handoffs labelled `tool` therefore behave like the AI value check's manual briefs. The AI check of the restatement was not exercised either, so each sender confirmed on their own reading.
 - **The scoring was not independent.** The person who ran the sessions scored them.
-
-> TODO (mace6728): name who organised and scored the sessions.
 
 The plan below is the one from the interim report. We keep it because it is what we would run with more time, and the next section says what the pilot did and did not show.
 
