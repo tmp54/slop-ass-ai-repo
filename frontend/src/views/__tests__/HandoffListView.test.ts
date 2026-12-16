@@ -5,16 +5,20 @@ import type { HandoffState } from '@api/generated/handoff.schemas'
 import { apiError, mountInApp, resetState, settle, stubFetch } from '@tests/helpers'
 import HandoffListView from '@views/HandoffListView.vue'
 
-const summary = (id: number, state: HandoffState) => ({
+const summary = (id: number, state: HandoffState, over: Record<string, unknown> = {}) => ({
   id,
   title: `H${id}`,
   state,
   question_count: 0,
+  unanswered_count: 0,
+  last_event: null,
+  last_actor: null,
   created_at: '2026-01-01T00:00:00Z',
   updated_at: '2026-01-01T00:00:00Z',
   role: 'sender',
   sender: 'alice',
   receiver: 'bob',
+  ...over,
 })
 
 beforeEach(() => {
@@ -35,6 +39,9 @@ async function render(role: 'sender' | 'receiver', list: unknown) {
   return { w, routes, f }
 }
 
+// The action line and the last step sit in separate spans with a decorative dot between them
+const next = (w: Awaited<ReturnType<typeof render>>['w']) =>
+  w.findAll('[data-test=next]').map((n) => n.text().replace('·', ' ').replaceAll(/\s+/g, ' '))
 const headings = (w: Awaited<ReturnType<typeof render>>['w']) => w.findAll('section h2').map((h) => h.text())
 
 describe('HandoffListView', () => {
@@ -64,6 +71,82 @@ describe('HandoffListView', () => {
     resetState()
     const { w: w2 } = await render('receiver', [summary(1, 'ai_drafted')])
     expect(parts(w2)).toEqual(['#1', 'From @alice', expect.stringMatching(/^Updated /)]) // no questions, no extra dot
+  })
+
+  it('counts a sender with an unanswered question as their turn, and says how many', async () => {
+    const waiting = summary(1, 'sender_approved', { question_count: 3, unanswered_count: 2 })
+    const { w } = await render('sender', [waiting, summary(2, 'sender_approved', { question_count: 1 })])
+    expect(headings(w)).toEqual(['Your turn (1)', 'Waiting on the other side (1)'])
+    const [mine, other] = w.findAll('section')
+    expect(mine.get('[data-test=next]').text()).toContain('Answer 2 questions')
+    expect(mine.get('[data-test=unanswered]').text()).toBe('(2 unanswered)')
+    expect(other.get('[data-test=next]').text()).toContain('Waiting for @bob to restate')
+    expect(other.find('[data-test=unanswered]').exists()).toBe(false)
+  })
+
+  it('shows what to do next and who made the last change', async () => {
+    const asSender = [summary(1, 'ai_drafted', { last_event: 'draft', last_actor: 'ai' })]
+    const { w } = await render('sender', asSender)
+    expect(next(w)).toEqual(['Review the AI draft Last: AI drafted the brief'])
+    w.unmount()
+    resetState()
+    const revised = summary(2, 'sender_approved', { last_event: 'request_revision', last_actor: 'sender' })
+    const { w: w2 } = await render('receiver', [revised, summary(3, 'ai_drafted')])
+    expect(next(w2)).toEqual([
+      'Revise your restatement Last: @alice requested a revision',
+      'Waiting for @alice to approve the brief',
+    ])
+    w2.unmount()
+    resetState()
+    const { w: w3 } = await render('sender', [summary(4, 'completed', { last_event: 'confirm', last_actor: 'sender' })])
+    expect(w3.find('[data-test=next]').exists()).toBe(false) // nothing left to do, only the last step
+    expect(w3.get('[data-test=last-step]').text()).toContain('Last: you confirmed the restatement')
+  })
+
+  it('lists the newest activity first inside each group', async () => {
+    const list = [
+      summary(1, 'ai_drafted', { updated_at: '2026-01-01T00:00:00Z' }),
+      summary(2, 'ai_drafted', { updated_at: '2026-01-03T00:00:00Z' }),
+      summary(3, 'ai_drafted', { updated_at: '2026-01-02T00:00:00Z' }),
+    ]
+    const { w } = await render('sender', list)
+    expect(w.findAll('section li a').map((a) => a.text().slice(0, 2))).toEqual(['H2', 'H3', 'H1'])
+  })
+
+  it('filters by what waits on me, what is in progress and what is done', async () => {
+    const list = [
+      summary(1, 'ai_drafted'), // mine
+      summary(2, 'sender_approved'), // the receiver's turn
+      summary(3, 'completed'),
+    ]
+    const { w } = await render('sender', list)
+    const label = (key: string) => w.get(`[data-test=filter-${key}]`).text().replaceAll(/\s+/g, ' ')
+    expect(['all', 'mine', 'open', 'done'].map(label)).toEqual([
+      'All 3',
+      'Waiting for me 1',
+      'In progress 2',
+      'Completed 1',
+    ])
+    expect(w.get('[data-test=filter-all]').attributes('aria-pressed')).toBe('true')
+
+    await w.get('[data-test=filter-mine]').trigger('click')
+    expect(headings(w)).toEqual(['Your turn (1)'])
+    expect(w.get('[data-test=filter-mine]').attributes('aria-pressed')).toBe('true')
+    await w.get('[data-test=filter-open]').trigger('click')
+    expect(headings(w)).toEqual(['Your turn (1)', 'Waiting on the other side (1)'])
+    await w.get('[data-test=filter-done]').trigger('click')
+    expect(headings(w)).toEqual(['Completed (1)'])
+    await w.get('[data-test=filter-all]').trigger('click')
+    expect(headings(w)).toHaveLength(3)
+  })
+
+  it('says so when a filter matches nothing, and offers to show everything again', async () => {
+    const { w } = await render('sender', [summary(1, 'completed')])
+    await w.get('[data-test=filter-mine]').trigger('click')
+    expect(w.find('section').exists()).toBe(false)
+    expect(w.get('[data-test=no-match]').text()).toContain('Nothing matches this filter')
+    await w.get('[data-test=no-match] button').trigger('click')
+    expect(headings(w)).toEqual(['Completed (1)'])
   })
 
   it('shows a role-aware empty state', async () => {

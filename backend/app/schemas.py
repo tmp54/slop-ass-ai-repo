@@ -192,6 +192,10 @@ class HandoffSummary(BaseModel):
     title: str
     state: HandoffState
     question_count: int
+    unanswered_count: int  # questions the sender has not answered yet
+    # The latest state change and who made it, so a list can show "bob restated"; null before the first change
+    last_event: HandoffEvent | None
+    last_actor: Actor | None
     role: Actor  # the caller's part in this handoff
     sender: str
     receiver: str

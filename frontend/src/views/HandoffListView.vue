@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronRightIcon, InboxIcon, MessageCircleQuestionIcon, PlusIcon, RefreshCwIcon } from '@lucide/vue'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
 import { describeError } from '@api/client'
 import { useListHandoffs } from '@api/generated/handoff'
@@ -9,27 +9,57 @@ import ErrorAlert from '@components/ErrorAlert.vue'
 import ErrorState from '@components/ErrorState.vue'
 import StateBadge from '@components/StateBadge.vue'
 import { Button } from '@components/ui/button'
+import { ButtonGroup } from '@components/ui/button-group'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@components/ui/empty'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@components/ui/item'
 import { Skeleton } from '@components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@components/ui/tooltip'
 import { cn } from '@utils/cn'
 import { formatDateTime, formatRelative } from '@utils/date'
-import { STATE_ORDER, TURN } from '@utils/state'
+import { listAction, lastStep, needsMyAction, STATE_ORDER } from '@utils/state'
 import { handle } from '@utils/text'
 
 // Refetches on every mount, so a handoff created a moment ago is already listed.
 const { data: items, error, isPending, isFetching, refetch } = useListHandoffs()
 
-const mine = (h: HandoffSummary) => TURN[h.state] === h.role
-const groups = computed(() => {
-  const all = items.value ?? []
+type Filter = 'all' | 'mine' | 'open' | 'done'
+const FILTERS: Array<{ key: Filter; label: string }> = [
+  { key: 'all', label: 'All' },
+  { key: 'mine', label: 'Waiting for me' },
+  { key: 'open', label: 'In progress' },
+  { key: 'done', label: 'Completed' },
+]
+// Which of the three groups each filter shows; "In progress" is everything not completed.
+const SHOWN: Record<Filter, Array<string>> = {
+  all: ['mine', 'waiting', 'done'],
+  mine: ['mine'],
+  open: ['mine', 'waiting'],
+  done: ['done'],
+}
+const filter = ref<Filter>('all')
+
+// Newest activity first inside each group.
+const byRecent = (a: HandoffSummary, b: HandoffSummary) => b.updated_at.localeCompare(a.updated_at)
+const allGroups = computed(() => {
+  const all = [...(items.value ?? [])].sort(byRecent)
   return [
-    { key: 'mine', title: 'Your turn', items: all.filter(mine) },
-    { key: 'waiting', title: 'Waiting on the other side', items: all.filter((h) => TURN[h.state] && !mine(h)) },
+    { key: 'mine', title: 'Your turn', items: all.filter((h) => needsMyAction(h)) },
+    {
+      key: 'waiting',
+      title: 'Waiting on the other side',
+      items: all.filter((h) => h.state !== 'completed' && !needsMyAction(h)),
+    },
     { key: 'done', title: 'Completed', items: all.filter((h) => h.state === 'completed') },
-  ].filter((g) => g.items.length)
+  ]
 })
+const groupSize = (key: string) => allGroups.value.find((g) => g.key === key)?.items.length ?? 0
+const counts = computed(
+  () =>
+    Object.fromEntries(
+      FILTERS.map((f) => [f.key, SHOWN[f.key].reduce((total, key) => total + groupSize(key), 0)]),
+    ) as Record<Filter, number>,
+)
+const groups = computed(() => allGroups.value.filter((g) => SHOWN[filter.value].includes(g.key) && g.items.length))
 </script>
 
 <template>
@@ -103,6 +133,26 @@ const groups = computed(() => {
         </EmptyContent>
       </Empty>
 
+      <ButtonGroup v-if="items?.length" role="group" aria-label="Filter handoffs" data-test="filters">
+        <Button
+          v-for="f in FILTERS"
+          :key="f.key"
+          :variant="filter === f.key ? 'default' : 'outline'"
+          size="sm"
+          :aria-pressed="filter === f.key"
+          :data-test="`filter-${f.key}`"
+          @click="filter = f.key"
+        >
+          {{ f.label }}
+          <span class="tabular-nums opacity-70">{{ counts[f.key] }}</span>
+        </Button>
+      </ButtonGroup>
+
+      <p v-if="items?.length && !groups.length" class="text-muted-foreground" data-test="no-match">
+        Nothing matches this filter.
+        <Button variant="link" class="h-auto p-0" @click="filter = 'all'">Show all handoffs</Button>
+      </p>
+
       <section v-for="g in groups" :key="g.key" :aria-labelledby="`g-${g.key}`" class="flex flex-col gap-3">
         <h2 :id="`g-${g.key}`" class="flex items-center gap-2 text-sm font-medium text-muted-foreground">
           <span v-if="g.key === 'mine'" class="size-2 rounded-full bg-primary" aria-hidden="true"></span>
@@ -128,6 +178,9 @@ const groups = computed(() => {
                       <span class="flex items-center gap-1">
                         <MessageCircleQuestionIcon class="size-3.5" aria-hidden="true" />
                         {{ h.question_count }} question{{ h.question_count === 1 ? '' : 's' }}
+                        <span v-if="h.unanswered_count" class="font-medium text-warning" data-test="unanswered">
+                          ({{ h.unanswered_count }} unanswered)
+                        </span>
                       </span>
                     </template>
                     <span aria-hidden="true">·</span>
@@ -138,6 +191,24 @@ const groups = computed(() => {
                       </time>
                     </span>
                   </ItemDescription>
+                  <p v-if="listAction(h)" class="flex flex-wrap items-center gap-x-2 text-sm" data-test="next">
+                    <span
+                      :class="
+                        listAction(h)?.tone === 'action'
+                          ? 'font-medium text-primary'
+                          : 'font-medium text-muted-foreground'
+                      "
+                    >
+                      {{ listAction(h)?.text }}
+                    </span>
+                    <template v-if="lastStep(h)">
+                      <span aria-hidden="true" class="text-muted-foreground">·</span>
+                      <span class="text-muted-foreground" data-test="last-step">Last: {{ lastStep(h) }}</span>
+                    </template>
+                  </p>
+                  <p v-else-if="lastStep(h)" class="text-sm text-muted-foreground" data-test="last-step">
+                    Last: {{ lastStep(h) }}
+                  </p>
                 </ItemContent>
                 <ItemActions class="flex-col items-end gap-2">
                   <StateBadge :state="h.state" />

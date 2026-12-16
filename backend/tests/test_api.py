@@ -342,6 +342,7 @@ def test_questions_are_counted_and_answerable(client: TestClient) -> None:
 
     assert get(client, hid)['question_count'] == 2
     assert client.get('/handoffs', headers=SENDER).json()[0]['question_count'] == 2
+    assert client.get('/handoffs', headers=SENDER).json()[0]['unanswered_count'] == 2
 
     qid = q1.json()['id']
     answered = client.post(f'/handoffs/{hid}/questions/{qid}/answer', json={'answer': 'a'}, headers=SENDER)
@@ -353,6 +354,22 @@ def test_questions_are_counted_and_answerable(client: TestClient) -> None:
     assert client.post(f'/handoffs/{hid}/questions/999/answer', json={'answer': 'a'}, headers=SENDER).status_code == 404
     questions = get(client, hid)['questions']
     assert len(questions) == 2 and sum(q['answer'] is None for q in questions) == 1
+    # The list says how many questions still wait for the sender, for both sides
+    for role in (SENDER, RECEIVER):
+        listed = client.get('/handoffs', headers=role).json()[0]
+        assert listed['question_count'] == 2 and listed['unanswered_count'] == 1
+
+
+def test_list_names_the_latest_state_change_and_who_made_it(client: TestClient) -> None:
+    hid = create(client).json()['id']
+    last = lambda: {k: client.get('/handoffs', headers=SENDER).json()[0][k] for k in ('last_event', 'last_actor')}  # noqa: E731
+    assert last() == {'last_event': 'draft', 'last_actor': 'ai'}
+    advance(client, hid, 'sender_approved')
+    assert last() == {'last_event': 'approve', 'last_actor': 'sender'}
+    assert client.post(f'/handoffs/{hid}/restatements', json={'text': 't'}, headers=RECEIVER).status_code == 201
+    assert last() == {'last_event': 'restate', 'last_actor': 'receiver'}
+    # Questions are not state changes, so they leave the latest change as it was
+    assert client.get('/handoffs', headers=RECEIVER).json()[0]['last_event'] == 'restate'
 
 
 def test_questions_closed_after_confirmation(client: TestClient) -> None:

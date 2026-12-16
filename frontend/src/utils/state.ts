@@ -45,6 +45,58 @@ export const EVENT_LABEL: Record<HandoffEvent, string> = {
   confirm: 'confirmed the restatement and completed the handoff',
 }
 
+/** Whether a handoff waits on its viewer: their turn in the workflow, or a question only the sender can answer. */
+export function needsMyAction(h: HandoffSummary): boolean {
+  return TURN[h.state] === h.role || (h.role === 'sender' && h.state === 'sender_approved' && h.unanswered_count > 0)
+}
+
+export interface ListAction {
+  tone: 'action' | 'waiting'
+  text: string
+}
+
+/** One line for the list: what the viewer should do now, or whom the handoff waits on; null once it is complete. */
+export function listAction(h: HandoffSummary): ListAction | null {
+  if (h.state === 'completed') {
+    return null
+  }
+  const other = handle(h.role === 'sender' ? h.receiver : h.sender)
+  if (h.role === 'sender') {
+    switch (h.state) {
+      case 'submitted':
+        return { tone: 'action', text: 'Draft the brief with AI' }
+      case 'ai_drafted':
+        return { tone: 'action', text: 'Review the AI draft' }
+      case 'sender_approved':
+        if (h.unanswered_count) {
+          return {
+            tone: 'action',
+            text: h.unanswered_count === 1 ? `Answer ${other}’s question` : `Answer ${h.unanswered_count} questions`,
+          }
+        }
+        return { tone: 'waiting', text: `Waiting for ${other} to restate` }
+      default:
+        return { tone: 'action', text: `Review ${other}’s restatement` }
+    }
+  }
+  switch (h.state) {
+    case 'submitted':
+    case 'ai_drafted':
+      return { tone: 'waiting', text: `Waiting for ${other} to approve the brief` }
+    case 'sender_approved':
+      return h.last_event === 'request_revision'
+        ? { tone: 'action', text: 'Revise your restatement' }
+        : { tone: 'action', text: 'Read the brief, then restate the next steps' }
+    default:
+      return { tone: 'waiting', text: `Waiting for ${other} to review your restatement` }
+  }
+}
+
+/** "@bob restated the next steps": the latest state change and who made it; null before the first one. */
+export function lastStep(h: HandoffSummary): string | null {
+  return h.last_event && h.last_actor ? `${actorName(h.last_actor, h)} ${EVENT_LABEL[h.last_event]}` : null
+}
+
 export interface NextStep {
   tone: 'action' | 'waiting'
   title: string
