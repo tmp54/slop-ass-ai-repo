@@ -369,6 +369,7 @@ def test_list_names_the_latest_state_change_and_who_made_it(client: TestClient) 
     assert client.post(f'/handoffs/{hid}/restatements', json={'text': 't'}, headers=RECEIVER).status_code == 201
     assert last() == {'last_event': 'restate', 'last_actor': 'receiver'}
     # Questions are not state changes, so they leave the latest change as it was
+    assert client.post(f'/handoffs/{hid}/questions', json={'text': 'q'}, headers=RECEIVER).status_code == 201
     assert client.get('/handoffs', headers=RECEIVER).json()[0]['last_event'] == 'restate'
 
 

@@ -99,8 +99,15 @@ describe('HandoffListView', () => {
     w2.unmount()
     resetState()
     const { w: w3 } = await render('sender', [summary(4, 'completed', { last_event: 'confirm', last_actor: 'sender' })])
-    expect(w3.find('[data-test=next]').exists()).toBe(false) // nothing left to do, only the last step
-    expect(w3.get('[data-test=last-step]').text()).toContain('Last: you confirmed the restatement')
+    expect(next(w3)).toEqual(['Last: you confirmed the restatement and completed the handoff']) // nothing left to do
+  })
+
+  it('does not warn about unanswered questions on a completed handoff', async () => {
+    // The sender can confirm with a question still open, and after that nobody can answer it
+    const done = summary(1, 'completed', { question_count: 1, unanswered_count: 1 })
+    const { w } = await render('sender', [done])
+    expect(w.text()).toContain('1 question')
+    expect(w.find('[data-test=unanswered]').exists()).toBe(false)
   })
 
   it('lists the newest activity first inside each group', async () => {

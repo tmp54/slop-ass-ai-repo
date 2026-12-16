@@ -3,8 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { detail } from '@tests/helpers'
 import { actorName, nextStep } from '@utils/state'
 
-const question = { id: 1, text: 'q', answer: null, created_at: '2026-01-01T00:00:00Z', answered_at: null }
-
 describe('nextStep', () => {
   it('asks the sender to act on their turn and the receiver to wait', () => {
     expect(nextStep('sender', detail({ state: 'ai_drafted' }))).toMatchObject({
@@ -15,16 +13,24 @@ describe('nextStep', () => {
   })
 
   it('turns waiting into an action when the sender has unanswered questions', () => {
-    expect(nextStep('sender', detail({ state: 'sender_approved' }))?.tone).toBe('waiting')
-    expect(nextStep('sender', detail({ state: 'sender_approved', questions: [question] }))).toMatchObject({
+    expect(nextStep('sender', detail({ state: 'sender_approved' }))).toMatchObject({
+      tone: 'waiting',
+      title: 'Waiting for @bob to restate',
+    })
+    expect(nextStep('sender', detail({ state: 'sender_approved', unanswered_count: 1 }))).toMatchObject({
       tone: 'action',
       title: 'Answer @bob’s question',
     })
+    expect(nextStep('sender', detail({ state: 'sender_approved', unanswered_count: 3 }))?.title).toBe(
+      'Answer 3 questions',
+    )
   })
 
   it('quotes the revision comment to the receiver', () => {
     const d = detail({
       state: 'sender_approved',
+      last_event: 'request_revision',
+      last_actor: 'sender',
       confirmations: [
         { id: 1, restatement_id: 1, accepted: false, comment: 'Tests first', created_at: '2026-01-01T00:00:00Z' },
       ],

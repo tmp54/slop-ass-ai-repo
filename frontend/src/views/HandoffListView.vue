@@ -16,7 +16,7 @@ import { Skeleton } from '@components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@components/ui/tooltip'
 import { cn } from '@utils/cn'
 import { formatDateTime, formatRelative } from '@utils/date'
-import { listAction, lastStep, needsMyAction, STATE_ORDER } from '@utils/state'
+import { lastStep, needsMyAction, nextStep, STATE_ORDER } from '@utils/state'
 import { handle } from '@utils/text'
 
 // Refetches on every mount, so a handoff created a moment ago is already listed.
@@ -41,7 +41,10 @@ const filter = ref<Filter>('all')
 // Newest activity first inside each group.
 const byRecent = (a: HandoffSummary, b: HandoffSummary) => b.updated_at.localeCompare(a.updated_at)
 const allGroups = computed(() => {
-  const all = [...(items.value ?? [])].sort(byRecent)
+  // Each row's next step and last step are worked out once here
+  const all = [...(items.value ?? [])]
+    .sort(byRecent)
+    .map((h) => ({ ...h, step: nextStep(h.role, h), last: lastStep(h) }))
   return [
     { key: 'mine', title: 'Your turn', items: all.filter((h) => needsMyAction(h)) },
     {
@@ -133,7 +136,7 @@ const groups = computed(() => allGroups.value.filter((g) => SHOWN[filter.value].
         </EmptyContent>
       </Empty>
 
-      <ButtonGroup v-if="items?.length" role="group" aria-label="Filter handoffs" data-test="filters">
+      <ButtonGroup v-if="items?.length" aria-label="Filter handoffs" data-test="filters">
         <Button
           v-for="f in FILTERS"
           :key="f.key"
@@ -156,8 +159,10 @@ const groups = computed(() => allGroups.value.filter((g) => SHOWN[filter.value].
       <section v-for="g in groups" :key="g.key" :aria-labelledby="`g-${g.key}`" class="flex flex-col gap-3">
         <h2 :id="`g-${g.key}`" class="flex items-center gap-2 text-sm font-medium text-muted-foreground">
           <span v-if="g.key === 'mine'" class="size-2 rounded-full bg-primary" aria-hidden="true"></span>
-          {{ g.title }}
-          <span class="tabular-nums">({{ g.items.length }})</span>
+          <span>
+            {{ g.title }}
+            <span class="tabular-nums">({{ g.items.length }})</span>
+          </span>
         </h2>
         <ul class="flex flex-col gap-2">
           <li v-for="h in g.items" :key="h.id">
@@ -178,7 +183,11 @@ const groups = computed(() => allGroups.value.filter((g) => SHOWN[filter.value].
                       <span class="flex items-center gap-1">
                         <MessageCircleQuestionIcon class="size-3.5" aria-hidden="true" />
                         {{ h.question_count }} question{{ h.question_count === 1 ? '' : 's' }}
-                        <span v-if="h.unanswered_count" class="font-medium text-warning" data-test="unanswered">
+                        <span
+                          v-if="h.unanswered_count && h.state !== 'completed'"
+                          class="font-medium text-warning"
+                          data-test="unanswered"
+                        >
                           ({{ h.unanswered_count }} unanswered)
                         </span>
                       </span>
@@ -191,23 +200,16 @@ const groups = computed(() => allGroups.value.filter((g) => SHOWN[filter.value].
                       </time>
                     </span>
                   </ItemDescription>
-                  <p v-if="listAction(h)" class="flex flex-wrap items-center gap-x-2 text-sm" data-test="next">
-                    <span
-                      :class="
-                        listAction(h)?.tone === 'action'
-                          ? 'font-medium text-primary'
-                          : 'font-medium text-muted-foreground'
-                      "
-                    >
-                      {{ listAction(h)?.text }}
+                  <p
+                    v-if="h.step || h.last"
+                    class="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground"
+                    data-test="next"
+                  >
+                    <span v-if="h.step" :class="cn('font-medium', h.step.tone === 'action' && 'text-primary')">
+                      {{ h.step.title }}
                     </span>
-                    <template v-if="lastStep(h)">
-                      <span aria-hidden="true" class="text-muted-foreground">·</span>
-                      <span class="text-muted-foreground" data-test="last-step">Last: {{ lastStep(h) }}</span>
-                    </template>
-                  </p>
-                  <p v-else-if="lastStep(h)" class="text-sm text-muted-foreground" data-test="last-step">
-                    Last: {{ lastStep(h) }}
+                    <span v-if="h.step && h.last" aria-hidden="true">·</span>
+                    <span v-if="h.last" data-test="last-step">Last: {{ h.last }}</span>
                   </p>
                 </ItemContent>
                 <ItemActions class="flex-col items-end gap-2">
