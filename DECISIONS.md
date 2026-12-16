@@ -398,9 +398,10 @@ For option 1 we compared how the code reaches the backend on Linux, macOS and Wi
 
 ## D-028 — 2026-12-15 — Rotate the CP3 code steward role to currychang13
 
-**Decided by:** currychang13
+**Decided by:** currychang13, after discussing the rotation with mace6728
 **Context:** D-011 assigned the role to mace6728. CP2 feedback identified self-merges and approvals that gave little detail about what the reviewer checked.
-**Decision:** currychang13 accepts the incoming steward role. Confirmation from outgoing steward mace6728 is pending in [PR #51](https://github.com/tmp54/slop-ass-ai-repo/pull/51#issuecomment-7761671805).
+**Decision:** Following that discussion, currychang13 takes over from mace6728 as CP3 code steward.
 **Why:** Assigning a named steward now gives contributors a point of contact for review while the CP3 refinements are in progress.
 **Consequences:** currychang13 will coordinate review of incoming changes and request another teammate’s review on their own PRs. Links to substantive review comments will provide evidence of the work during this rotation.
+**Merge order:** Merge #51 first. After it lands, update #49 against main and place D-026 and D-027 immediately before D-028.
 **AI involvement:** Codex drafted the entry at currychang13’s request.
