@@ -2,7 +2,7 @@
 
 Checkpoint 3, CSIC30216 AI-in-the-Loop in Software Project Cycle, Fall 2026.
 
-> **Draft status.** Sections 1 and 2 are drafted from the repository and can be reviewed now. Section 3 holds the evaluation protocol and the result tables, which stay empty until the study has run. Section 4 states the facts of how we worked, and the retrospective needs the team's own words. Every `TODO` marks something only the team can supply. Delete this note and every `TODO` before submitting.
+> **Draft status.** Sections 1 and 2 are drafted from the repository and can be reviewed now. Section 3 holds the evaluation protocol and the results of a small pilot; the comparison with a GitHub issue template has not been run. Section 4 states the facts of how we worked, and the retrospective needs the team's own words. Every `TODO` marks something only the team can supply. Delete this note and every `TODO` before submitting.
 
 ## Summary
 
@@ -10,7 +10,7 @@ Checkpoint 3, CSIC30216 AI-in-the-Loop in Software Project Cycle, Fall 2026.
 
 **The tool, in one sentence.** The sender's notes and GitHub links become an AI-drafted brief that the sender approves, and the handoff is complete only when the receiver's own restatement has been checked against it and confirmed by the sender.
 
-**What we claim.** The workflow runs end to end, the sender keeps every decision, and an AI failure does not lose the sender's input. **What we do not yet claim** is that it makes handoffs faster or more accurate than a structured template: that is what section 3 tests, and the comparison covers the whole workflow, so it does not on its own show that the AI drafting is what helps (see section 3).
+**What we claim.** The workflow runs end to end, the sender keeps every decision, and an AI failure does not lose the sender's input. **What we do not yet claim** is that it makes handoffs faster or more accurate than a structured template, or that the AI draft is what helps. Our pilot of six people did not test either (section 3): that is what section 3 tests, and the comparison covers the whole workflow, so it does not on its own show that the AI drafting is what helps (see section 3).
 
 ## 1. Technical
 
@@ -95,7 +95,7 @@ The users are two people in a small student software or research team: a **sende
 
 ### Evidence behind the design
 
-Two users gave feedback before CP2 (see the design rationale): one could not tell whether notes were saved when drafting failed, and one could not tell which answer was authoritative across tabs. Both led to design changes recorded above. The Phase 3 study (section 3) adds observed sessions.
+Two users gave feedback before CP2 (see the design rationale): one could not tell whether notes were saved when drafting failed, and one could not tell which answer was authoritative across tabs. Both led to design changes recorded above. A Phase 3 pilot (section 3) adds six people who used the app in three pairs.
 
 Design changes made in Phase 3, each with its DECISIONS entry:
 
@@ -104,7 +104,17 @@ Design changes made in Phase 3, each with its DECISIONS entry:
 - **Markdown in everything people write** (D-024), so code, lists and links keep their shape.
 - **A failed brief save keeps what the person typed, server errors are readable, and a state change cannot race** (PR #48).
 
-> TODO: add what the study sessions showed about the interface (where people hesitated, what they misread), and the change each finding led to, with its DECISIONS entry. If a Phase 3 change above answers CP2 feedback, say which comment.
+**What the pilot showed** (six people in three pairs, 2026-12-16, on the version of `main` from 2026-12-07; the record is [pilot_sessions_2026-12-16.md](pilot_sessions_2026-12-16.md)):
+
+- **There is no place for traps.** Five of the six named the missing traps field as a problem. Three of them (P1, P3, P5) put the trap (such as "do not delete /uploads") into the gaps instead, two with a `TRAP:` prefix, and the same three said a dedicated field is what they would want before using the tool for a real handoff. The gaps list is meant for what is missing, so this is a mismatch between what people need to say and what the brief offers.
+- **Nothing tells a person it is their turn.** Three said there is no notification and the app only polls.
+- **The receiver sees a handoff in the list before it is ready to read** (one person).
+- **After approval the receiver also sees the sender's full notes**, which one person said makes the brief less essential. This follows from D-017, and it is a fair question about what the brief adds.
+- **The brief editor asks for every field**, including empty ones, and some fields came back empty or cut off although the notes named blockers (one person each).
+
+None of these has led to a change in the app yet, so no DECISIONS entry exists for them. The pilot used a version from before #47, #48 and #49, so some of what people saw may already differ; each finding has to be checked against the current `main` before we act on it.
+
+> TODO: decide which of these we change before the demo (the traps field is the strongest candidate) and record the decision in DECISIONS.md. If a Phase 3 change above answers CP2 feedback, say which comment.
 
 ### What we would change in the design
 
@@ -133,7 +143,17 @@ None of this shows the tool reduces the collaboration problem. That is what the 
 
 ### Study protocol
 
-> TODO: replace this section with what was actually done: dates, number of pairs, task descriptions, who observed. The protocol below is the plan from the interim report. Change it here if the run differed, and say how.
+**What we ran.** On 2026-12-16, six people in three pairs each did two handoffs and swapped roles, so every person sent one handoff and received one. They used the web app themselves, with no facilitator present, on `d894306` (`main` as of 2026-12-07). The tasks were A (move profile photo uploads to object storage) and B (cursor paging for the audit-log API) from the study kit, each with a planted trap. Receiver time, sender review time and the draft times come from the app's own timestamps; each sender's start was noted by the participants. The restatements were scored against the five-fact answer key by the person who organised the sessions.
+
+**How the run differed from the plan below.**
+
+- **No baseline.** No GitHub issue template handoff was run, so the comparison the plan describes did not happen.
+- **The AI draft was not used.** Every sender wrote the whole brief by hand in the edit step. The handoffs labelled `tool` therefore behave like the AI value check's manual briefs.
+- **The scoring was not independent.** The person who ran the sessions scored them.
+
+> TODO (mace6728): name who organised and scored the sessions, say how the participants were chosen and whether any of them is on the team, and say which AI mode the app was in (the stub or the live model). Say whether the times were from the app's timestamps or from your own notes.
+
+The plan below is the one from the interim report. We keep it because it is what we would run with more time, and the next section says what the pilot did and did not show.
 
 - **Baseline.** A GitHub issue template with progress, decisions, remaining work, blockers and references. The receiver comments with a restatement and the sender confirms. This isolates what the tool adds beyond structure.
 - **Design.** Each pair does two matched synthetic handoffs, one per condition, with the order alternated across pairs.
@@ -152,19 +172,35 @@ None of this shows the tool reduces the collaboration problem. That is what the 
 
 ### Results
 
-> TODO: fill in from the sessions. Report every pair, not only the average, and include the pairs where the tool did worse.
+**The comparison with a template was not run**, so there is no table of baseline against tool and none of the targets below can be reported as met or missed.
 
-| Pair | First condition | Facts correct (baseline / tool) | Time (baseline / tool) | Questions (baseline / tool) | Completed without help | Notes |
-| ---- | --------------- | ------------------------------- | ---------------------- | --------------------------- | ---------------------- | ----- |
-| 1    |                 |                                 |                        |                             |                        |       |
-| 2    |                 |                                 |                        |                             |                        |       |
-| 3    |                 |                                 |                        |                             |                        |       |
+**Pilot results, all six handoffs** (P is a person, H a handoff in the app; the full table with every column is in [pilot_sessions_2026-12-16.md](pilot_sessions_2026-12-16.md)):
 
-> TODO: state plainly whether each target was met, and report the sender's preparation and review time next to the receiver's time, for the baseline and the tool.
+| Handoff | Sender → receiver | Task | Facts correct | Receiver time (s) | Sender preparation / review (s) | Questions | Completed without help |
+| ------- | ----------------- | ---- | ------------- | ----------------- | ------------------------------- | --------- | ---------------------- |
+| H4      | P1 → P2           | A    | 5 of 5        | 189 \*            | 8 / 7                           | 0         | yes                    |
+| H7      | P2 → P1           | B    | 5 of 5        | 255 \*            | 0 / 8                           | 0         | yes                    |
+| H3      | P3 → P4           | B    | 5 of 5        | 201 \*            | 11 / 2                          | 1         | yes                    |
+| H6      | P4 → P3           | A    | 5 of 5        | 19                | 6 / 5 †                         | 0         | yes                    |
+| H2      | P5 → P6           | A    | 5 of 5        | 16                | 0 / 6                           | 0         | yes                    |
+| H5      | P6 → P5           | B    | 5 of 5        | 8                 | 0 / 8                           | 0         | yes                    |
+
+\* About three to four minutes of this was a technical delay or a dropped connection. † Written before the start was noted, so too low.
+
+What this table can and cannot say:
+
+- All six restatements captured all five facts, and all six also restated a distractor. The senders' briefs stayed close to their own notes, so the restatements were close to copies of the brief. A score at the maximum for every pair cannot show a difference, so we do not read it as evidence that the tool works.
+- The receiver times of 8, 16 and 19 seconds are for receivers whose restatements were close to copies of the brief. They do not show how long a real handoff takes.
+- One person asked a question in six handoffs (who owns the nightly export job, and by when `page=` can go). Nobody knew, and the sender said so rather than inventing an answer. That is the clarification step doing what it is meant to do, but it is one case.
+- On whether they would use it for a real handoff, no one said a plain yes: four said "unsure, leaning yes" and two said unsure. Where a reason was given, it was a traps field (P1, P3, P5), whether the brief saves more time than reading the raw notes (P6), or that the manual effort is high (P4).
+
+The recorded quotes are in the pilot record. We report them as said; we did not describe the feedback as positive in general because it was not.
+
+> TODO: if baseline pairs are run before the submission, report the targets and the sender's preparation and review time for baseline and tool next to the receiver's time. If not, delete this note.
 
 **AI value check.** After the main comparison, a small comparison in the same app: for a matched task the sender writes the brief by hand in the tool's own fields instead of using the AI draft, and the receiver restates it. It uses the same five-fact scoring and the same sender preparation and review times, so the manual brief and the AI draft can be compared on understanding and on sender effort.
 
-> TODO: if this check is not run before the report is submitted, delete the paragraph above and say here, in one sentence, that the AI-specific benefit was not tested.
+**The AI value check was not run, and the pilot did not stand in for it.** Every sender wrote the whole brief by hand, so there was no AI draft to compare a manual brief with. The AI-specific benefit was not tested.
 
 ### Limitations
 
@@ -172,7 +208,9 @@ Stated now, to be extended with what the sessions reveal:
 
 - The template against the tool measures the whole workflow. It does not isolate the benefit of the AI drafting, and the receiver's time starts after the sender has reviewed the draft, so the sender's time must be read with it.
 - With a handful of pairs the study shows direction and usability problems, not population-level proof.
-- Participants are students who know the team, and the tasks are synthetic.
+- Participants are students who know the team, and the tasks are synthetic. TODO (mace6728): confirm how the pilot participants were chosen.
+- The pilot had six people, no baseline, no AI drafts and a scorer who was not independent. Its numbers are a ceiling and are not evidence of improvement.
+- The pilot ran on the version of `main` from 2026-12-07, which is older than the version we demo.
 - The facts in the answer key were written by us, who also built the tool.
 - One model (`claude-sonnet-5-5`) and one prompt version per task. Output is not repeatable, because no temperature or seed is set. Three runs per case show variance in the prompt evaluation, but three is a small sample.
 - The tool is judged with the stub or the live model depending on the setup. The report must say which was used in each session.
