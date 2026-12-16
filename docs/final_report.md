@@ -143,15 +143,15 @@ None of this shows the tool reduces the collaboration problem. That is what the 
 
 ### Study protocol
 
-**What we ran.** On 2026-12-16, six people in three pairs each did two handoffs and swapped roles, so every person sent one handoff and received one. They used the web app themselves, with no facilitator present, on `d894306` (`main` as of 2026-12-07). The tasks were A (move profile photo uploads to object storage) and B (cursor paging for the audit-log API) from the study kit, each with a planted trap. Receiver time, sender review time and the draft times come from the app's own timestamps; each sender's start was noted by the participants. The restatements were scored against the five-fact answer key by the person who organised the sessions.
+**What we ran.** On 2026-12-16, six people in three pairs each did two handoffs and swapped roles, so every person sent one handoff and received one. They used the web app themselves, without a facilitator guiding them, on `d894306` (`main` as of 2026-12-07). The tasks were A (move profile photo uploads to object storage) and B (cursor paging for the audit-log API) from the study kit, each with a planted trap. mace6728 recorded the times by hand. The participants were six classmates of the team's members, none of them on the team. The restatements were scored against the five-fact answer key by the person who organised the sessions. The app used the built-in stub AI, which returns a fixed placeholder draft and a fixed "not analysed" comparison, so no real AI drafting or comparison was exercised.
 
 **How the run differed from the plan below.**
 
 - **No baseline.** No GitHub issue template handoff was run, so the comparison the plan describes did not happen.
-- **The AI draft was not used.** Every sender wrote the whole brief by hand in the edit step. The handoffs labelled `tool` therefore behave like the AI value check's manual briefs.
+- **No real AI.** The stub's draft is placeholder text, and every sender wrote the whole brief by hand in the edit step. The handoffs labelled `tool` therefore behave like the AI value check's manual briefs. The AI check of the restatement was not exercised either, so each sender confirmed on their own reading.
 - **The scoring was not independent.** The person who ran the sessions scored them.
 
-> TODO (mace6728): name who organised and scored the sessions, say how the participants were chosen and whether any of them is on the team, and say which AI mode the app was in (the stub or the live model). Say whether the times were from the app's timestamps or from your own notes.
+> TODO (mace6728): name who organised and scored the sessions.
 
 The plan below is the one from the interim report. We keep it because it is what we would run with more time, and the next section says what the pilot did and did not show.
 
@@ -200,7 +200,7 @@ The recorded quotes are in the pilot record. We report them as said; we did not 
 
 **AI value check.** After the main comparison, a small comparison in the same app: for a matched task the sender writes the brief by hand in the tool's own fields instead of using the AI draft, and the receiver restates it. It uses the same five-fact scoring and the same sender preparation and review times, so the manual brief and the AI draft can be compared on understanding and on sender effort.
 
-**The AI value check was not run, and the pilot did not stand in for it.** Every sender wrote the whole brief by hand, so there was no AI draft to compare a manual brief with. The AI-specific benefit was not tested.
+**The AI value check was not run, and the pilot did not stand in for it.** The pilot used the stub AI and every sender wrote the whole brief by hand, so there was no real AI draft to compare a manual brief with. The AI-specific benefit was not tested.
 
 ### Limitations
 
@@ -208,8 +208,8 @@ Stated now, to be extended with what the sessions reveal:
 
 - The template against the tool measures the whole workflow. It does not isolate the benefit of the AI drafting, and the receiver's time starts after the sender has reviewed the draft, so the sender's time must be read with it.
 - With a handful of pairs the study shows direction and usability problems, not population-level proof.
-- Participants are students who know the team, and the tasks are synthetic. TODO (mace6728): confirm how the pilot participants were chosen.
-- The pilot had six people, no baseline, no AI drafts and a scorer who was not independent. Its numbers are a ceiling and are not evidence of improvement.
+- Participants are students who know the team, and the tasks are synthetic. The pilot participants were classmates, none of them on the team.
+- The pilot had six people, no baseline, the stub instead of the real AI and a scorer who was not independent. Its numbers are a ceiling and are not evidence of improvement.
 - The pilot ran on the version of `main` from 2026-12-07, which is older than the version we demo.
 - The facts in the answer key were written by us, who also built the tool.
 - One model (`claude-sonnet-5-5`) and one prompt version per task. Output is not repeatable, because no temperature or seed is set. Three runs per case show variance in the prompt evaluation, but three is a small sample.

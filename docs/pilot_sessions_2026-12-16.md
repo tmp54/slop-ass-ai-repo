@@ -7,12 +7,12 @@ People are named P1 to P6. The real names are held by the team and are not in th
 ## What was run
 
 - **Pairs and roles.** P1 and P2, P3 and P4, P5 and P6. Each pair did two handoffs and swapped roles between them, so every person sent one handoff and received one. Tasks A (move profile photo uploads to object storage) and B (cursor paging for the audit-log API) from the baseline study kit were used, one per handoff, in alternating order. Each has a planted trap: Task A has `/uploads`, which a nightly job still reads, and Task B has a nightly CSV export job that still calls the old endpoint with `page=`.
-- **Interface.** The web app, used by the participants themselves, with no facilitator present.
+- **Interface.** The web app, used by the participants themselves, without a facilitator guiding them.
 - **App version.** `d894306`, which is `main` as of 2026-12-07. It does not have the Markdown rendering (#47), the fixes in #48 or the v4 prompts (#49).
-- **Times.** Receiver time, sender review time and the draft times come from the app's own timestamps. The start ("go") of each sender's preparation was noted by the participants themselves.
+- **Participants.** Six classmates of the team's members. None of them is a member of the team.
+- **AI.** The app used the built-in stub. It returns the same placeholder draft whatever the notes say (text starting "(stub)") and, for a restatement, the single comment "(stub) Restatement was not analysed". No real AI drafting or comparison took place.
+- **Times.** mace6728 recorded the times by hand.
 - **Scoring.** Each restatement was scored for the five facts in the answer key by the person who organised the sessions. It was not blind and not scored by an independent person.
-
-TODO (mace6728): say whether the times came from the app's timestamps or from the participants' own notes, name who organised and scored the sessions, say how the participants were chosen and whether any of them is a member of the team, and say which AI mode the app was in (the built-in stub or the live model).
 
 ## The six handoffs
 
@@ -34,11 +34,11 @@ H is the handoff number in the app. Condition is the condition of the handoff, a
 ## Limits of these numbers
 
 - **No baseline.** Nothing here compares the tool with a GitHub issue template.
-- **The AI draft was not used.** Every sender wrote the whole brief by hand in the edit step, so even the handoffs labelled `tool` are close to `tool_manual`. This pilot says nothing about whether the AI draft helps.
+- **No real AI.** The app used the stub, whose draft is placeholder text, and every sender wrote the whole brief by hand in the edit step. Even the handoffs labelled `tool` are close to `tool_manual`. The AI comparison of the restatement was not exercised either: the stub says it was not analysed, so each sender confirmed on their own reading. This pilot says nothing about whether the AI drafting or the misunderstanding check helps.
 - **No spread.** All six restatements stated all five facts. All six also restated a distractor from the notes (the SDK against signed HTTP, hand-written cursor code, the palette, the empty state). The senders' briefs stayed close to their notes, so the restatements are close to copies of the brief. A score that cannot go any higher cannot show a difference.
 - **Short times.** The receiver times of 8, 16 and 19 seconds are for receivers whose restatements were close to copies of the brief. They do not show how long a real handoff takes.
 - **One participant asked a question.** P4 asked who owns the nightly export job and whether there is a date for removing `page=`. The answer was that nobody knows.
-- **Not independent.** The scoring was done by the person who ran the sessions, using a key written by the team.
+- **Not independent.** The scoring was done by the person who organised the sessions, using a key written by the team.
 
 ## What each person said and did
 
