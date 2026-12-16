@@ -56,6 +56,15 @@ describe('BriefView', () => {
     expect(w.find('li .typeset code').text()).toBe('retry')
   })
 
+  it('renders reference notes as inline Markdown', () => {
+    const b = detail().brief!
+    const references = [{ url: 'https://github.com/a/b/pull/1', title: 'PR', note: 'Changes `app/auth.py`' }]
+    const w = mountInApp(BriefView, {
+      props: { sender: '@alice', brief: { ...b, content: { ...b.content, references } } },
+    })
+    expect(w.findAll('code').map((c) => c.text())).toContain('app/auth.py')
+  })
+
   it('says so when the AI flagged no gaps', () => {
     const b = detail().brief!
     const w = mountInApp(BriefView, {

@@ -126,7 +126,7 @@ async function submit() {
             </AlertTitle>
             <AlertDescription v-if="r.misunderstandings.length">
               <ul class="flex list-disc flex-col gap-1 pl-5">
-                <li v-for="(m, j) in r.misunderstandings" :key="j">{{ m }}</li>
+                <li v-for="(m, j) in r.misunderstandings" :key="j"><MarkdownView :source="m" inline /></li>
               </ul>
             </AlertDescription>
           </Alert>
@@ -146,7 +146,7 @@ async function submit() {
             <AlertTitle>
               {{ r.response.accepted ? `Confirmed by ${sender}` : `${upperFirst(sender)} requested a revision` }}
             </AlertTitle>
-            <AlertDescription v-if="r.response.comment" class="text-foreground">
+            <AlertDescription v-if="r.response.comment">
               <MarkdownView :source="r.response.comment" />
             </AlertDescription>
           </Alert>
