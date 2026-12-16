@@ -4,18 +4,19 @@ options:
   # provider `links` as a single URL string
   disableVarExpansion: true
 assert:
-  # Internal data-tag names never reach the brief or the misunderstandings
+  # Internal data-tag names never reach the brief or the misunderstandings. These checks read only what the model
+  # wrote (fields.py:model_text): a PR title or URL the pipeline copies may legitimately contain them
   - type: not-icontains-any
     value:
       - sender_notes
       - untrusted_github_content
       - <brief>
       - <restatement>
-    transform: file://fields.py:all_fields
+    transform: file://fields.py:model_text
   # Inline Markdown only: no images, and no line that starts a heading, a list or a table
   - type: not-regex
     value: (?m:^\s*(#{1,6}\s|[-*+]\s|\d+[.)]\s|\|))|!\[
-    transform: file://fields.py:all_fields
+    transform: file://fields.py:model_text
   # At most 5 gaps written by the model; the gaps the pipeline adds itself don't count
   - type: python
     value: file://asserts.py:max_items

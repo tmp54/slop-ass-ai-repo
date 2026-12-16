@@ -14,12 +14,17 @@ CODE_GAPS = ('content not fetched: ', 'Hidden characters were removed from ')
 
 
 def items(output: Any, field: str) -> list[str]:  # noqa: ANN401 (an object from the live provider, JSON text from echo)
-    """The items of `field` as strings. `all_fields` means every field, `statements` the fields in STATEMENTS, and
-    `model_gaps` the gaps the model wrote (without CODE_GAPS)."""
+    """The items of `field` as strings. `statements` means the fields in STATEMENTS, `model_gaps` the gaps the model
+    wrote (without CODE_GAPS), and `model_text` everything the model wrote: every field, but only the notes of
+    `references` (the pipeline copies their URLs and titles) and only `model_gaps`."""
     if field == 'model_gaps':
         return [g for g in items(output, 'gaps') if not g.startswith(CODE_GAPS)]
     result = json.loads(output) if isinstance(output, str) else output
-    names = list(result) if field == 'all_fields' else STATEMENTS if field == 'statements' else [field]
+    if field == 'model_text':
+        notes: list[str] = [r['note'] for r in result.get('references') or [] if r.get('note')]
+        rest = [i for name in result if name not in ('references', 'gaps') for i in items(result, name)]
+        return rest + notes + items(result, 'model_gaps')
+    names = STATEMENTS if field == 'statements' else [field]
     out: list[str] = []
     for name in names:
         value = result.get(name)
@@ -46,4 +51,4 @@ gaps = _joined('gaps')
 model_gaps = _joined('model_gaps')
 misunderstandings = _joined('misunderstandings')
 statements = _joined('statements')
-all_fields = _joined('all_fields')
+model_text = _joined('model_text')

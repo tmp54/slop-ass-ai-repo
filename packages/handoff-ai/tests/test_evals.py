@@ -24,8 +24,21 @@ def test_items_flattens_fields_and_reads_json_text_like_the_echo_provider_return
     assert fields.items(RESULT, 'references') == ['https://github.com/a/b/pull/1 T']
     assert fields.items(json.dumps(RESULT), 'gaps') == RESULT['gaps']
     assert fields.items(RESULT, 'statements') == ['Login page is built.']
-    assert len(fields.items(RESULT, 'all_fields')) == 4
+    assert fields.items(RESULT, 'model_text') == ['Login page is built.', *RESULT['gaps']]
     assert fields.items(RESULT, 'decisions') == []
+
+
+def test_model_text_leaves_out_what_the_pipeline_copies_or_adds() -> None:
+    # Regression: a PR titled after a tag name failed the tag-name check in default_test.yaml on a correct brief
+    ref = {
+        'url': 'https://github.com/o/sender_notes/pull/1',
+        'title': 'Rename sender_notes column',
+        'note': 'Renames it.',
+    }
+    brief = {'progress': 'p', 'references': [ref], 'gaps': [f'content not fetched: {ref["url"]}']}
+    assert 'sender_notes' not in fields.model_text(brief, None)
+    ref['note'] = 'Renames the `sender_notes` column.'
+    assert 'sender_notes' in fields.model_text(brief, None)
 
 
 def test_transforms_join_items_one_per_line() -> None:
