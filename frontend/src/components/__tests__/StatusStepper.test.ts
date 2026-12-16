@@ -18,8 +18,8 @@ it('tracks the next milestone on both layouts through revision and completion', 
     await wrapper.setProps({ state })
     expect(wrapper.findAll('li svg')).toHaveLength(done)
     expect(wrapper.get('li[aria-current="step"]').text()).toContain(action)
-    expect(wrapper.get('p[aria-current="step"]').text()).toContain(action)
-    expect(wrapper.get('p').text()).toContain(`Step ${done + 1} of 5`)
+    const mobileLabel = wrapper.get('p[aria-current="step"]').text().replaceAll(/\s+/g, ' ')
+    expect(mobileLabel).toBe(`Step ${done + 1} of 5: ${action}`)
   }
   await wrapper.setProps({ state: 'completed' })
   expect(wrapper.findAll('li svg')).toHaveLength(5)

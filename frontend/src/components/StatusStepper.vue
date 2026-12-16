@@ -24,6 +24,7 @@ const activeState = computed(() => STATE_ORDER[activeIndex.value])
     <div class="flex flex-col gap-2 sm:hidden">
       <p v-if="activeState" aria-current="step" class="text-sm">
         <span class="text-muted-foreground">Step {{ activeIndex + 1 }} of {{ STATE_ORDER.length }}:</span>
+        {{ ' ' }}
         <span class="font-medium">{{ actionLabel[activeState] }}</span>
       </p>
       <p v-else>{{ STATE_LABEL.completed }}</p>
@@ -34,7 +35,7 @@ const activeState = computed(() => STATE_ORDER[activeIndex.value])
           :class="
             cn(
               'h-1.5 flex-1 rounded-full bg-border',
-              i < activeIndex && 'bg-success',
+              i < activeIndex && 'bg-primary',
               i === activeIndex && 'bg-card ring-1 ring-primary',
             )
           "
@@ -51,7 +52,7 @@ const activeState = computed(() => STATE_ORDER[activeIndex.value])
         <span
           v-if="i > 0"
           :class="
-            cn('absolute top-3.5 right-1/2 h-0.5 w-full -translate-y-1/2 bg-border', i <= activeIndex && 'bg-success')
+            cn('absolute top-3.5 right-1/2 h-0.5 w-full -translate-y-1/2 bg-border', i <= activeIndex && 'bg-primary')
           "
           aria-hidden="true"
         ></span>
@@ -59,7 +60,7 @@ const activeState = computed(() => STATE_ORDER[activeIndex.value])
           :class="
             cn(
               'relative z-10 flex size-7 items-center justify-center rounded-full border-2 border-border bg-card text-xs font-semibold text-muted-foreground tabular-nums',
-              i < activeIndex && 'border-success bg-success text-background',
+              i < activeIndex && 'border-primary bg-primary text-primary-foreground',
               i === activeIndex && 'border-primary text-primary ring-4 ring-primary/15',
             )
           "
