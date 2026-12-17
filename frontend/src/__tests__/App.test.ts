@@ -12,7 +12,7 @@ beforeEach(() => {
 })
 
 async function render(stay: boolean) {
-  const f = stubFetch({ 'POST /auth/logout': new Response(null, { status: 204 }) })
+  const f = stubFetch({ 'GET /health': { status: 'ok' }, 'POST /auth/logout': new Response(null, { status: 204 }) })
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -39,7 +39,7 @@ describe('App sign-out', () => {
 
   it('stays signed in when the page’s unsaved-changes guard cancels leaving', async () => {
     const { f, router } = await render(true)
-    expect(f).not.toHaveBeenCalled()
+    expect(callsTo(f, 'POST /auth/logout')).toHaveLength(0)
     expect(useSessionStore().current).not.toBeNull()
     expect(router.currentRoute.value.path).toBe('/handoffs/new')
   })

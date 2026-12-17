@@ -6,6 +6,7 @@ import { NavigationFailureType, isNavigationFailure, useRouter } from 'vue-route
 
 import { useLogout } from '@api/generated/handoff'
 import ModeToggle from '@components/ModeToggle.vue'
+import ServerStatus from '@components/ServerStatus.vue'
 import { Button } from '@components/ui/button'
 import { Separator } from '@components/ui/separator'
 import { Toaster } from '@components/ui/sonner'
@@ -61,6 +62,7 @@ async function signOut() {
         </RouterLink>
         <span class="grow"></span>
         <div class="flex items-center gap-2">
+          <ServerStatus />
           <template v-if="session.current">
             <span class="text-sm text-muted-foreground max-sm:sr-only" data-test="username">
               {{ handle(session.current.username) }}
