@@ -1,0 +1,11 @@
+# Offline check, no API calls: every case's assertions must accept its good_output and reject its bad_output.
+# `just test` runs it, then echo.py reads the results.
+description: handoff-ai test cases against their good and bad outputs
+prompts:
+  - raw: '{{ good_output | dump }}'
+    label: good
+  - raw: '{{ bad_output | dump }}'
+    label: bad
+providers: [echo]
+defaultTest: file://default_test.yaml
+tests: file://echo.py:paired_cases

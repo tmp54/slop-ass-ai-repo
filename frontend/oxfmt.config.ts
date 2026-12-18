@@ -8,7 +8,7 @@ const config: OxfmtConfig = root
 export default defineConfig({
   ...config,
   sortTailwindcss: {
-    stylesheet: 'src/style.css',
+    stylesheet: 'src/styles/main.css',
     functions: ['cn', 'cva'],
   },
 })

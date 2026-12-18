@@ -8,8 +8,8 @@ from urllib.parse import urlsplit
 from pydantic import AfterValidator, AnyHttpUrl, BaseModel, ConfigDict, Field, PlainSerializer
 from pydantic_core import PydanticCustomError
 
-from app.ai.interface import BriefDraft, LinkReference
 from app.state_machine import Actor, HandoffAction, HandoffEvent, HandoffState
+from handoff_ai import BriefDraft, LinkReference
 
 
 class Reference(LinkReference):
@@ -192,6 +192,10 @@ class HandoffSummary(BaseModel):
     title: str
     state: HandoffState
     question_count: int
+    unanswered_count: int  # questions the sender has not answered yet
+    # The latest state change and who made it, so a list can show "bob restated"; null before the first change
+    last_event: HandoffEvent | None
+    last_actor: Actor | None
     role: Actor  # the caller's part in this handoff
     sender: str
     receiver: str

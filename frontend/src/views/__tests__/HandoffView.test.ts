@@ -216,4 +216,15 @@ describe('HandoffView', () => {
     expect(w.find('[data-test=next-step]').exists()).toBe(false)
     w.unmount()
   })
+
+  it('keeps the sender’s edits in the brief editor when saving fails', async () => {
+    const w = await render('sender', detail(), { 'PUT /handoffs/1/brief': apiError(500, 'internal_error') })
+    await w.get('[data-test=edit]').trigger('click')
+    await settle()
+    await w.get('#b-progress').setValue('My unsaved correction')
+    await w.get('form').trigger('submit')
+    await settle()
+    expect(w.get<HTMLTextAreaElement>('#b-progress').element.value).toBe('My unsaved correction')
+    w.unmount()
+  })
 })

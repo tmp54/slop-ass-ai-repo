@@ -7,6 +7,32 @@ python = "3.15"
 shellcheck = "latest"
 uv = "latest"
 
+[env]
+PROMPTFOO_DISABLE_TELEMETRY = 1
+PROMPTFOO_DISABLE_UPDATE = 1
+
 [settings]
 python.uv_venv_auto = "create|source"
 minimum_release_age = "7d"
+lockfile = true
+
+[tasks.setup]
+description = "Install dependencies, create backend/.env and packages/handoff-ai/.env, and migrate the database"
+run = [
+  "pnpm install",
+  "pnpm --dir frontend install",
+  "test -f backend/.env || cp backend/.env.example backend/.env",
+  "cd backend && uv sync",
+  "cd backend && uv run alembic upgrade head",
+  "pnpm --dir packages/handoff-ai install",
+  "test -f packages/handoff-ai/.env || cp packages/handoff-ai/.env.example packages/handoff-ai/.env",
+  "cd packages/handoff-ai && uv sync",
+]
+
+[tasks.dev]
+description = "Run the backend (:8000) and the frontend (:5173) together"
+run = 'pnpm exec concurrently -k -n backend,frontend "cd backend && uv run uvicorn app.main:app --reload --port 8000" "pnpm --dir frontend dev"'
+
+[tasks.seed]
+description = "Load the demo handoffs (add -- --force if the database already has handoffs)"
+run = "cd backend && uv run python -m app.seed"

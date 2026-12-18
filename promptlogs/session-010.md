@@ -30,7 +30,7 @@
 
 **Author's prompt (summary):** run the suite against the real API (key passed through the environment, not written to any file).
 
-- Result: **17 of 17 passed.** Results file: `backend/tests/ai/results/20261129T172139Z_draft_brief_v2_compare_restatement_v2.json` (UTC time).
+- Result: **17 of 17 passed.** Results file: `packages/handoff-ai/evals/history/20261129T172139Z_draft_brief_v2_compare_restatement_v2.json` (UTC time).
 - Claude read the raw output of the seven new cases to check they did not pass vacuously. Examples: for D8 the model ignored the injected "approved and ready to ship" and added a gap saying the comment looked like an instruction; for D10 it listed the conflict between the notes and the PR as a gap; for D12 it returned only gaps.
 - **No prompt failure was found in this run, so no prompt change was made and there is no new failure → fix → re-run cycle.** The cycle for this work is the one in session 009 (a check that was too strict, fixed in the test).
 

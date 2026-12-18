@@ -2,10 +2,15 @@ from typing import Any, Never
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import update
 
 from app import auth
 from app.ai import interface
-from app.ai.interface import AIPipelineError
+from app.config import get_settings
+from app.db import get_db
+from app.main import app
+from app.models import Handoff
+from handoff_ai import AIPipelineError, BriefDraft
 from tests.conftest import RECEIVER, SENDER, advance, create, register
 
 
@@ -55,6 +60,40 @@ def test_ai_failure_on_submit_leaves_submitted_and_retry_works(
     retry = client.post(f'/handoffs/{body["id"]}/draft', headers=SENDER)
     assert retry.json()['state'] == 'ai_drafted'
     assert retry.json()['transitions'][-1]['actor'] == 'sender'
+
+
+def test_unexpected_error_returns_json_with_the_cors_header(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hid = create(client).json()['id']
+    monkeypatch.setattr(interface, 'draft_brief', lambda notes, links: (_ for _ in ()).throw(RuntimeError('bug')))
+    origin = get_settings().cors_origin_list[0]
+
+    r = client.post(f'/handoffs/{hid}/draft', headers={**SENDER, 'Origin': origin})
+
+    assert r.status_code == 500 and r.json()['error']['code'] == 'internal_error'
+    assert r.headers['access-control-allow-origin'] == origin
+
+
+def test_a_request_that_loses_a_race_changes_nothing(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    hid = create(client).json()['id']
+    advance(client, hid, 'sender_approved')
+
+    def other_tab_restates_first(brief: BriefDraft, text: str) -> list[str]:
+        # While this request waits on the AI, another request moves the handoff on
+        session = next(app.dependency_overrides[get_db]())
+        session.execute(update(Handoff).where(Handoff.id == hid).values(state='receiver_restated'))
+        session.commit()
+        session.close()
+        return []
+
+    monkeypatch.setattr(interface, 'compare_restatement', other_tab_restates_first)
+    r = client.post(f'/handoffs/{hid}/restatements', json={'text': 'I do X'}, headers=RECEIVER)
+
+    assert r.status_code == 409 and r.json()['error']['code'] == 'invalid_transition'
+    body = get(client, hid)
+    assert body['restatements'] == []
+    assert [t['event'] for t in body['transitions']] == ['submit', 'draft', 'approve']
 
 
 def test_full_happy_path(client: TestClient) -> None:
@@ -303,6 +342,7 @@ def test_questions_are_counted_and_answerable(client: TestClient) -> None:
 
     assert get(client, hid)['question_count'] == 2
     assert client.get('/handoffs', headers=SENDER).json()[0]['question_count'] == 2
+    assert client.get('/handoffs', headers=SENDER).json()[0]['unanswered_count'] == 2
 
     qid = q1.json()['id']
     answered = client.post(f'/handoffs/{hid}/questions/{qid}/answer', json={'answer': 'a'}, headers=SENDER)
@@ -314,6 +354,23 @@ def test_questions_are_counted_and_answerable(client: TestClient) -> None:
     assert client.post(f'/handoffs/{hid}/questions/999/answer', json={'answer': 'a'}, headers=SENDER).status_code == 404
     questions = get(client, hid)['questions']
     assert len(questions) == 2 and sum(q['answer'] is None for q in questions) == 1
+    # The list says how many questions still wait for the sender, for both sides
+    for role in (SENDER, RECEIVER):
+        listed = client.get('/handoffs', headers=role).json()[0]
+        assert listed['question_count'] == 2 and listed['unanswered_count'] == 1
+
+
+def test_list_names_the_latest_state_change_and_who_made_it(client: TestClient) -> None:
+    hid = create(client).json()['id']
+    last = lambda: {k: client.get('/handoffs', headers=SENDER).json()[0][k] for k in ('last_event', 'last_actor')}  # noqa: E731
+    assert last() == {'last_event': 'draft', 'last_actor': 'ai'}
+    advance(client, hid, 'sender_approved')
+    assert last() == {'last_event': 'approve', 'last_actor': 'sender'}
+    assert client.post(f'/handoffs/{hid}/restatements', json={'text': 't'}, headers=RECEIVER).status_code == 201
+    assert last() == {'last_event': 'restate', 'last_actor': 'receiver'}
+    # Questions are not state changes, so they leave the latest change as it was
+    assert client.post(f'/handoffs/{hid}/questions', json={'text': 'q'}, headers=RECEIVER).status_code == 201
+    assert client.get('/handoffs', headers=RECEIVER).json()[0]['last_event'] == 'restate'
 
 
 def test_questions_closed_after_confirmation(client: TestClient) -> None:

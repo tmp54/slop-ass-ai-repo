@@ -6,7 +6,7 @@ Every transition is checked against two guards, in this order:
 1. **Actor guard** - is this actor allowed to trigger the event at all? Failure is `403 forbidden_role`.
 2. **State guard** - is the handoff in a state the event leaves from? Failure is `409 invalid_transition`.
 
-Each applied transition is stored in the `transitions` table with event, from/to state, actor and UTC timestamp.
+Each applied transition is stored in the `transitions` table with event, from/to state, actor and UTC timestamp. `services._transition` writes the new state only if it is still the state the request loaded (compare-and-set), so when two requests race, for example two tabs both waiting on the AI, the second gets `409 invalid_transition` and writes nothing.
 
 ## States
 

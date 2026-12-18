@@ -15,8 +15,9 @@ import {
 } from '@components/ui/dialog'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@components/ui/field'
 import { Spinner } from '@components/ui/spinner'
-import { Textarea } from '@components/ui/textarea'
 import { injectHandoff } from '@composables/useHandoff'
+
+import MarkdownTextarea from './MarkdownTextarea.vue'
 
 /** The sender's decision on a restatement: two buttons, each opening its own dialog. */
 const handoff = injectHandoff()
@@ -53,6 +54,8 @@ const open = reactive<Record<Kind, boolean>>({ confirm: false, revise: false })
 const comment = reactive<Record<Kind, string>>({ confirm: '', revise: '' })
 const err = reactive<Record<Kind, string | null>>({ confirm: null, revise: null })
 const sending = reactive<Record<Kind, boolean>>({ confirm: false, revise: false })
+// The dialog would focus its first tabbable element, which is the comment's Write tab
+const focusComment = (kind: Kind) => document.getElementById(`${kind}-c`)?.focus()
 
 async function decide(kind: Kind) {
   const c = comment[kind].trim()
@@ -79,7 +82,7 @@ async function decide(kind: Kind) {
           {{ d.trigger }}
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent @open-auto-focus.prevent="focusComment(d.kind)">
         <form class="flex flex-col gap-6" :data-test="`${d.kind}-form`" @submit.prevent="decide(d.kind)">
           <DialogHeader>
             <DialogTitle>{{ d.title }}</DialogTitle>
@@ -90,7 +93,7 @@ async function decide(kind: Kind) {
               {{ d.label }}
               <span v-if="d.optional" class="font-normal text-muted-foreground">(optional)</span>
             </FieldLabel>
-            <Textarea
+            <MarkdownTextarea
               :id="`${d.kind}-c`"
               v-model="comment[d.kind]"
               :aria-invalid="!!err[d.kind]"

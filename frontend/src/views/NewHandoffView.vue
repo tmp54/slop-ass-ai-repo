@@ -9,6 +9,7 @@ import { useCreateHandoff, useListUsers } from '@api/generated/handoff'
 import ConfirmDialog from '@components/ConfirmDialog.vue'
 import ErrorAlert from '@components/ErrorAlert.vue'
 import LeaveDialog from '@components/LeaveDialog.vue'
+import MarkdownTextarea from '@components/MarkdownTextarea.vue'
 import { Alert, AlertDescription } from '@components/ui/alert'
 import {
   Breadcrumb,
@@ -232,7 +233,7 @@ async function submit() {
                       {{ notes.length.toLocaleString('en') }}/{{ LIMITS.notes.toLocaleString('en') }}
                     </span>
                   </div>
-                  <Textarea
+                  <MarkdownTextarea
                     id="notes"
                     v-model="notes"
                     class="min-h-56"
@@ -241,7 +242,7 @@ async function submit() {
                     aria-describedby="notes-d notes-e"
                   />
                   <FieldError v-if="shown.notes" id="notes-e">{{ shown.notes }}</FieldError>
-                  <FieldDescription id="notes-d">Plain text. File uploads aren’t supported.</FieldDescription>
+                  <FieldDescription id="notes-d">File uploads aren’t supported.</FieldDescription>
                 </Field>
                 <Field :data-invalid="!!shown.links">
                   <FieldLabel for="links">

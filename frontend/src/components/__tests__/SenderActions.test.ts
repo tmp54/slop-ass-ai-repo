@@ -31,6 +31,13 @@ describe('SenderActions', () => {
     expect(form?.textContent).toContain('Explain what the receiver should correct.')
     w.unmount()
   })
+  it('focuses the comment, not its Write tab, when a dialog opens', async () => {
+    const { w } = await withEvents(['confirm', 'request_revision']).mounted
+    await w.get('[data-test=revise]').trigger('click')
+    await settle()
+    expect(document.activeElement?.id).toBe('revise-c')
+    w.unmount()
+  })
   it('renders nothing when no events allow it', async () => {
     const { w } = await withEvents([]).mounted
     expect(w.find('button').exists()).toBe(false)
