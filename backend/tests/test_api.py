@@ -322,9 +322,11 @@ def test_restatement_records_brief_version_and_ai_failure_changes_nothing(
     hid = create(client).json()['id']
     client.put(f'/handoffs/{hid}/brief', json=brief(), headers=SENDER)
     client.post(f'/handoffs/{hid}/approve', headers=SENDER)
-    monkeypatch.setattr(interface, 'compare_restatement', lambda b, t: (_ for _ in ()).throw(AIPipelineError('x')))
+    reason = 'ANTHROPIC_API_KEY is not set'
+    monkeypatch.setattr(interface, 'compare_restatement', lambda b, t: (_ for _ in ()).throw(AIPipelineError(reason)))
     r = client.post(f'/handoffs/{hid}/restatements', json={'text': 't'}, headers=RECEIVER)
     assert r.status_code == 502 and r.json()['error']['code'] == 'ai_unavailable'
+    assert 'ANTHROPIC' not in r.text  # the reason goes to the log, not to the user
     assert get(client, hid)['state'] == 'sender_approved'
     monkeypatch.undo()
     ok = client.post(f'/handoffs/{hid}/restatements', json={'text': 't'}, headers=RECEIVER)
