@@ -236,7 +236,7 @@ const flow = [
                 <Alert role="note" class="border-warning/30 bg-warning/10 text-warning">
                   <TriangleAlertIcon />
                   <AlertTitle>Prototype sign-in</AlertTitle>
-                  <AlertDescription class="text-foreground">
+                  <AlertDescription>
                     Passwords are hashed, but sessions never expire and there is no password reset or rate limiting.
                     Don’t reuse a real password.
                   </AlertDescription>

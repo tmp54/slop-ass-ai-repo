@@ -136,6 +136,17 @@ export const HandoffState = {
   completed: 'completed',
 } as const
 
+export type HandoffEvent = (typeof HandoffEvent)[keyof typeof HandoffEvent]
+
+export const HandoffEvent = {
+  submit: 'submit',
+  draft: 'draft',
+  approve: 'approve',
+  restate: 'restate',
+  request_revision: 'request_revision',
+  confirm: 'confirm',
+} as const
+
 export interface Question {
   id: number
   text: string
@@ -152,17 +163,6 @@ export interface Restatement {
   created_at: string
 }
 
-export type HandoffEvent = (typeof HandoffEvent)[keyof typeof HandoffEvent]
-
-export const HandoffEvent = {
-  submit: 'submit',
-  draft: 'draft',
-  approve: 'approve',
-  restate: 'restate',
-  request_revision: 'request_revision',
-  confirm: 'confirm',
-} as const
-
 export interface Transition {
   event: HandoffEvent
   from_state: HandoffState | null
@@ -176,6 +176,9 @@ export interface HandoffDetail {
   title: string
   state: HandoffState
   question_count: number
+  unanswered_count: number
+  last_event: HandoffEvent | null
+  last_actor: Actor | null
   role: Actor
   sender: string
   receiver: string
@@ -197,6 +200,9 @@ export interface HandoffSummary {
   title: string
   state: HandoffState
   question_count: number
+  unanswered_count: number
+  last_event: HandoffEvent | null
+  last_actor: Actor | null
   role: Actor
   sender: string
   receiver: string

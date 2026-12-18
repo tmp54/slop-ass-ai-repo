@@ -45,6 +45,16 @@ export const EVENT_LABEL: Record<HandoffEvent, string> = {
   confirm: 'confirmed the restatement and completed the handoff',
 }
 
+/** Whether a handoff waits on its viewer: their turn in the workflow, or a question only the sender can answer. */
+export function needsMyAction(h: HandoffSummary): boolean {
+  return TURN[h.state] === h.role || (h.role === 'sender' && h.state === 'sender_approved' && h.unanswered_count > 0)
+}
+
+/** "@bob restated the next steps": the latest state change and who made it; null before the first one. */
+export function lastStep(h: HandoffSummary): string | null {
+  return h.last_event && h.last_actor ? `${actorName(h.last_actor, h)} ${EVENT_LABEL[h.last_event]}` : null
+}
+
 export interface NextStep {
   tone: 'action' | 'waiting'
   title: string
@@ -54,14 +64,17 @@ export interface NextStep {
 }
 
 /** What the viewer should do now, or what they are waiting for; null once the handoff is complete. */
-export function nextStep(role: Actor, d: HandoffDetail): NextStep | null {
+export function nextStep(
+  role: Actor,
+  d: HandoffSummary & Partial<Pick<HandoffDetail, 'confirmations'>>,
+): NextStep | null {
   if (d.state === 'completed') {
     return null
   }
   const sender = handle(d.sender)
   const receiver = handle(d.receiver)
   if (role === 'sender') {
-    const unanswered = d.questions.filter((q) => q.answer === null).length
+    const unanswered = d.unanswered_count
     switch (d.state) {
       case 'submitted':
         return {
@@ -84,7 +97,7 @@ export function nextStep(role: Actor, d: HandoffDetail): NextStep | null {
             }
           : {
               tone: 'waiting',
-              title: `Waiting for ${receiver}`,
+              title: `Waiting for ${receiver} to restate`,
               description: `${receiver} is reading the brief and will restate the next steps. This page updates live.`,
             }
       default:
@@ -104,21 +117,19 @@ export function nextStep(role: Actor, d: HandoffDetail): NextStep | null {
         title: `Waiting for ${sender} to approve the brief`,
         description: `You can read it as soon as ${sender} approves it. This page updates live.`,
       }
-    case 'sender_approved': {
-      const last = d.confirmations.at(-1)
-      return last && !last.accepted
+    case 'sender_approved':
+      return d.last_event === 'request_revision'
         ? {
             tone: 'action',
             title: 'Revise your restatement',
             description: `${sender} asked for a revision:`,
-            quote: last.comment ?? undefined,
+            quote: d.confirmations?.at(-1)?.comment ?? undefined,
           }
         : {
             tone: 'action',
             title: 'Read the brief, then restate the next steps',
             description: `Write what you will do next in your own words. Ask ${sender} if anything is unclear.`,
           }
-    }
     default:
       return {
         tone: 'waiting',
