@@ -20,7 +20,7 @@ export function describeError(e: unknown): string {
       return `That action is no longer allowed in the current state. The view has been refreshed. (${e.message})`
     }
     if (e.code === 'ai_unavailable') {
-      return `The AI service is unavailable, nothing was changed. Please retry. (${e.message})`
+      return 'The AI service is unavailable, nothing was changed. Please retry.'
     }
     if (e.code === 'validation_error') {
       return `Please check your input. (${e.message})`
