@@ -53,17 +53,20 @@ const here = computed(() => {
         </DialogDescription>
       </DialogHeader>
 
-      <ol class="flex flex-col">
+      <ol class="isolate flex flex-col">
         <li
           v-for="(s, i) in STAGES"
           :key="s.title"
           :aria-current="here === i ? 'step' : undefined"
-          :class="cn('relative flex gap-3 pb-5 last:pb-0', here === i && '-m-3 mb-2 rounded-lg bg-accent/60 p-3')"
+          class="relative -mx-3 flex gap-3 px-3 py-2.5"
           data-test="stage"
         >
+          <!-- The highlight is its own layer, so it adds no padding and the connector below stays under the circles. -->
+          <span v-if="here === i" class="absolute inset-0 -z-10 rounded-lg bg-accent/60" aria-hidden="true"></span>
+          <!-- From the bottom of this circle to the top of the next one: 0.625rem padding + 1.75rem circle. -->
           <span
             v-if="i < STAGES.length - 1"
-            class="absolute top-8 bottom-0 left-3.5 w-0.5 -translate-x-1/2 bg-border"
+            class="absolute top-[2.375rem] -bottom-2.5 left-[1.625rem] w-0.5 -translate-x-1/2 bg-border"
             aria-hidden="true"
           ></span>
           <span
