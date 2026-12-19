@@ -10,6 +10,7 @@ import { Button } from '@components/ui/button'
 import { Separator } from '@components/ui/separator'
 import { Toaster } from '@components/ui/sonner'
 import { TooltipProvider } from '@components/ui/tooltip'
+import WorkflowGuide from '@components/WorkflowGuide.vue'
 import { useSessionStore } from '@stores/session'
 import { handle } from '@utils/text'
 
@@ -62,6 +63,7 @@ async function signOut() {
         <span class="grow"></span>
         <div class="flex items-center gap-2">
           <template v-if="session.current">
+            <WorkflowGuide />
             <span class="text-sm text-muted-foreground max-sm:sr-only" data-test="username">
               {{ handle(session.current.username) }}
             </span>

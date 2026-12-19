@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { CheckIcon } from '@lucide/vue'
 import { computed } from 'vue'
 
 import type { HandoffState } from '@api/generated/handoff.schemas'
 import { cn } from '@utils/cn'
 import { STATE_LABEL, STATE_ORDER } from '@utils/state'
+
+import StepMarker from './StepMarker.vue'
 
 const props = defineProps<{ state: HandoffState }>()
 const actionLabel: Record<HandoffState, string> = {
@@ -56,18 +57,7 @@ const activeState = computed(() => STATE_ORDER[activeIndex.value])
           "
           aria-hidden="true"
         ></span>
-        <span
-          :class="
-            cn(
-              'relative z-10 flex size-7 items-center justify-center rounded-full border-2 border-border bg-card text-xs font-semibold text-muted-foreground tabular-nums',
-              i < activeIndex && 'border-primary bg-primary text-primary-foreground',
-              i === activeIndex && 'border-primary text-primary ring-4 ring-primary/15',
-            )
-          "
-        >
-          <CheckIcon v-if="i < activeIndex" class="size-3.5" aria-hidden="true" />
-          <template v-else>{{ i + 1 }}</template>
-        </span>
+        <StepMarker :n="i + 1" :status="i < activeIndex ? 'done' : i === activeIndex ? 'current' : 'todo'" />
         <span
           :class="
             cn('px-1 text-xs leading-tight text-muted-foreground', i === activeIndex && 'font-medium text-foreground')
