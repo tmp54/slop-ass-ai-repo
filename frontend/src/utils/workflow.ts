@@ -25,12 +25,12 @@ export const STAGES: Array<Stage> = [
     title: 'Review and approve',
     part: 'sender',
     description:
-      'Check the brief, fix anything wrong and answer the gaps. Nothing reaches the receiver until you approve, and after that the brief cannot be edited.',
+      'Check the brief, fix anything wrong and answer the gaps. Nothing reaches the receiver until the sender approves it, and after that the brief cannot be edited.',
   },
   {
     title: 'Clarify and restate',
     part: 'receiver',
-    description: 'Read the brief, ask the sender questions, then write the next steps in your own words.',
+    description: 'Read the brief, ask the sender questions, then write the next steps in their own words.',
   },
   {
     title: 'Compare understanding',
