@@ -50,8 +50,10 @@ def register_error_handlers(app: FastAPI) -> None:
         return _response(409, 'invalid_transition', str(exc))
 
     @app.exception_handler(AIPipelineError)
-    async def _ai(_: Request, exc: AIPipelineError) -> JSONResponse:
-        return _response(502, 'ai_unavailable', str(exc) or 'AI pipeline failed')
+    async def _ai(request: Request, exc: AIPipelineError) -> JSONResponse:
+        # The reason can name a missing key or carry the model's raw output: keep it in the log, not in the response
+        log.warning('AI pipeline failed on %s %s: %s', request.method, request.url.path, exc)
+        return _response(502, 'ai_unavailable', 'The AI service could not complete the request')
 
     @app.exception_handler(RequestValidationError)
     async def _validation(_: Request, exc: RequestValidationError) -> JSONResponse:
