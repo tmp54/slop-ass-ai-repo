@@ -467,6 +467,8 @@ For option 1 we compared how the code reaches the backend on Linux, macOS and Wi
 
 ## D-029 — 2026-12-17 — Rotate the CP3 code steward role to tmp54
 
+**Superseded by:** D-032
+
 **Decided by:** currychang13
 **Context:** D-028 assigned the CP3 code steward role to currychang13.
 **Decision:** tmp54 takes over from currychang13 as code steward on 2026-12-17.
@@ -506,3 +508,11 @@ For option 1 we compared how the code reaches the backend on Linux, macOS and Wi
 **AI involvement:** TODO(team): state the level, tool and model. The protocol was first written down in the interim evaluation report as a proposal for team review, and the team then adopted it.
 **Evidence:** `docs/interim_evaluation_report.md` (Phase 3 evaluation plan). Results go in `docs/final_report.md`, section 3.
 **Consequences:** `EVALUATION_PLAN.md` now points here, and its old threshold no longer counts. Sessions must record which AI was used (stub or live model) and any help given. If the baseline gives zero questions for a pair, no percentage is computed for it. Reopen if a session shows the matched tasks were not equally hard.
+
+## D-032 — 2026-12-20 — Rotate the CP3 code steward role to mace6728
+
+**Decided by:** tmp54, who hands the role over, and mace6728
+**Context:** D-029 assigned the CP3 code steward role to tmp54. CP3 asks each member to have been code steward at least twice, and before this entry mace6728 had one recorded period (D-011, D-023).
+**Decision:** mace6728 takes over from tmp54 as code steward on 2026-12-20.
+**Consequences:** mace6728 coordinates review of incoming changes and asks another teammate to review their own PRs, so a PR by mace6728 is approved by someone else. Links to substantive review comments will show the work done in this period.
+**AI involvement:** Generated, Claude Code (`claude-sonnet-5-5`). It wrote the entry at mace6728's request.
